@@ -1,0 +1,9 @@
+<div class="header">
+	<form [formGroup]="loginForm" (ngSubmit)="submitLoginForm()">
+		<label for="log"> Login: </label>
+		<input type="text" id="log" formControlName="log" placeholder="Entrez votre login ..." />
+		<label for="pwd"> Password : </label>
+		<input type="password" id="pwd" formControlName="pwd" placeholder="Entrez votre mot de passe ..." />
+		<button type="submit" value="OK"> VALIDER </button>
+	</form>
+</div>	
