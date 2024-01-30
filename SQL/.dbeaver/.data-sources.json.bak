@@ -1,0 +1,47 @@
+{
+	"folders": {},
+	"connections": {
+		"postgres-jdbc-18d3bc275e5-64f04420e9d9e941": {
+			"provider": "postgresql",
+			"driver": "postgres-jdbc",
+			"name": "Yannick : primmo_adm",
+			"save-password": true,
+			"virtual-model-id": "postgres-jdbc-18cbbf18c23-33296ee8550e8a45",
+			"configuration": {
+				"host": "localhost",
+				"port": "5432",
+				"database": "primmo_adm",
+				"url": "jdbc:postgresql://localhost:5432/primmo_adm",
+				"configurationType": "MANUAL",
+				"type": "dev",
+				"properties": {
+					"connectTimeout": "20",
+					"loginTimeout": "20"
+				},
+				"provider-properties": {
+					"@dbeaver-show-non-default-db@": "false",
+					"@dbeaver-show-template-db@": "false",
+					"@dbeaver-show-unavailable-db@": "false",
+					"show-database-statistics": "false",
+					"@dbeaver-read-all-data-types-db@": "false",
+					"read-keys-with-columns": "false",
+					"@dbeaver-use-prepared-statements-db@": "false",
+					"postgresql.dd.plain.string": "false",
+					"postgresql.dd.tag.string": "false"
+				},
+				"auth-model": "native"
+			}
+		}
+	},
+	"connection-types": {
+		"dev": {
+			"name": "Development",
+			"color": "153,193,241",
+			"description": "Regular development database",
+			"auto-commit": true,
+			"confirm-execute": true,
+			"confirm-data-change": false,
+			"auto-close-transactions": false
+		}
+	}
+}
