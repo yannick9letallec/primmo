@@ -37,7 +37,10 @@
               "projects/primmo/src/assets"
             ],
             "styles": [
-              "projects/primmo/src/styles.sass"
+              "projects/primmo/src/styles.sass",
+              "node_modules/primeng/resources/themes/saga-purple/theme.css",
+              "node_modules/primeng/resources/primeng.min.css",
+	      "node_modules/primeicons/primeicons.css"
             ],
             "scripts": [],
             "server": "projects/primmo/src/main.server.ts",
@@ -103,100 +106,6 @@
             ],
             "styles": [
               "projects/primmo/src/styles.sass"
-            ],
-            "scripts": []
-          }
-        }
-      }
-    },
-    "tercero": {
-      "projectType": "application",
-      "schematics": {
-        "@schematics/angular:component": {
-          "style": "less"
-        }
-      },
-      "root": "projects/tercero",
-      "sourceRoot": "projects/tercero/src",
-      "prefix": "app",
-      "architect": {
-        "build": {
-          "builder": "@angular-devkit/build-angular:application",
-          "options": {
-            "outputPath": "dist/tercero",
-            "index": "projects/tercero/src/index.html",
-            "browser": "projects/tercero/src/main.ts",
-            "polyfills": [
-              "zone.js"
-            ],
-            "tsConfig": "projects/tercero/tsconfig.app.json",
-            "inlineStyleLanguage": "less",
-            "assets": [
-              "projects/tercero/src/favicon.ico",
-              "projects/tercero/src/assets"
-            ],
-            "styles": [
-              "projects/tercero/src/styles.less"
-            ],
-            "scripts": []
-          },
-          "configurations": {
-            "production": {
-              "budgets": [
-                {
-                  "type": "initial",
-                  "maximumWarning": "2mb",
-                  "maximumError": "5mb"
-                },
-                {
-                  "type": "anyComponentStyle",
-                  "maximumWarning": "6kb",
-                  "maximumError": "10kb"
-                }
-              ],
-              "outputHashing": "all"
-            },
-            "development": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true
-            }
-          },
-          "defaultConfiguration": "production"
-        },
-        "serve": {
-          "builder": "@angular-devkit/build-angular:dev-server",
-          "configurations": {
-            "production": {
-              "buildTarget": "tercero:build:production"
-            },
-            "development": {
-              "buildTarget": "tercero:build:development"
-            }
-          },
-          "defaultConfiguration": "development"
-        },
-        "extract-i18n": {
-          "builder": "@angular-devkit/build-angular:extract-i18n",
-          "options": {
-            "buildTarget": "tercero:build"
-          }
-        },
-        "test": {
-          "builder": "@angular-devkit/build-angular:karma",
-          "options": {
-            "polyfills": [
-              "zone.js",
-              "zone.js/testing"
-            ],
-            "tsConfig": "projects/tercero/tsconfig.spec.json",
-            "inlineStyleLanguage": "less",
-            "assets": [
-              "projects/tercero/src/favicon.ico",
-              "projects/tercero/src/assets"
-            ],
-            "styles": [
-              "projects/tercero/src/styles.less"
             ],
             "scripts": []
           }

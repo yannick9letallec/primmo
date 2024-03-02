@@ -33,11 +33,11 @@ CREATE EXTENSION if not exists pgcrypto;
 /*
  * PROCEDURES
  */
--- https://github.com/geckoboard/pgulid/blob/master/pgulid.sql
 CREATE FUNCTION generate_ulid()
 RETURNS TEXT
 AS $$
 DECLARE
+  -- https://github.com/geckoboard/pgulid/blob/master/pgulid.sql
   -- Crockford's Base32
   encoding   BYTEA = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   timestamp  BYTEA = E'\\000\\000\\000\\000\\000\\000';
@@ -98,9 +98,9 @@ VOLATILE;
  * MODULE PATRIMOINE
  * TABLES 
 */
-CREATE SCHEMA patrimoine;
+CREATE SCHEMA IF NOT EXISTS patrimoine;
 
-CREATE TABLE patrimoine.groupe_patrimonial IF NOT EXISTS (
+CREATE TABLE IF NOT EXISTS patrimoine.groupe_patrimonial (
 	id_groupe_patrimonial SMALLSERIAL PRIMARY KEY,
 	label text NOT NULL,
 	ts_creation timestamp WITH time ZONE DEFAULT current_timestamp(3),
@@ -110,9 +110,10 @@ CREATE TABLE patrimoine.groupe_patrimonial IF NOT EXISTS (
 	libre_3 text NULL,
 	xtra_data jsonb NULL
 );
+-- no master data // only live data
 /*
  */
-CREATE TABLE patrimoine.type_actif IF NOT EXISTS (
+CREATE TABLE IF NOT EXISTS patrimoine.type_actif (
 	id_type_actif SMALLSERIAL PRIMARY KEY,
 	label text NOT NULL,
 	composable boolean NOT NULL DEFAULT FALSE,
@@ -120,9 +121,9 @@ CREATE TABLE patrimoine.type_actif IF NOT EXISTS (
 	libre_1 text NULL,
 	libre_2 text NULL,
 	libre_3 text NULL,
-	xtra_data jsonb NULL
+	xtra_data jsonb NULL 
 );
-COMMENT ON COLUMN patrimoine.type_actif.composable IS 'Si vrai ne signifie pas forcemment une composition.';
+COMMENT ON COLUMN patrimoine.type_actif.composable IS 'Si vrai, un actif peut contenir d autres actifs ( colocation, entrepot ... ).';
 COMMENT ON COLUMN patrimoine.type_actif.label IS 'Certains types d actifs ont leur équivalents dans la table type_piece ( par ex. l actif chambre contient une pièce chambre.';
 INSERT INTO patrimoine.type_actif ( label, composable ) VALUES ( 'Immeuble', TRUE  ), ( 'Colocation Maison', TRUE ), ( 'Colocation Appartement', TRUE ), ( 'Entrepôt', TRUE  ), 
 	( 'Maison', FALSE ), ( 'Appartement', FALSE ), ( 'Garage', FALSE ), ( 'Box', FALSE ), ( 'Chambre', FALSE ), ( 'Jardin', TRUE ), ( 'Parcelle', FALSE ), 
@@ -130,7 +131,7 @@ INSERT INTO patrimoine.type_actif ( label, composable ) VALUES ( 'Immeuble', TRU
 
 /*
  */
-CREATE TABLE patrimoine.type_piece IF NOT EXISTS (
+CREATE TABLE IF NOT EXISTS patrimoine.type_piece (
 	id_type_piece SMALLSERIAL PRIMARY KEY,
 	label text NOT NULL,
 	actif boolean NOT NULL DEFAULT FALSE,
@@ -147,7 +148,7 @@ INSERT INTO type_piece ( label, actif ) VALUES ( 'cuisine',  ), ( 'salon',  ), (
 
 /*
  */
-CREATE TABLE patrimoine.type_destination IF NOT EXISTS (
+CREATE TABLE IF NOT EXISTS patrimoine.type_destination (
 	id_type_destination SMALLSERIAL PRIMARY KEY,
 	label text NOT NULL,
 	note text NULL,
@@ -156,11 +157,11 @@ CREATE TABLE patrimoine.type_destination IF NOT EXISTS (
 	libre_3 text NULL,
 	xtra_data jsonb NULL
 );
-INSERT INTO patrimoine.type_destination ( label ) VALUES ( 'Location Nue' ), ( 'Location Meublée' ), ( 'Commerce' ), ( 'Bureaux' ), ( 'Air B\'n\'B' );
+INSERT INTO patrimoine.type_destination ( label ) VALUES ( 'Location Nue' ), ( 'Location Meublée' ), ( 'Commerce' ), ( 'Bureaux' ), ( 'Air B''n''B' );
 
 /*
  */
-CREATE TABLE patrimoine.type_detention IF NOT EXISTS (
+CREATE TABLE IF NOT EXISTS patrimoine.type_detention (
 	id_type_detention SMALLSERIAL PRIMARY KEY,
 	label text NOT NULL,
 	note text NULL,
@@ -173,12 +174,12 @@ INSERT INTO patrimoine.type_detention ( label ) VALUES ( 'Nom Propre' ), ( 'SCI 
 
 /*
  */
-CREATE TABLE patrimoine.actif IF NOT EXISTS (
+CREATE TABLE IF NOT EXISTS patrimoine.actif (
 	id_actif char( 26 ) DEFAULT generate_ulid() PRIMARY KEY,
-	fk_id_type_actif smallint NOT NULL REFERENCES type_actif ON DELETE DO NOTHING ON UPDATE CASCADE,
-	fk_id_groupe_patrimonial SMALLINT NULL REFERENCES groupe_patrimonial ON DELETE DO NOTHING ON UPDATE CASCADE,
-	fk_destination SMALLINT REFERENCES type_destination ON DELETE DO NOTHING ON UPDATE CASCADE,
-	fk_detention SMALLINT REFERENCES type_detention ON DELETE DO NOTHING ON UPDATE CASCADE,
+	fk_id_type_actif smallint NOT NULL REFERENCES patrimoine.type_actif ON DELETE NO ACTION ON UPDATE CASCADE,
+	fk_id_groupe_patrimonial SMALLINT NULL REFERENCES patrimoine.groupe_patrimonial ON DELETE NO ACTION ON UPDATE CASCADE,
+	fk_destination SMALLINT REFERENCES patrimoine.type_destination ON DELETE NO ACTION ON UPDATE CASCADE,
+	fk_detention SMALLINT REFERENCES patrimoine.type_detention ON DELETE NO ACTION ON UPDATE CASCADE,
 	label text NOT NULL,
 	nb_pieces SMALLINT CHECK ( nb_pieces > 0 ),
 	numero_interne SMALLINT NULL DEFAULT NULL,
@@ -193,6 +194,7 @@ CREATE TABLE patrimoine.actif IF NOT EXISTS (
 	electricite_no_serie text NULL UNIQUE,
 	gaz_PDR text NULL UNIQUE,
 	eau_no_compteur text,
+	actif boolean DEFAULT TRUE,
 	note text NULL,
 	libre_1 text NULL,
 	libre_2 text NULL,
@@ -206,14 +208,16 @@ CREATE TABLE patrimoine.actif IF NOT EXISTS (
 	)
 );
 COMMENT ON COLUMN patrimoine.actif.numero_interne IS 'NOT NULL seulement si fk_id_groupe_patrimonial NOT NULL.';
+COMMENT ON COLUMN patrimoine.actif.acitf IS "Cette colonne indique si le lot est acitf. Permet de distinguer entre une vacance ( le lot est actif et non loué ) et une sortie de location pour travaux par exemple ( le lot est non actif )";
 
-RULE 2 : si appartient à un groupe, la date d achat est celle du groupe ?
+-- RULE : si appartient à un groupe, la date d achat est celle du groupe ?
+-- RULE : si type_actif = chambre, alors la pièce est une obligatoirement une chambre
 
 /*
  */
-CREATE TABLE patrimoine.piece_bien IF NOT EXISTS (
-	id_actif char( 26 ) NOT NULL REFERENCES actif ON DELETE DO NOTHING ON UPDATE CASCADE,
-	fk_id_type_piece smallint NOT NULL REFERENCES type_piece ON DELETE DO NOTHING ON UPDATE CASCADE,
+CREATE TABLE IF NOT EXISTS patrimoine.piece_bien (
+	fk_id_actif char( 26 ) NOT NULL REFERENCES patrimoine.actif ON DELETE NO ACTION ON UPDATE CASCADE,
+	fk_id_type_piece SMALLINT NOT NULL REFERENCES patrimoine.type_piece ON DELETE NO ACTION ON UPDATE CASCADE,
 	ordinal SMALLINT NOT NULL CHECK ( ordinal > 0 ),
 	surface SMALLINT NOT NULL CHECK ( surface > 0 ),
 	volume  SMALLINT NOT NULL CHECK ( volume > 0 ),
@@ -225,9 +229,23 @@ CREATE TABLE patrimoine.piece_bien IF NOT EXISTS (
 	libre_1 text NULL,
 	libre_2 text NULL,
 	libre_3 text NULL,
-	xtra_data jsonb NULL
+	xtra_data jsonb NULL,
+	CONSTRAINT PK_piece_bien PRIMARY KEY ( fk_id_actif, fk_id_type_piece )
 );
+-- no master data // only live data
 
+CREATE TABLE IF NOT EXISTS patrimoine.periode_inactivite (
+	id_periode_inactivite SMALLSERIAL PRIMARY KEY,
+	fk_id_actif SMALLINT NOT NULL REFERENCES patrimoine.actif ON DELETE NO ACTION ON UPDATE CASCADE,
+	date_debut timestamp WITH TIME ZONE NOT NULL DEFAULT current_timestamp(3),
+	date_fin timestamp WITH TIME ZONE NULL DEFAULT NULL,
+	note text NULL,
+	libre_1 text NULL,
+	libre_2 text NULL,
+	libre_3 text NULL,
+	xtra_data jsonb NULL,
+);
+-- no master data // only live data
 
 /* FROM ChatGPT // Complex Check Constraint Exemple
 CREATE TABLE library_books (

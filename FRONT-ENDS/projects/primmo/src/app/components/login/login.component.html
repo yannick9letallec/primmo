@@ -1,9 +1,52 @@
-<div class="header">
-	<form [formGroup]="loginForm" (ngSubmit)="submitLoginForm()">
-		<label for="log"> Login: </label>
-		<input type="text" id="log" formControlName="log" placeholder="Entrez votre login ..." />
-		<label for="pwd"> Password : </label>
-		<input type="password" id="pwd" formControlName="pwd" placeholder="Entrez votre mot de passe ..." />
-		<button type="submit" value="OK"> VALIDER </button>
-	</form>
-</div>	
+<div id="user">
+	<p-button (click)="showLoginDialog()" icon="pi pi-user pi pi-2x" size="large" [rounded]="true" [outlined]="true"></p-button>
+	<br />
+</div>
+
+
+<p-dialog [header]="modalHeader" (onHide)="closeDialog()" [(visible)]="visible" [modal]="true" [draggable]="false" [resizable]="false" [style]="{width: '20ww'}" [position]="'center'" [dismissableMask]="true">
+	<div [ngSwitch]="loginState">
+		<ng-template [ngSwitchCase]="'initial'">
+			<form id="loginForm" [formGroup]="loginForm" (ngSubmit)="submitLoginForm()">
+				<label for="log"> Login: </label>
+				<input pInputText type="text" id="log" formControlName="log" placeholder="Entrez votre login ..." />
+				<br />
+				<label for="pwd"> Password : </label>
+				<input pInputText type="password" id="pwd" formControlName="pwd" placeholder="Entrez votre mot de passe ..." />
+				<br />
+			</form>
+				<button pButton form="loginForm" class="submitForm" type="submit" value="OK"> VALIDER </button>
+			<br />
+			<p id="passwordForgotText" (click)="displayForgotPassword()"> Mot de passe oublié ?  </p>
+			<hr />
+			<br />
+			<p id="passwordForgotText" (click)="displayCreateAccount()"> Pas encore de compte ? </p>
+		</ng-template>
+		<ng-template [ngSwitchCase]="'createAccount'">
+			<form id="createAccountForm" [formGroup]="createAccountForm" (ngSubmit)="submitCreateAccountForm()">
+				<label for="email"> Login: </label>
+				<input pInputText type="text" id="email" formControlName="email" placeholder="Entrez votre email ..." />
+				<br />
+				<label for="pwd"> Password : </label>
+				<input pInputText type="password" id="pwd" formControlName="pwd" placeholder="Entrez votre mot de passe ..." />
+				<br />
+				<label for="pwd_confirm"> Confirm Password : </label>
+				<input pInputText type="password" id="pwd_confirm" formControlName="pwd_confirm" placeholder="Confirmez votre mot de passe ..." />
+				<br />
+				<p-button class="submitForm" type="submit" value="OK"> VALIDER </p-button>
+			</form>
+			<br />
+			<i class="pi pi-arrow-circle-left" style="font-size: 2em;" id="passwordForgotText" (click)="displayLoginForm()"></i>
+		</ng-template>
+		<ng-template [ngSwitchCase]="'forgotPassword'">
+			<form id="forgotPasswordForm" [formGroup]="forgotPasswordForm" (ngSubmit)="submitForgotPasswordForm()">
+				<label for="email"> Email : </label>
+				<input pInputText type="email" id="email" formControlName="email" placeholder="Entrez votre email ..." />
+				<br />
+				<p-button class="submitForm" type="submit" value="OK"> VALIDER </p-button>
+			</form>
+			<br />
+			<i class="pi pi-arrow-circle-left" style="font-size: 2em;" id="passwordForgotText" (click)="displayLoginForm()"></i>
+		</ng-template>
+	</div>
+</p-dialog>
