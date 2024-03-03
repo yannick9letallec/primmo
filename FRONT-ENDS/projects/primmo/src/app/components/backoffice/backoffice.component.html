@@ -1,3 +1,9 @@
-<p>backoffice works!</p>
-<backoffice-side></backoffice-side>
-<router-outlet></router-outlet>
+<div id="backoffice-wrapper">
+    <div id="backoffice--navigation-container">
+            <backoffice-side></backoffice-side>
+    </div>
+    <ng-container id="backoffice-content">
+        <router-outlet></router-outlet>
+    </ng-container>
+</div>
+<!--- <router-outlet name="main"></router-outlet> -->

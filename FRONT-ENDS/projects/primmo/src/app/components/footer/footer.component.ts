@@ -6,5 +6,5 @@ import { Component } from '@angular/core';
   styleUrl: './footer.component.sass'
 })
 export class FooterComponent {
-
+  public currentYear = new Date().getFullYear()
 }
