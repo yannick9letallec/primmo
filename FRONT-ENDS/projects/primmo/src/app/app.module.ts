@@ -19,15 +19,22 @@ import { PatrimoineHomePageComponent } from './components/patrimoine/patrimoine-
 import { LocataireHomePageComponent } from './components/locataire/locataire-home-page/locataire-home-page.component'
 import { InventaireHomePageComponent } from './components/locataire/inventaire-home-page/inventaire-home-page.component'
 import { MaterielHomePageComponent } from './components/locataire/materiel-home-page/materiel-home-page.component'
+import { PatrimoineGroupesLogiquesComponent } from './components/patrimoine/patrimoine-groupes-logiques/patrimoine-groupes-logiques.component'
+import { EspaceLocatairesComponent } from './components/espace-locataires/espace-locataires.component'
+import { BanetteComponent } from './components/banette/banette.component'
+import { PatrimoineGroupesLogiquesListComponent } from './components/patrimoine/patrimoine-groupes-logiques/list/list.component'
+import { PatrimoineGroupesLogiquesFormComponent } from './components/patrimoine/patrimoine-groupes-logiques/form/form.component'
+
+// Services
+import { LoginService } from './services/login.service'
 
 // PRIME NG
 import { ButtonModule } from 'primeng/button'
 import { DialogModule } from 'primeng/dialog'
 import { InputTextModule } from 'primeng/inputtext'
 import { PasswordModule } from 'primeng/password'
+import { PanelMenuModule } from 'primeng/panelmenu'
 
-// Services
-import { LoginService } from './services/login.service'
 
 @NgModule({
   declarations: [
@@ -41,7 +48,12 @@ import { LoginService } from './services/login.service'
     PatrimoineHomePageComponent,
     LocataireHomePageComponent,
     InventaireHomePageComponent,
-    MaterielHomePageComponent 
+    MaterielHomePageComponent,
+    PatrimoineGroupesLogiquesComponent,
+    EspaceLocatairesComponent,
+    BanetteComponent,
+    PatrimoineGroupesLogiquesListComponent,
+    PatrimoineGroupesLogiquesFormComponent
   ],
   imports: [
     BrowserModule,
@@ -51,7 +63,8 @@ import { LoginService } from './services/login.service'
     ButtonModule,
     DialogModule,
     InputTextModule,
-    PasswordModule
+    PasswordModule,
+    PanelMenuModule
   ],
   exports: [
     DialogModule,
