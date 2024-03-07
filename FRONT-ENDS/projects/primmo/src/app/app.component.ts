@@ -1,5 +1,4 @@
-import { Component, OnInit } from '@angular/core'
-import { LoginService } from './services/login.service'
+import { Component } from '@angular/core'
 
 @Component({
   selector: 'app-root',

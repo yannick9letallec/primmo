@@ -7,7 +7,7 @@ import { MenuItem } from 'primeng/api'
   templateUrl: './backoffice-side.component.html',
   styleUrl: './backoffice-side.component.sass'
 })
-export class BackofficeSideComponent {
+export class BackOfficeSideComponent {
   items: MenuItem[] = [{
     label: 'BANETTE',
     routerLink: [ '/backoffice/banette' ]
@@ -15,7 +15,7 @@ export class BackofficeSideComponent {
     label: 'PATRIMOINE',
     items: [ 
       { label: 'Groupes Logiques',
-      routerLink: [ '/backoffice/patrimoine/groupes-logiques', { outlets: { 'testing-outlet': 'banette' } } ]
+      routerLink: [ '/backoffice/patrimoine/groupes-logiques'] // , { outlets: { 'testing-outlet': 'banette' } } 
       },
       { label: 'Propriétées',
       routerLink: [ '/backoffice/patrimoine/proprietees' ]
