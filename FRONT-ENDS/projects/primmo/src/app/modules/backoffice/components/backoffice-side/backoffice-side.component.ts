@@ -1,6 +1,7 @@
 import { Component } from '@angular/core'
 import { MenuItem } from 'primeng/api'
 
+
 @Component({
   selector: 'backoffice-side',
   templateUrl: './backoffice-side.component.html',

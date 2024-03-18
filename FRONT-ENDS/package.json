@@ -9,7 +9,8 @@
     "test": "ng test",
     "serve:ssr:primmo": "node dist/primmo/server/server.mjs",
     "serve:ssr:secondo": "node dist/secondo/server/server.mjs",
-    "lint": "ng lint"
+    "lint": "ng lint",
+    "serve:ssr:primmo-bis": "node dist/primmo-bis/server/server.mjs"
   },
   "private": true,
   "dependencies": {

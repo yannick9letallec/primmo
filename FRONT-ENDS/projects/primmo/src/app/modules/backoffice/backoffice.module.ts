@@ -1,7 +1,6 @@
 import { NgModule } from '@angular/core'
 import { RouterModule, Routes } from '@angular/router'
 
-import { InventairesModule } from '../inventaires/inventaires.module'
 import { ButtonModule } from 'primeng/button'
 import { DialogModule } from 'primeng/dialog'
 import { InputTextModule } from 'primeng/inputtext'
@@ -25,9 +24,11 @@ loadChildren: () => import( '../inventaires/inventaires.module').then( m => m.In
 */
 
 const routes: Routes = [
-    { path: '', component: BackOfficeComponent, children: [
-        { path: 'inventaires', loadChildren: () => import( '../inventaires/inventaires.module' ).then( m => m.InventairesModule ), title: 'PRIMMO-BO-INVENTAIRES' },
-    ]}
+    { path: '', component: BackOfficeComponent, pathMatch: 'full' },
+    { path: 'inventaires', loadChildren: () => import( '../inventaires/inventaires.module' ).then( m => m.InventairesModule ), title: 'PRIMMO-BO-INVENTAIRES' },
+]
+        /* children: [
+    ]}*/
         /*
     { path: 'patrimoine', children: [
         { path: 'groupes-logiques', component: PatrimoineGroupesLogiquesComponent },	
@@ -40,7 +41,6 @@ const routes: Routes = [
         { path: 'banette', component: BanetteComponent },
         { path: '**', redirectTo: 'backoffice' }
         */
-]
 
 @NgModule ({
     declarations: [ BackOfficeComponent, BackOfficeSideComponent ],
@@ -50,11 +50,9 @@ const routes: Routes = [
         DialogModule,
         InputTextModule,
         PasswordModule,
-        PanelMenuModule ,
-        InventairesModule
+        PanelMenuModule
     ],
     exports: [
-        RouterModule,
         ButtonModule,
         DialogModule,
         InputTextModule,

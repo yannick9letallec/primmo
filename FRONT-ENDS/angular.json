@@ -40,7 +40,7 @@
               "projects/primmo/src/styles.sass",
               "node_modules/primeng/resources/themes/saga-purple/theme.css",
               "node_modules/primeng/resources/primeng.min.css",
-	      "node_modules/primeicons/primeicons.css"
+	            "node_modules/primeicons/primeicons.css"
             ],
             "scripts": [],
             "server": "projects/primmo/src/main.server.ts",
@@ -106,6 +106,121 @@
             ],
             "styles": [
               "projects/primmo/src/styles.sass"
+            ],
+            "scripts": []
+          }
+        }
+      }
+    },
+    "primmo-bis": {
+      "projectType": "application",
+      "schematics": {
+        "@schematics/angular:component": {
+          "style": "sass",
+          "standalone": false
+        },
+        "@schematics/angular:directive": {
+          "standalone": false
+        },
+        "@schematics/angular:pipe": {
+          "standalone": false
+        }
+      },
+      "root": "projects/primmo-bis",
+      "sourceRoot": "projects/primmo-bis/src",
+      "prefix": "",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/build-angular:application",
+          "options": {
+            "outputPath": "dist/primmo-bis",
+            "index": "projects/primmo-bis/src/index.html",
+            "browser": "projects/primmo-bis/src/main.ts",
+            "polyfills": [
+              "zone.js"
+            ],
+            "tsConfig": "projects/primmo-bis/tsconfig.app.json",
+            "inlineStyleLanguage": "sass",
+            "assets": [
+              "projects/primmo-bis/src/favicon.ico",
+              "projects/primmo-bis/src/assets"
+            ],
+            "styles": [
+              "projects/primmo/src/styles.sass",
+              "node_modules/primeng/resources/themes/saga-purple/theme.css",
+              "node_modules/primeng/resources/primeng.min.css",
+	            "node_modules/primeicons/primeicons.css"
+            ],
+            "scripts": [],
+            "server": "projects/primmo-bis/src/main.server.ts",
+            "prerender": true,
+            "ssr": {
+              "entry": "projects/primmo-bis/server.ts"
+            }
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kb",
+                  "maximumError": "1mb"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "2kb",
+                  "maximumError": "4kb"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "projects/primmo-bis/src/environments/environment.ts",
+                  "with": "projects/primmo-bis/src/environments/environment.development.ts"
+                }
+              ]
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular-devkit/build-angular:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "primmo-bis:build:production"
+            },
+            "development": {
+              "buildTarget": "primmo-bis:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "extract-i18n": {
+          "builder": "@angular-devkit/build-angular:extract-i18n",
+          "options": {
+            "buildTarget": "primmo-bis:build"
+          }
+        },
+        "test": {
+          "builder": "@angular-devkit/build-angular:karma",
+          "options": {
+            "polyfills": [
+              "zone.js",
+              "zone.js/testing"
+            ],
+            "tsConfig": "projects/primmo-bis/tsconfig.spec.json",
+            "inlineStyleLanguage": "sass",
+            "assets": [
+              "projects/primmo-bis/src/favicon.ico",
+              "projects/primmo-bis/src/assets"
+            ],
+            "styles": [
+              "projects/primmo-bis/src/styles.sass"
             ],
             "scripts": []
           }
