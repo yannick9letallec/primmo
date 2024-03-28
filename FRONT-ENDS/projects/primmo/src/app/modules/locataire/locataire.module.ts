@@ -3,7 +3,7 @@ import { RouterModule, Routes } from '@angular/router'
 import { LocatairesComponent } from './components/locataires.component'
 
 const routes: Routes = [
-    { path: '', component: InventairesComponent }
+    { path: '', component: LocatairesComponent }
 ]
 @NgModule({
     declarations: [],

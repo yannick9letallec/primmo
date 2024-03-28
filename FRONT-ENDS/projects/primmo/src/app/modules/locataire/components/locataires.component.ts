@@ -1,7 +1,7 @@
 import { Component } from '@angular/core'
 
 @Component({
-  selector: 'inventaires',
+  selector: 'locataires',
   templateUrl: './locataires.component.html',
   styleUrl: './locataires.component.sass'
 })

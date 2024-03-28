@@ -1,0 +1,61 @@
+<hgroup>
+<h1>AJOUTER UN GROUPE LOGIQUE </h1>
+<p> Un groupe peut correspondre à une entité physique, ou logique.</p>
+    <br /> 
+    PHYSIQUE :
+    <ul>
+        <li> Immeuble </li>
+        <li> Ensemble de garages </li>
+        <li> Terrain composé de plusieurs bâtiments </li>
+    </ul>
+    LOGIQUE :
+    <ul>
+        <li> Par type d'exploitation ( SCI, nom propre ... ) </li>
+        <li> Par type de baux ( Nu, meublé, courte durée ) </li>
+        <li> Par ville </li>
+        <li> Par gestionnaire </li>
+    </ul>
+
+</hgroup>
+<!-- contains the form -->
+
+
+<form id="groupeLogiqueAjoutForm" [formGroup]="groupeLogiqueAjoutForm"  (ngSubmit)="submitGroupeLogiqueAjoutForm()">
+
+    <label for="nomDuGroupe">Nom du groupe : </label>
+    <input id="nomDuGroupe" formControlName="nomDuGroupe" type="text" pInputText placeholder="" />
+    <br />
+    <label for="estLogique"> Groupe logique : </label>
+    <p-inputSwitch id="estLogique" type="text" formControlName="estLogique" ></p-inputSwitch>
+    <br />
+    <label for="commentaire"> Commentaire : </label>
+    <textarea p-inputTextArea id="commentaire" formControlName="commentaire" placeholder=""></textarea>
+    <br />
+    <label for="estSousGroupe"> Appartient à un groupe existant : </label> 
+    <p-inputSwitch id="estSousGroupe" formControlName="estSousGroupe" (onChange)="estSousGroupeBascule()"></p-inputSwitch>
+    <br />
+    <ng-container *ngIf="groupeLogiqueAjoutForm.value.estSousGroupe">
+        <label for="groupeParent"> Groupe parent : </label>
+        <p-listbox id="groupeParent" [options]="groupesExistants" formControlName="groupeParent" [multiple]="true"></p-listbox>
+    </ng-container>
+
+<button pButton class="resetForm" type="reset" value="Reset"> ANNULER </button>
+<button pButton class="submitForm" type="submit" value="OK"> VALIDER </button>
+
+</form>
+
+<div>
+    {{ groupeLogiqueAjoutForm.value | json }}
+</div>
+
+<span>
+    {{ groupeLogiqueAjoutForm.value | json }}
+</span>
+
+<pre>
+    {{ groupeLogiqueAjoutForm.value | json }}
+</pre>
+
+<code>
+    {{ groupeLogiqueAjoutForm.value | json }}
+</code>

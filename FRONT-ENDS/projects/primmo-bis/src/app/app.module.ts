@@ -5,7 +5,6 @@ import { BrowserAnimationsModule } from '@angular/platform-browser/animations'
 
 import { AppRoutingModule } from './app-routing.module';
 
-import { FrontModule } from './modules/front/front.module';
 import { LoginModule } from './modules/login/login.module';
 import { SharedModule } from './modules/shared/shared.module';
 
@@ -18,6 +17,8 @@ import { PasswordModule } from 'primeng/password'
 import { PanelMenuModule } from 'primeng/panelmenu'
 
 import { LoginService } from './modules/shared/services/login.service';
+import { HeaderComponent } from './modules/front/components/header/header.component';
+import { FrontModule } from './modules/front/front.module';
 
 @NgModule({
   declarations: [
@@ -28,14 +29,14 @@ import { LoginService } from './modules/shared/services/login.service';
     AppRoutingModule,
     ReactiveFormsModule,
     BrowserAnimationsModule,
-    FrontModule,
     LoginModule,
     SharedModule,
     ButtonModule,
     DialogModule,
     InputTextModule,
     PasswordModule,
-    PanelMenuModule
+    PanelMenuModule,
+    FrontModule
   ],
   exports: [
     LoginModule,
@@ -43,7 +44,8 @@ import { LoginService } from './modules/shared/services/login.service';
     DialogModule,
     InputTextModule,
     PasswordModule,
-    PanelMenuModule
+    PanelMenuModule,
+    FrontModule
   ],
   providers: [
     provideClientHydration(),

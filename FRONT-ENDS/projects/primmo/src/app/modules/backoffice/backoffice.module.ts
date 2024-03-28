@@ -6,41 +6,23 @@ import { DialogModule } from 'primeng/dialog'
 import { InputTextModule } from 'primeng/inputtext'
 import { PasswordModule } from 'primeng/password'
 import { PanelMenuModule } from 'primeng/panelmenu'
+import { InputSwitchModule } from 'primeng/inputswitch'
+import { InputTextareaModule } from 'primeng/inputtextarea'
+import { ListboxModule } from 'primeng/listbox'
 
 import { BackOfficeComponent } from './components/backoffice/backoffice.component'
-import { BackOfficeSideComponent } from './components/backoffice-side/backoffice-side.component'
-
-/*
-import { LocataireHomePageComponent } from './components/locataire/locataire-home-page/locataire-home-page.component'
-import { BanetteComponent } from '../../components/banette/banette.component'
-import { PatrimoineHomePageComponent } from '../../components/patrimoine/patrimoine-home-page/patrimoine-home-page.component'
-import { InventaireHomePageComponent } from './components/locataire/inventaire-home-page/inventaire-home-page.component'
-import { MaterielHomePageComponent } from './components/locataire/materiel-home-page/materiel-home-page.component'
-import { PatrimoineGroupesLogiquesComponent } from './components/patrimoine/patrimoine-groupes-logiques/patrimoine-groupes-logiques.component'
-import { PatrimoineProprieteesComponent } from './components/patrimoine/patrimoine-proprietees/patrimoine-proprietees.component'
-import { EspaceLocatairesComponent } from './components/espace-locataires/espace-locataires.component'
-import { InventairesModules } from '../inventaires/inventaires.module';
-loadChildren: () => import( '../inventaires/inventaires.module').then( m => m.InventairesModules ),
-*/
+import { BackOfficeSideComponent } from './components/backoffice-side/backoffice-side.component';
 
 const routes: Routes = [
-    { path: '', component: BackOfficeComponent, pathMatch: 'full' },
-    { path: 'inventaires', loadChildren: () => import( '../inventaires/inventaires.module' ).then( m => m.InventairesModule ), title: 'PRIMMO-BO-INVENTAIRES' },
+    { path: '', component: BackOfficeComponent, children: [
+        { path: 'inventaires', loadChildren: () => import( '../inventaire/inventaire.module' ).then( m => m.InventaireModule ), title: 'PRIMMO-BO-INVENTAIRES' },
+        { path: 'locataires', loadChildren: () => import( '../locataire/locataire.module' ).then( m => m.LocataireModule ), title: 'PRIMMO-BO-LOCATAIRES' },
+        { path: 'materiels', loadChildren: () => import( '../materiel/materiel.module' ).then( m => m.MaterielModule ), title: 'PRIMMO-BO-MATERIELS' },
+        { path: 'banette', loadChildren: () => import( '../banette/banette.module' ).then( m => m.BanetteModule ), title: 'PRIMMO-BO-BANETTE' },
+        { path: 'espace-locataire', loadChildren: () => import('../espace-locataire/espace-locataire.module').then(m => m.EspaceLocataireModule),  title: 'PRIMMO-BO-ESPACE-LOCATAIRE' },
+        { path: 'patrimoine', loadChildren: () => import('../patrimoine/patrimoine.module').then(m => m.PatrimoineModule),  title: 'PRIMMO-BO-PATRIMOINE'  },
+    ]},
 ]
-        /* children: [
-    ]}*/
-        /*
-    { path: 'patrimoine', children: [
-        { path: 'groupes-logiques', component: PatrimoineGroupesLogiquesComponent },	
-        { path: 'proprietees', component: PatrimoineProprieteesComponent },
-    ],
-        { path: 'locataires', component: LocataireHomePageComponent },
-        { path: 'inventaires', component: InventaireHomePageComponent },
-        { path: 'materiels', component: MaterielHomePageComponent },
-        { path: 'espace-locataire', component: EspaceLocatairesComponent },
-        { path: 'banette', component: BanetteComponent },
-        { path: '**', redirectTo: 'backoffice' }
-        */
 
 @NgModule ({
     declarations: [ BackOfficeComponent, BackOfficeSideComponent ],
@@ -50,14 +32,20 @@ const routes: Routes = [
         DialogModule,
         InputTextModule,
         PasswordModule,
-        PanelMenuModule
+        PanelMenuModule,
+        InputSwitchModule,
+        InputTextareaModule,
+        ListboxModule
     ],
     exports: [
         ButtonModule,
         DialogModule,
         InputTextModule,
         PasswordModule,
-        PanelMenuModule 
+        PanelMenuModule,
+        InputSwitchModule,
+        InputTextareaModule,
+        ListboxModule
     ],
     providers: [],
 })

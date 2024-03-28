@@ -13,13 +13,14 @@ export class BackOfficeSideComponent {
     routerLink: [ '/backoffice/banette' ]
     },{
     label: 'PATRIMOINE',
+    routerLink: [ '/backoffice/patrimoine' ],
     items: [ 
       { label: 'Groupes Logiques',
       routerLink: [ '/backoffice/patrimoine/groupes-logiques'] // , { outlets: { 'testing-outlet': 'banette' } } 
       },
       { label: 'Propriétées',
       routerLink: [ '/backoffice/patrimoine/proprietees' ]
-      }
+      },
     ]}, {
     label: 'LOCATAIRES',
     routerLink: [ '/backoffice/locataires' ]

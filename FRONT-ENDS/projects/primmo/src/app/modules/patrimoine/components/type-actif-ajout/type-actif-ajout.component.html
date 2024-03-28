@@ -1,0 +1,19 @@
+<p> AJOUTER UN TYPE D'ACTIF </p>
+
+<form id="typeActifAjoutForm" [formGroup]="typeActifAjoutForm"  (ngSubmit)="submitTypeActifAjoutForm()">
+
+    <label for="nomDuGroupe">Nom du groupe : </label>
+    <input id="nomDuGroupe" formControlName="nomDuGroupe" type="text" pInputText placeholder="" />
+    <br />
+    <label for="estLogique"> Groupe logique : </label>
+    <p-inputSwitch id="estLogique" type="text" formControlName="estLogique" ></p-inputSwitch>
+    <br />
+    <label for="commentaire"> Commentaire : </label>
+    <textarea p-inputTextArea id="commentaire" formControlName="commentaire" placeholder=""></textarea>
+    <br />
+
+
+<button pButton class="resetForm" type="reset" value="Reset"> ANNULER </button>
+<button pButton class="submitForm" type="submit" value="OK"> VALIDER </button>
+
+</form>
