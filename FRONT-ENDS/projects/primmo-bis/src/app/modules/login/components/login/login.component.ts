@@ -1,9 +1,10 @@
 import { Component, OnInit, ViewEncapsulation } from '@angular/core'
 import { Router} from '@angular/router'
-import { FormGroup, FormControl, Validators } from '@angular/forms'
+import { FormGroup, FormControl, Validators, ValidatorFn, ValidationErrors,AbstractControl, AbstractControlOptions } from '@angular/forms'
 
 import { LoginService } from '../../../shared/services/login.service'
-
+ // import { CreateAccountService }  from '../../services/create-account.service'
+ 
 @Component({
   selector: 'login',
   templateUrl: './login.component.html',
@@ -16,17 +17,20 @@ export class LoginComponent implements OnInit {
 	modalHeader: string = 'Identification :'
 
 	constructor( private loginService: LoginService, private router: Router ){}
-
+ // private createAccountService : CreateAccountService 
+	
 	loginForm = new FormGroup({
 		log: new FormControl( "", [ ]),
 		pwd: new FormControl( "",[ ])
 	})
 
 	createAccountForm = new FormGroup({
-		email: new FormControl( "", [ ]),
-		pwd: new FormControl( "",[ ]),
-		pwd_confirm: new FormControl( "",[ ])
-	})
+		email: new FormControl( null, [ Validators.required, Validators.email ]),
+		pwd: new FormControl( null, [ Validators.required, Validators.minLength(14), passwordStrengthCharacters ]),
+		pwd_confirm: new FormControl( null, [ Validators.required, Validators.minLength(14) ])
+		}, 
+		{ validators:  validPasswordConfirm() }
+	)
 
 	forgotPasswordForm = new FormGroup({
 		email: new FormControl( "", [ ] )
@@ -54,9 +58,12 @@ export class LoginComponent implements OnInit {
   
 	submitCreateAccountForm(){
 		console.log( "SUBMIT CREATE ACCOUNT FORM" )
-		this.loginService.verifyLoginCredentials( " SOME BLAH VAL " )
+		// 1 - call API to check no email adress is already associated with a user / account (  ? )
+		// 	NO : display message as email already in use
+		//		YES : continue procedure
 
-		console.dir( Object.entries( this.createAccountForm.value ) )
+		console.dir( this.createAccountForm )
+		console.log( this.createAccountForm.value )
 	}
 
 	showLoginDialog(){
@@ -92,5 +99,48 @@ export class LoginComponent implements OnInit {
 
 	ngOnInit(){
 		console.log( "Welcome to Primmo App" )
+	}
+}
+
+function validPasswordConfirm(): ValidatorFn {
+	console.log( "VALID PASSWORD CONFIRM" )
+
+	return ( form: AbstractControl ): ValidationErrors | null => {
+		const pwd = form.get( 'pwd' )
+		const pwd_confirm = form.get( 'pwd_confirm' )
+
+		// console.log( ">>>>>", pwd?.value, pwd_confirm?.value, form )
+
+		if( pwd?.value === pwd_confirm?.value ){
+			console.log( "OK" )
+			return null
+		} else {
+			console.log( "KO" )
+			return { 'Mot de Passe KO ' : 'Les mots de passe ne concordent pas.' }
+		}
+	}
+
+}
+
+function passwordStrengthCharacters( control: AbstractControl ): ValidatorFn {
+	console.log( "PASSWORD STRENGTH" )  
+	
+	const hasUpperCase = new RegExp('[A-Z]').test( control.value )
+	const hasLowerCase = new RegExp('[a-z]').test( control.value )
+	const hasNumeric = new RegExp('[0-9]').test( control.value )
+	const hasSpecialChar = new RegExp('[&@+*!_-]').test( control.value )
+
+	console.log( hasUpperCase, hasLowerCase, hasNumeric, hasSpecialChar )
+	
+	return ( control: AbstractControl ): ValidationErrors | null => {
+		console.log( ">>>>>" )
+		console.dir( control )
+		if( hasUpperCase && hasLowerCase && hasNumeric && hasSpecialChar ){
+			return null
+		} else {
+			return {
+				'Mot de Passe KO ' : 'Le mot de passe doit contenir des lettres minuscules, majuscules, des chiffres et un des caractères spéciaux suivant ( *_-&+\). '
+			}
+		}
 	}
 }

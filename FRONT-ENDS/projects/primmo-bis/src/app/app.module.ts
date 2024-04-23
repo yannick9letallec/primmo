@@ -17,6 +17,7 @@ import { PasswordModule } from 'primeng/password'
 import { PanelMenuModule } from 'primeng/panelmenu'
 
 import { LoginService } from './modules/shared/services/login.service';
+
 import { HeaderComponent } from './modules/front/components/header/header.component';
 import { FrontModule } from './modules/front/front.module';
 
@@ -49,7 +50,7 @@ import { FrontModule } from './modules/front/front.module';
   ],
   providers: [
     provideClientHydration(),
-    LoginService
+    LoginService,
   ],
   bootstrap: [AppComponent]
 })

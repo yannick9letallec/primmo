@@ -24,16 +24,19 @@
 		</ng-template>
 		<ng-template [ngSwitchCase]="'createAccount'">
 			<form id="createAccountForm" [formGroup]="createAccountForm" (ngSubmit)="submitCreateAccountForm()">
-				<label for="email"> Login: </label>
+				<label for="email"> Email : </label>
 				<input pInputText type="text" id="email" formControlName="email" placeholder="Entrez votre email ..." />
 				<br />
 				<label for="pwd"> Password : </label>
 				<input pInputText type="password" id="pwd" formControlName="pwd" placeholder="Entrez votre mot de passe ..." />
+				<div *ngIf="createAccountForm.get('pwd')?.status=='INVALID'"> {{ createAccountForm.get('pwd')?.errors | json }} </div>
 				<br />
 				<label for="pwd_confirm"> Confirm Password : </label>
 				<input pInputText type="password" id="pwd_confirm" formControlName="pwd_confirm" placeholder="Confirmez votre mot de passe ..." />
+				<div *ngIf="createAccountForm.get('pwd_confirm')?.status=='INVALID'"> {{ createAccountForm.get('pwd_confirm')?.errors | json }} </div>
 				<br />
-				<p-button class="submitForm" type="submit" value="OK"> VALIDER </p-button>
+				<p-button class="submitForm" type="reset" value="Annuler"> ANNULER </p-button>
+				<p-button [disabled]="createAccountForm.status=='INVALID'" class="submitForm" type="submit" value="OK"> VALIDER </p-button>
 			</form>
 			<br />
 			<i class="pi pi-arrow-circle-left" style="font-size: 2em;" id="passwordForgotText" (click)="displayLoginForm()"></i>
