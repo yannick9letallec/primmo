@@ -1,0 +1,5 @@
+{
+  "tasks": {
+    "sql-update-account-template-db": " psql -U primmo_superadmin_user -d primmo_maintenance_db -f ../../SQL/Scripts/primmo_account_template_db.sql"
+  }
+}
