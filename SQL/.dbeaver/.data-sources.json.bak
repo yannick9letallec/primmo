@@ -4,14 +4,13 @@
 		"postgres-jdbc-18d3bc275e5-64f04420e9d9e941": {
 			"provider": "postgresql",
 			"driver": "postgres-jdbc",
-			"name": "Yannick : primmo_adm",
+			"name": "Yannick : PRIMMO_ALL_DB",
 			"save-password": true,
-			"virtual-model-id": "postgres-jdbc-18cbbf18c23-33296ee8550e8a45",
 			"configuration": {
 				"host": "localhost",
 				"port": "5432",
-				"database": "primmo_adm",
-				"url": "jdbc:postgresql://localhost:5432/primmo_adm",
+				"database": "primmo_generic_db",
+				"url": "jdbc:postgresql://localhost:5432/primmo_generic_db",
 				"configurationType": "MANUAL",
 				"type": "dev",
 				"properties": {
@@ -29,17 +28,49 @@
 					"postgresql.dd.plain.string": "false",
 					"postgresql.dd.tag.string": "false"
 				},
-				"auth-model": "native"
+				"auth-model": "native",
+				"events": {}
+			}
+		},
+		"postgres-jdbc-18d3bcb01f8-658ecc30d5c657db": {
+			"provider": "postgresql",
+			"driver": "postgres-jdbc",
+			"name": "primmo_generic_db",
+			"save-password": true,
+			"configuration": {
+				"host": "localhost",
+				"port": "5432",
+				"database": "primmo_generic_db",
+				"url": "jdbc:postgresql://localhost:5432/primmo_generic_db",
+				"configurationType": "MANUAL",
+				"type": "dev",
+				"properties": {
+					"connectTimeout": "20",
+					"loginTimeout": "20"
+				},
+				"provider-properties": {
+					"@dbeaver-show-non-default-db@": "false",
+					"@dbeaver-show-template-db@": "false",
+					"@dbeaver-show-unavailable-db@": "false",
+					"show-database-statistics": "true",
+					"@dbeaver-read-all-data-types-db@": "true",
+					"read-keys-with-columns": "true",
+					"@dbeaver-use-prepared-statements-db@": "true",
+					"postgresql.dd.plain.string": "false",
+					"postgresql.dd.tag.string": "false"
+				},
+				"auth-model": "native",
+				"handlers": {}
 			}
 		}
 	},
 	"connection-types": {
 		"dev": {
 			"name": "Development",
-			"color": "153,193,241",
+			"color": "255,255,255",
 			"description": "Regular development database",
 			"auto-commit": true,
-			"confirm-execute": true,
+			"confirm-execute": false,
 			"confirm-data-change": false,
 			"auto-close-transactions": false
 		}

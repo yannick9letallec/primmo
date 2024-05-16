@@ -1,4 +1,5 @@
 import { NgModule, OnInit } from '@angular/core';
+import { HttpClientModule } from  '@angular/common/http';
 import { ReactiveFormsModule } from '@angular/forms'
 import { BrowserModule, provideClientHydration } from '@angular/platform-browser';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations'
@@ -17,6 +18,7 @@ import { PasswordModule } from 'primeng/password'
 import { PanelMenuModule } from 'primeng/panelmenu'
 
 import { LoginService } from './modules/shared/services/login.service';
+import { CreateAccountService }  from './modules/shared/services/create-account.service'
 
 import { HeaderComponent } from './modules/front/components/header/header.component';
 import { FrontModule } from './modules/front/front.module';
@@ -27,6 +29,7 @@ import { FrontModule } from './modules/front/front.module';
   ],
   imports: [
     BrowserModule,
+    HttpClientModule,
     AppRoutingModule,
     ReactiveFormsModule,
     BrowserAnimationsModule,
@@ -51,6 +54,7 @@ import { FrontModule } from './modules/front/front.module';
   providers: [
     provideClientHydration(),
     LoginService,
+    CreateAccountService
   ],
   bootstrap: [AppComponent]
 })

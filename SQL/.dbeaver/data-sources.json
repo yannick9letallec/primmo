@@ -28,8 +28,7 @@
 					"postgresql.dd.plain.string": "false",
 					"postgresql.dd.tag.string": "false"
 				},
-				"auth-model": "native",
-				"events": {}
+				"auth-model": "native"
 			}
 		},
 		"postgres-jdbc-18d3bcb01f8-658ecc30d5c657db": {
@@ -59,15 +58,14 @@
 					"postgresql.dd.plain.string": "false",
 					"postgresql.dd.tag.string": "false"
 				},
-				"auth-model": "native",
-				"handlers": {}
+				"auth-model": "native"
 			}
 		}
 	},
 	"connection-types": {
 		"dev": {
 			"name": "Development",
-			"color": "255,255,255",
+			"color": "153,193,241",
 			"description": "Regular development database",
 			"auto-commit": true,
 			"confirm-execute": false,

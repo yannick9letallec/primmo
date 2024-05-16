@@ -3,8 +3,8 @@ import { Router} from '@angular/router'
 import { FormGroup, FormControl, Validators, ValidatorFn, ValidationErrors,AbstractControl, AbstractControlOptions } from '@angular/forms'
 
 import { LoginService } from '../../../shared/services/login.service'
- // import { CreateAccountService }  from '../../services/create-account.service'
- 
+import { CreateAccountService }  from '../../../shared/services/create-account.service'
+
 @Component({
   selector: 'login',
   templateUrl: './login.component.html',
@@ -16,8 +16,8 @@ export class LoginComponent implements OnInit {
 	loginState: string = 'initial'
 	modalHeader: string = 'Identification :'
 
-	constructor( private loginService: LoginService, private router: Router ){}
- // private createAccountService : CreateAccountService 
+	constructor( private loginService: LoginService, private createAccountService : CreateAccountService, private router: Router ){}
+ 
 	
 	loginForm = new FormGroup({
 		log: new FormControl( "", [ ]),
@@ -62,6 +62,13 @@ export class LoginComponent implements OnInit {
 		// 	NO : display message as email already in use
 		//		YES : continue procedure
 
+		this.createAccountService.askForAccountCreation( this.createAccountForm.value ).subscribe(
+			( response:any ) => { console.log( "RECEIVED DATA" ) },
+			( error:any ) => { 
+				console.log( "RECEIVED ERROR DATA" ) 
+				console.log( error ) 
+			},
+		)
 		console.dir( this.createAccountForm )
 		console.log( this.createAccountForm.value )
 	}

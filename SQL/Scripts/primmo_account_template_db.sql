@@ -1,8 +1,19 @@
 /*
- * PRIMMO TEMPLATE 
+ * PRIMMO TEMPLATE GENERATION
+ * 			STEP 1 : update via a DENO task
+ * 			STEP 2 : TODO : track versionning of the db :
+ * 				- store parameters in dedicated table
+ * 				- a persistant variable ( DB Side )
+ * 				- a persistant variable ( system side )
+ * 				- git mecanism  ( via a versionning branch ? )
+ * 
  * for account specific  creation
  * this file is divided in sections
- * 1 section per module
+ * 	1 section per module
+ * --- 
+ * We make of use and abuse of psql scripting capabilities. Mixing sql / metacommands & eventually shell via the escape mechanism.
+ * ---
+ * Called via a deno task. Password is handled by .pgpass
  */
 
 /*
@@ -11,24 +22,62 @@
  * 		Permettre de catégoriser les types de pièces
  */	
 
+
+\timing ON
+\echo $0
+\echo 'Buonggiorno Primmo !'
+\echo '>> Création du nouveau template à utiliser lors de la création de BDD pour un compte dédié.'
+
+
+-- 1 Test existance d'un ancien template
+\echo 'TEST : le template existe t-il ? ( primmo_account_template_db )'
+
+select exists ( select * from pg_catalog.pg_database where datname = 'primmo_account_template_db' ) as does_account_template_db_exists
+\gset
+
+\if :does_account_template_db_exists 
+	\echo 'OUI - Template trouvé ... suppression :'
+	ALTER DATABASE primmo_account_template_db IS_TEMPLATE FALSE;
+	DROP DATABASE IF EXISTS primmo_account_template_db;
+	\echo $?
+\else
+	-- cas initial - aucun template crée
+	\echo 'NON - Aucun template trouvé.'
+\endif
+
+
 /*
  * DB CREATION
  */
-CREATE database primmo_account_template 
-	owner postgres
-	is_template TRUE
-	template template0
-	encoding 'UTF8'
-	locale_provider 'icu'
-	icu_locale 'fr_FR'
-	strategy wal_log
-	tablespace tblspc_primmo;
+CREATE database primmo_account_template_db 
+owner primmo_maintenance_user
+is_template TRUE
+template template0
+encoding 'UTF8'
+locale_provider 'icu'
+icu_locale 'fr_FR'
+strategy wal_log
+tablespace tblspc_primmo;
+COMMENT ON DATABASE primmo_account_template_db IS 'BDD qui sert de base pour les autres. Hébérgées sur le tablespace par défault ( les bdds générées auront leur propre tablespace ). \
+Personne ne devrait s''y connecter directement \
+Questions ? \
+Mettre à jour la bdd générée depuis un template qui a évolué ? ( pour en intéggrer les évolutions ) \
+La stratégie WAL_LOG est suffisante, la bdd étant légère';
+
+
+\c primmo_account_template_db
 	
 /*
  * EXTENSIONS in templates
  */
-CREATE EXTENSION if not exists pgcrypto;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 -- CREATE EXTENSION if not exists PLV8;
+
+CREATE SCHEMA IF NOT EXISTS patrimoine;
+
+\echo 'FIN. BYE. I QUIT.'
+\timing off
+\q
 
 /*
  * PROCEDURES
@@ -100,15 +149,19 @@ VOLATILE;
 */
 CREATE SCHEMA IF NOT EXISTS patrimoine;
 
+\echo 'FIN. BYE. I QUIT.'
+\timing off
+\q
+
 CREATE TABLE IF NOT EXISTS patrimoine.groupe_patrimonial (
 	id_groupe_patrimonial SMALLSERIAL PRIMARY KEY,
 	label text NOT NULL,
 	ts_creation timestamp WITH time ZONE DEFAULT current_timestamp(3),
 	note text NULL,
+	xtra_data jsonb NULL
 	libre_1 text NULL,
 	libre_2 text NULL,
 	libre_3 text NULL,
-	xtra_data jsonb NULL
 );
 -- no master data // only live data
 /*
@@ -118,10 +171,10 @@ CREATE TABLE IF NOT EXISTS patrimoine.type_actif (
 	label text NOT NULL,
 	composable boolean NOT NULL DEFAULT FALSE,
 	note text NULL,
+	xtra_data jsonb NULL 
 	libre_1 text NULL,
 	libre_2 text NULL,
 	libre_3 text NULL,
-	xtra_data jsonb NULL 
 );
 COMMENT ON COLUMN patrimoine.type_actif.composable IS 'Si vrai, un actif peut contenir d autres actifs ( colocation, entrepot ... ).';
 COMMENT ON COLUMN patrimoine.type_actif.label IS 'Certains types d actifs ont leur équivalents dans la table type_piece ( par ex. l actif chambre contient une pièce chambre.';
@@ -136,10 +189,10 @@ CREATE TABLE IF NOT EXISTS patrimoine.type_piece (
 	label text NOT NULL,
 	actif boolean NOT NULL DEFAULT FALSE,
 	note text NULL,
+	xtra_data jsonb NULL
 	libre_1 text NULL,
 	libre_2 text NULL,
 	libre_3 text NULL,
-	xtra_data jsonb NULL
 );
 COMMENT ON COLUMN patrimoine.type_piece.actif IS 'Certains types d actifs ont leur équivalents dans la table type_piece ( par ex. l actif chambre contient une pièce chambre.';
 INSERT INTO type_piece ( label, actif ) VALUES ( 'cuisine',  ), ( 'salon',  ), ( 'salle à manger',  ) ,( 'entrée',  ), ( 'cellier',  ),	( 'chambre',  ), 
@@ -152,10 +205,10 @@ CREATE TABLE IF NOT EXISTS patrimoine.type_destination (
 	id_type_destination SMALLSERIAL PRIMARY KEY,
 	label text NOT NULL,
 	note text NULL,
+	xtra_data jsonb NULL
 	libre_1 text NULL,
 	libre_2 text NULL,
 	libre_3 text NULL,
-	xtra_data jsonb NULL
 );
 INSERT INTO patrimoine.type_destination ( label ) VALUES ( 'Location Nue' ), ( 'Location Meublée' ), ( 'Commerce' ), ( 'Bureaux' ), ( 'Air B''n''B' );
 
@@ -165,10 +218,10 @@ CREATE TABLE IF NOT EXISTS patrimoine.type_detention (
 	id_type_detention SMALLSERIAL PRIMARY KEY,
 	label text NOT NULL,
 	note text NULL,
+	xtra_data jsonb NULL
 	libre_1 text NULL,
 	libre_2 text NULL,
 	libre_3 text NULL,
-	xtra_data jsonb NULL
 );
 INSERT INTO patrimoine.type_detention ( label ) VALUES ( 'Nom Propre' ), ( 'SCI IR' ), ( 'SCI IS' ), ( 'SARL' ), ( 'EURL' ), ( 'SAS' ), ( 'SASU' ), ( 'SA' );
 
@@ -196,10 +249,10 @@ CREATE TABLE IF NOT EXISTS patrimoine.actif (
 	eau_no_compteur text,
 	actif boolean DEFAULT TRUE,
 	note text NULL,
+	xtra_data jsonb NULL,
 	libre_1 text NULL,
 	libre_2 text NULL,
 	libre_3 text NULL,
-	xtra_data jsonb NULL,
 	CONSTRAINT numero_interne_si_groupe_patrimonial CHECK ( 
 		CASE 
 			WHEN fk_id_groupe_patrimonial IS NOT NULL
@@ -245,6 +298,10 @@ CREATE TABLE IF NOT EXISTS patrimoine.periode_inactivite (
 	libre_3 text NULL,
 	xtra_data jsonb NULL,
 );
+
+
+\timing off
+\q
 -- no master data // only live data
 
 /* FROM ChatGPT // Complex Check Constraint Exemple

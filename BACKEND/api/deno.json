@@ -1,0 +1,6 @@
+{
+"tasks": {
+	"account_db_template_update": "deno run ./update_db_template.ts", 
+	"account_db_template_change": "deno run ./change_db_template.ts"
+	}
+}

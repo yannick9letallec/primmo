@@ -1,5 +1,29 @@
 import { Application, Router, Context } from "https://deno.land/x/oak/mod.ts";
+import { oakCors } from "https://deno.land/x/cors/mod.ts";
 import { Client } from "https://deno.land/x/postgres/mod.ts";
+import { envoyerEmailValidationCreationCompte } from "./send_email_for_account_validation.ts"
+import { createTablespaceOnDisk } from "./tablespace_prepare.ts"
+import { finaliserCreationCompteDB } from "./creationCompteDB.ts";
+
+// PG unlogged Client ( shared between unlogged routes / route querying generic DB )
+const unlogged_client = new Client({
+	user: "primmo_unlogged_user",
+	database: "primmo_generic_db",
+	hostname: "127.0.0.1",
+	port: 5432,
+	password: "^X$P4BImz3JZV$#%2yau",
+})
+
+const app = new Application();
+
+// CORS
+app.use(
+  oakCors({
+    origin: "http://localhost:4201",
+    optionsSuccessStatus: 200,
+    methods: "POST, OPTIONS",
+  }),
+);
 
 const router = new Router()
 router.get( '/', ( context ) => {
@@ -11,19 +35,166 @@ router.get( '/', ( context ) => {
 
 })
 
-router.post( '/createAccount', ( context ) => {
+router.post( '/createAccount', async ( context ) => {
 	console.log( 'CREER COMPTE' )
+
+	context.request.body.json()
+		.then( async ( val ) => {
+			console.log( val ) 
+		     
+			let email = val.email, pwd = val.pwd
+
+			await unlogged_client.connect()
+			
+			const email_result = await unlogged_client.queryArray( "select * from utilisateur where email = '" + email + "'");
+			console.log( email_result.rows.length )
+
+			if( email_result.rows.length === 0 ){
+			
+				console.log( "OK : NO EMAIL : RECORDING USER, ACCOUNT & SENDING MAIL FOR VALIDATION ..." )
+				// OK ajout compte / utilisateur / debut procédure vérification email
+				
+				// création compte
+				let insert_data_compte = "'NOM DE COMPTE A DEFINIR', 1, 2"    
+				const compte_ajout = await unlogged_client.queryArray( "insert into compte ( label_compte, fk_type_compte, fk_statut_compte ) values( " + insert_data_compte + ") returning id_compte");
+				
+				let fk_compte = compte_ajout.rows[ 0 ]
+
+				// création utilisateur
+				// default role_compe = 1 = administrateur ( TODO : créer un rôle CREATEUR ? )
+				let insert_data_utilisateur = `'${email}', '${email}', '${pwd}', '${fk_compte}', 1`    
+
+				console.log( compte_ajout.rows[ [ [ [ 0 ] ] ] ], insert_data_utilisateur )
+				const email_ajout = await unlogged_client.queryArray( "insert into utilisateur ( login, email, password, fk_compte, fk_role_compte ) values ( " + insert_data_utilisateur + " ) ");
+
+				// on enregistre ce token avec une durée de validité par défaut
+				const email_UUID = crypto.randomUUID();
+				// le token est généré côté DB
+				// la durée de validation est gérée côté DB
+				const insert_validation_email = await unlogged_client.queryArray( `insert into validation_email ( email, uuid ) values ( '${email}', '${email_UUID}' ) `);
+				
+
+				// on envoi le mail de vérification
+				envoyerEmailValidationCreationCompte( email, email_UUID )
+
+			} else if( email_result.rows.length === 1 ){
+			
+				// erreur le mail déjà connu 
+				console.log( "KO - EMAIL DEJA ENREGISTRE" )
+			
+			} else if ( email_result.rows.length > 1 ){
+			       // erreur à loggé avec notification administrateur
+				console.log( "KO - Un pb est survenu. Merci de contacter votre administrateur." )
+
+			}	
+
+			await unlogged_client.end()
+		})
+		.catch( err => console.log( err ) )
+		
+
+
+
+	// console.log( context.request.body( {type: "form-data" } ).value )
+	context.response.body = "FIN - Creer compte"
+})
+
+router.post( '/validerTelephone', ( context ) => {
+	console.log( 'VALIDER TELEPHONE' )
 
 	context.request.body.json()
 		.then( val =>  console.log( val ) )
 		.catch( err => console.log( err ) )
 
 	// console.log( context.request.body( {type: "form-data" } ).value )
-	context.response.body = "FIN - Creer compte"
+	context.response.body = "FIN - valider téléphone"
 })
 
-router.post( '/validateAccount', ( context ) => {
-	console.log( 'VALIDER COMPTE' )
+router.post( '/validerBiometrie', ( context ) => {
+	console.log( 'VALIDER Biométrie' )
+
+	context.request.body.json()
+		.then( val =>  console.log( val ) )
+		.catch( err => console.log( err ) )
+
+	// console.log( context.request.body( {type: "form-data" } ).value )
+	context.response.body = "FIN - valider Biométrie"
+})
+
+router.post( '/validerEmail', ( context ) => {
+	console.log( 'VALIDER EMAIL' )
+
+	context.request.body.json()
+		.then( async( val ) =>  {
+			console.log( val )
+			let d = new Date().toISOString()
+
+			// cas de multi-validation
+			const email_revalidation = await unlogged_client.queryArray( "select is_valid from validation_email where uuid = '" + val.uuid + "' and is_valid" );
+		
+
+			console.log( email_revalidation )
+			if( email_revalidation.rowCount > 0 ){
+				console.log( "KO - Email déjà validé" )
+				// context.response.body = "Votre adresse email est déjà validée."
+			} else {
+
+				// 1 - on recherche le uuid et on check le delai
+				const email_validation = await unlogged_client.queryArray( "select email, uuid from validation_email where uuid = '" + val.uuid + "' and not is_valid and '" + d + "' between ts_creation and ts_delai" );
+				console.dir( email_validation )
+				
+				console.log( email_validation.rows[0] )
+
+				let rows = email_validation.rowCount
+				// TODO : décomposer la recherche ( email ?, UUID ? , validité délai ?
+				// pour remonter une erreur plus pertinente ( côté client ? ou côt back )
+				// cas d'erreur
+				if( rows === 0 ){
+					console.log( "KO - Auncun email n'est en attente de validation" )
+
+					/* context.response.body = "Validation d'email impossible. <br /> \
+						Merci de renouveler la procédure. <br /> \
+						( Vous avez soit dépassé le délai d'attente, soit les données fournies sont invalides )"
+					       */
+				// cas OK
+				} else if ( rows === 1 ) {
+					console.log( "OK - Un email est bien en attente de validation" )
+
+					let email = 'a@gmail.com' //email_revalidation.rows[0][0]
+
+					// on marque le mail comme valide
+					const email_validation = await unlogged_client.queryArray( "update validation_email set is_valid = true where uuid = '" + val.uuid + "'" );
+					// création du tablespace ( FS & DB )
+					let ULID_compte = await unlogged_client.queryArray( "select fk_compte from utilisateur u join validation_email v on u.email = v.email where v.uuid = '" + val.uuid + "'" );
+					console.log ( ULID_compte )
+
+					let ulid = ULID_compte.rows[0][0]
+
+					let tablespace_name = ( "PRIMMO_" + ulid ).toUpperCase()
+					await createTablespaceOnDisk( tablespace_name, unlogged_client ) 
+
+
+					// on finalise les opérations côtés BDD
+					// ajout role / tablespace et bdd ( based on template ) 
+					await finaliserCreationCompteDB( ulid, email )
+
+				} else if ( rows > 1 ){
+					console.log( "KO Critique - !!!  Plusieurs emails sont en attente validation avec le même token." )
+				}
+				// 2.0 - si ko > erreur tentative de fraude / usurpation ...
+				// 2.1 - si ok > on marque le champ is_valid à true
+			
+			}
+
+		})
+		.catch( err => console.log( err ) )
+
+	// console.log( context.request.body( {type: "form-data" } ).value )
+	context.response.body = "FIN - valider email"
+})
+
+router.post( '/validerCompte', ( context ) => {
+	console.log( 'R : VALIDER COMPTE' )
 
 	context.request.body.json()
 		.then( val =>  console.log( val ) )
@@ -33,51 +204,8 @@ router.post( '/validateAccount', ( context ) => {
 	context.response.body = "FIN - valider compte"
 })
 
-const client = new Client({
-	user: "primmo_unlogged_user",
-	database: "primmo_generic_db",
-	hostname: "127.0.0.1",
-	port: 5432,
-	password: "^X$P4BImz3JZV$#%2yau",
-})
-
-await client.connect()
-
-{
-	const result = await client.queryArray( "select * from utilisateur join compte on fk_compte = id_compte" );
-	console.log( result.rows )
-}
-
-await client.end()
-
-const kv = await Deno.openKv();
-
-const app = new Application();
-
-
-
-/*
-// Logger
-app.use(async (ctx, next) => {
-  ctx.response.body = "----- > "
-  const rt = ctx.response.headers.get("X-Response-Time");
-  console.log( ":: " + `${ctx.request.method} ${ctx.request.url} - ${rt}`);
-  await next();
-});
-
-app.use(async (ctx, next) => {
-  const start = Date.now();
-  const ms = Date.now() - start;
-  ctx.response.headers.set("X-Response-Time", `${ms}ms`);
-  await next();
-});
-
-app.use(( ctx ) => {
-	console.log( kv )
-	ctx.response.body += "Hello wolrd PRIMMO. These are your first steps !"
-})
-*/
 app.use( router.routes() )
 app.use( router.allowedMethods() )
 
+//
 await app.listen( { port: 7000 } )

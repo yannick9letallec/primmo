@@ -12,6 +12,7 @@ import { RouterModule } from '@angular/router';
 import { LoginModule } from '../login/login.module';
 import { ContactComponent } from './components/contact/contact.component';
 import { OffreCommercialeComponent } from './components/offre-commerciale/offre-commerciale.component';
+import { ValiderEmailCompteComponent } from './components/valider-compte/valider-email-compte.component';
 
 
 @NgModule({
@@ -22,6 +23,7 @@ import { OffreCommercialeComponent } from './components/offre-commerciale/offre-
     ContentComponent,
     ContactComponent,
     OffreCommercialeComponent,
+    ValiderEmailCompteComponent,
   ],
   imports: [
     CommonModule,
