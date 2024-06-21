@@ -160,7 +160,7 @@ CREATE TABLE IF NOT EXISTS role_compte (
 	id_role_compte SMALLSERIAL PRIMARY KEY,
 	label varchar( 30 ) NOT NULL UNIQUE
 );
-INSERT INTO role_compte ( label ) VALUES ( 'locataire' ), ( 'administrateur' ), ( 'caution' ), ( 'superviseur' ), ( 'gestionnaire' ), ( 'propriétaire' ), ( 'artisan' ) ON CONFLICT DO NOTHING;
+INSERT INTO role_compte ( label ) VALUES ( 'locataire' ), ( 'administrateur' ), ( 'caution' ), ( 'superviseur' ), ( 'superviseur-admin' ), ( 'gestionnaire' ), ( 'propriétaire' ), ( 'artisan' ) ON CONFLICT DO NOTHING;
 COMMENT ON TABLE role_compte IS 'MASTER DATA. Contient les différents roles possibles qu''un utilisateur peut éxercer sur un compte.'
  
 
@@ -183,11 +183,15 @@ CREATE TABLE IF NOT EXISTS utilisateur (
 	id_utilisateur char( 26 ) DEFAULT generate_ulid() PRIMARY KEY,
 	login text NOT NULL,
 	password text NOT NULL,
-	email char ( 254 ) NOT NULL UNIQUE,
+	email char ( 254 ) NOT NULL UNIQUE, -- CHECK regexp ?
+	telephone char ( 254 ) NOT NULL UNIQUE, -- CHECK REGEXP ?
+	nom text NOT NULL,
+	prenom text NOT NULL,
+	est_verifie boolean DEFAULT FALSE, -- si u'utilisateur n'est pas créateur ON doit verifier ses informations
 	est_super_admin boolean DEFAULT FALSE,
 	est_developpeur boolean DEFAULT FALSE,
 	est_testeur boolean DEFAULT FALSE,
-	est_createur boolean DEFAULT FALSE,
+	est_createur boolean DEFAULT FALSE, -- ONLY 1 per compte
 	fk_compte char( 26 )  NOT NULL REFERENCES compte ON DELETE NO ACTION ON UPDATE CASCADE,
 	fk_role_compte smallint  NOT NULL REFERENCES role_compte ON DELETE NO ACTION ON UPDATE CASCADE,
 	ts_creation timestamp WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP(3),

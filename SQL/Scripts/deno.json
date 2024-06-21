@@ -1,0 +1,8 @@
+{
+  "tasks": {
+    "creer_generic_db": "psql -U primmo_superadmin_user -d primmo_maintenance_db -w -b -f primmo_account_template_db.sql | tee -a sql_commands.log",
+    "creer_yannick_db": "psql -U primmo_superadmin_user -d primmo_maintenance_db -w -b -f primmo_yannick_db.sql | tee -a sql_commands.log",
+    "creer_test_db": "psql -U primmo_superadmin_user -d primmo_maintenance_db -w -b -f primmo_test_db.sql | tee -a sql_commands.log"
+  }
+}
+

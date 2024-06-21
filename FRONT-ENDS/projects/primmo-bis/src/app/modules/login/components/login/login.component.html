@@ -5,7 +5,9 @@
 
 
 <p-dialog [header]="modalHeader" (onHide)="closeDialog()" [(visible)]="visible" [modal]="true" [draggable]="false" [resizable]="false" [style]="{width: '20ww'}" [position]="'center'" [dismissableMask]="true">
+
 	<div [ngSwitch]="loginState">
+	
 		<ng-template [ngSwitchCase]="'initial'">
 			<form id="loginForm" [formGroup]="loginForm" (ngSubmit)="submitLoginForm()">
 				<label for="log"> Login: </label>
@@ -22,6 +24,7 @@
 			<br />
 			<p id="passwordForgotText" (click)="displayCreateAccount()"> Pas encore de compte ? </p>
 		</ng-template>
+	
 		<ng-template [ngSwitchCase]="'createAccount'">
 			<form id="createAccountForm" [formGroup]="createAccountForm" (ngSubmit)="submitCreateAccountForm()">
 				<label for="email"> Email : </label>
@@ -41,6 +44,7 @@
 			<br />
 			<i class="pi pi-arrow-circle-left" style="font-size: 2em;" id="passwordForgotText" (click)="displayLoginForm()"></i>
 		</ng-template>
+	
 		<ng-template [ngSwitchCase]="'forgotPassword'">
 			<form id="forgotPasswordForm" [formGroup]="forgotPasswordForm" (ngSubmit)="submitForgotPasswordForm()">
 				<label for="email"> Email : </label>
@@ -51,5 +55,6 @@
 			<br />
 			<i class="pi pi-arrow-circle-left" style="font-size: 2em;" id="passwordForgotText" (click)="displayLoginForm()"></i>
 		</ng-template>
+	
 	</div>
 </p-dialog>
