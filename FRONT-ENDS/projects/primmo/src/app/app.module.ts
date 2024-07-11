@@ -3,6 +3,7 @@ import { NgModule } from '@angular/core'
 import { ReactiveFormsModule } from '@angular/forms'
 import { BrowserModule, provideClientHydration } from '@angular/platform-browser'
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations'
+import { HttpClientModule } from '@angular/common/http'
 
 // Modules 
 import { AppRoutingModule } from './app-routing.module'
@@ -17,6 +18,8 @@ import { FooterComponent } from './components/footer/footer.component'
 
 // Services
 import { LoginService } from './services/login.service'
+import { GroupeLogiqueService } from './services/groupe-logique.service';
+import { ListerGroupesLogiquesResolver } from './resolvers/lister-groupes-logiques.resolver';
 
 // PRIME NG
 import { ButtonModule } from 'primeng/button'
@@ -37,6 +40,7 @@ import { PanelMenuModule } from 'primeng/panelmenu'
   imports: [
     BrowserModule,
     BrowserAnimationsModule,
+    HttpClientModule,
     AppRoutingModule,
     ReactiveFormsModule,
     BackOfficeModule,
@@ -56,7 +60,8 @@ import { PanelMenuModule } from 'primeng/panelmenu'
   ],
   providers: [
     provideClientHydration(),
-    LoginService 
+    LoginService, 
+    GroupeLogiqueService 
   ],
   bootstrap: [AppComponent]
 })

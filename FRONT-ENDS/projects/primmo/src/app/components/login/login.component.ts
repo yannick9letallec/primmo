@@ -33,15 +33,33 @@ export class LoginComponent implements OnInit {
 
 	submitLoginForm(){
 		console.log( "SUBMIT LOGIN FORM" )
-		this.loginService.verifyLoginCredentials( " SOME BLAH VAL " )
+		
+		this.loginService.verifyLoginCredentials(   this.loginForm.value ).subscribe(
+		    ( response: any ) => {
+			    console.log( response )
+
+			    if( response != null && response != undefined ){
+				    // Stockage des information USER & SESSION
+				window.localStorage.setItem( 'user', JSON.stringify( response ))
+
+				    // accès au backoffice
+				this.router.navigate( [ '/backoffice' ] )
+					.then( nav => {
+						console.log( nav )
+					}, err => {
+						console.log( err )
+					})
+			    }
+		    }, 
+		    ( error: any ) => {
+			    console.log( 'ERROR : ' + error )
+		    }
+		
+		)
 
 		console.dir( Object.entries( this.loginForm.value ) )
-		this.router.navigate( [ '/backoffice' ] )
-			.then( nav => {
-				console.log( nav )
-			}, err => {
-				console.log( err )
-			})
+		console.dir(  this.loginForm.value ) 
+		
 	}
 
 	submitForgotPasswordForm(){

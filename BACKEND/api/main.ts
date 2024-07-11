@@ -1,6 +1,7 @@
-import { Application, Router, Context } from "https://deno.land/x/oak/mod.ts";
+import { Application, Router } from "https://deno.land/x/oak/mod.ts";
 import { oakCors } from "https://deno.land/x/cors/mod.ts";
 import { Client } from "https://deno.land/x/postgres/mod.ts";
+import { setCookie, getCookies } from "https://deno.land/std/http/cookie.ts";
 import { envoyerEmailValidationCreationCompte } from "./send_email_for_account_validation.ts"
 import { createTablespaceOnDisk } from "./tablespace_prepare.ts"
 import { finaliserCreationCompteDB } from "./creationCompteDB.ts";
@@ -12,6 +13,14 @@ const unlogged_client = new Client({
 	hostname: "127.0.0.1",
 	port: 5432,
 	password: "^X$P4BImz3JZV$#%2yau",
+})
+
+const logged_client = new Client({
+	user: "a@gmail.com",
+	database: "primmo_01hwzsyzf8je6v7wqrn6r0qwz7",
+	hostname: "127.0.0.1",
+	port: 5432,
+	password: "azerty",
 })
 
 const app = new Application();
@@ -35,6 +44,52 @@ router.get( '/', ( context ) => {
 
 })
 
+/*
+ * MODULE LOGIN COMPTES
+ *
+ */
+router.post( '/login', async ( context ) => {
+	console.log( 'ROUTE : LOGIN' )
+
+	let b = await context.request.body.json()
+
+	let { log, pwd } = b
+
+	const user = await unlogged_client.queryObject( "select id_utilisateur, login, password, fk_compte as compte, fk_role_compte  from utilisateur u INNER JOIN role_compte r on u.fk_role_compte = r.id_role_compte where u.login = $1 AND u.password = $2", [ log, pwd ] )
+	
+	console.dir ( 'USER : ' )
+	console.dir ( user )
+
+	let nb_row = user.rowCount
+
+	// Gestion du résultat
+	if( nb_row === 0 ){
+		// UI : no results -- no connection !
+		context.response.body = undefined
+	} else if ( nb_row > 1 ){
+		// LOG INTERNE : plusieurs utilisateurs trouvés
+	} else if ( nb_row === 1 ){
+		// UI : un utilisateur trouvé
+		let resp = { user: user.rows[0],
+			session: { 
+				is_logged: true 
+			}
+		}
+		context.response.body = resp
+	} else {
+		// LOG INTERNE : impossible 
+		console.log( 'Function : LOGIN : IMPOSSIBLE !' )
+	}
+
+
+})
+
+const router_2 = new Router()
+/*
+ * 
+ * MODULE COMPTES
+ *
+ */
 router.post( '/createAccount', async ( context ) => {
 	console.log( 'CREER COMPTE' )
 
@@ -65,7 +120,7 @@ router.post( '/createAccount', async ( context ) => {
 				let insert_data_utilisateur = `'${email}', '${email}', '${pwd}', '${fk_compte}', 1`    
 
 				console.log( compte_ajout.rows[ [ [ [ 0 ] ] ] ], insert_data_utilisateur )
-				const email_ajout = await unlogged_client.queryArray( "insert into utilisateur ( login, email, password, fk_compte, fk_role_compte ) values ( " + insert_data_utilisateur + " ) ");
+				const email_ajout = await unlogged_client.queryArray( "insert into utilisateur ( login,email, password, fk_compte, fk_role_compte ) values ( " + insert_data_utilisateur + " ) ");
 
 				// on enregistre ce token avec une durée de validité par défaut
 				const email_UUID = crypto.randomUUID();
@@ -165,18 +220,20 @@ router.post( '/validerEmail', ( context ) => {
 					// on marque le mail comme valide
 					const email_validation = await unlogged_client.queryArray( "update validation_email set is_valid = true where uuid = '" + val.uuid + "'" );
 					// création du tablespace ( FS & DB )
-					let ULID_compte = await unlogged_client.queryArray( "select fk_compte from utilisateur u join validation_email v on u.email = v.email where v.uuid = '" + val.uuid + "'" );
-					console.log ( ULID_compte )
+					let info_user = await unlogged_client.queryArray( "select id_utilisateur, fk_compte, password from utilisateur u join validation_email v on u.email = v.email where v.uuid = '" + val.uuid + "'" );
+					console.log ( info_user )
 
-					let ulid = ULID_compte.rows[0][0]
+					let ulid_user = info_user.rows[0][0],
+						ulid_compte = info_user.rows[0][1],
+						user_password = info_user.rows[0][2]
 
-					let tablespace_name = ( "PRIMMO_" + ulid ).toUpperCase()
+					let tablespace_name = ( "PRIMMO_" + ulid_compte ).toUpperCase()
 					await createTablespaceOnDisk( tablespace_name, unlogged_client ) 
 
 
 					// on finalise les opérations côtés BDD
 					// ajout role / tablespace et bdd ( based on template ) 
-					await finaliserCreationCompteDB( ulid, email )
+					await finaliserCreationCompteDB( ulid_compte,ulid_user, user_password )
 
 				} else if ( rows > 1 ){
 					console.log( "KO Critique - !!!  Plusieurs emails sont en attente validation avec le même token." )
@@ -194,7 +251,7 @@ router.post( '/validerEmail', ( context ) => {
 })
 
 router.post( '/validerCompte', ( context ) => {
-	console.log( 'R : VALIDER COMPTE' )
+	console.log( 'Route : VALIDER COMPTE' )
 
 	context.request.body.json()
 		.then( val =>  console.log( val ) )
@@ -204,6 +261,81 @@ router.post( '/validerCompte', ( context ) => {
 	context.response.body = "FIN - valider compte"
 })
 
+
+/* MODULE GROUPE LOGIQUE * */
+router
+	.get( '/groupe-logique/lister', async ( context ) => {
+		console.log( 'Route : Groupe Logique Lister' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM PATRIMOINE.GROUPE_LOGIQUE" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+	.post( '/groupe-logique/ajouter', async ( context ) => {
+		console.log( 'Route : Groupe Logique Ajouter' )
+		
+		let data = await context.request.body.json() 
+		console.log( data )
+
+		let { label, note, fk_appartient_a } = data 
+		console.log( label, note, fk_appartient_a )
+
+		fk_appartient_a = fk_appartient_a || null
+
+		await logged_client.connect()
+	
+		// permet de gérer une tentative de doublonnage
+		try {
+			const insert_result = await logged_client.queryArray( "INSERT INTO PATRIMOINE.GROUPE_LOGIQUE ( label, note, fk_appartient_a ) VALUES ( $1, $2, $3 ) RETURNING label", [ label, note, fk_appartient_a ] );
+
+		console.log( insert_result.rows )
+		// returning label field
+		context.response.body = insert_result.rows[0][0]
+
+		} catch( e ){
+			console.log( e )
+			context.response.body = "ERROR - Duplicates"
+		}
+
+
+	})
+	.post( '/groupe-logique/modifier', async ( context ) => {
+		console.log( 'Route : Groupe Logique Modifier' )
+	})
+	.post( '/groupe-logique/suprimer', async ( context ) => {
+	console.log( 'Route : Groupe Logique Suprimmer' )
+})
+
+
+/* * MODULE GROUPE PHYSIQUE * */
+router
+	.get( '/groupe-phsyique/lister', ( context ) => {
+		console.log( 'Route : Groupe Physique Lister' )
+
+		context.response.body = "RESP BODY - Groupe Physique Lister"
+	})
+
+	await router.post( '/groupe-physiique/ajouter', ( context ) => {
+		console.log( 'Route : Groupe Physique Ajouter' )
+		console.log( context.request.body( { type: 'json' } ))
+
+		// await logged_client.connect()
+	
+		//const insert_result = await logged_client.queryArray( "INSERT INTO PATRIMOINE.GROUPE_LOGIQUE ( label, note, fk_appartient_a ) VALUES ( $1, $2, $3 ) RETURNING * ", label, note, appartient_a );
+		context.response.body = "FIN - Groupe Physique Ajout"
+	})
+	.post( '/groupe-physique/modifier', ( context ) => {
+		console.log( 'Route : Groupe Physique Modifier' )
+	})
+	.post( '/groupe-physique/suprimer', ( context ) => {
+	console.log( 'Route : Groupe Physique Suprimmer' )
+})
+
+/*
+ * MODULE ACTIFS
+ *
+ *
+ */
 app.use( router.routes() )
 app.use( router.allowedMethods() )
 

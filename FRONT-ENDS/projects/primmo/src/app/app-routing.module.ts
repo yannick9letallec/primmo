@@ -4,7 +4,8 @@ import { RouterModule, Routes, PreloadAllModules } from '@angular/router';
 import { HomePageComponent } from './components/home-page/home-page.component'
 
 const routes: Routes = [
-	{ path: '', component: HomePageComponent, title: 'PRIMMO-Solution Immo 360° !', pathMatch: 'full' },
+	{ path: '', component: HomePageComponent, title: 'PRIMMO-La gestion locative 360° !', pathMatch: 'full' },
+	{ path: 'acceuil', component: HomePageComponent, title: 'PRIMMO-La gestion locative 360° !', pathMatch: 'full' },
 	{ path: 'backoffice', loadChildren: () => import( './modules/backoffice/backoffice.module').then( m => m.BackOfficeModule ), title: 'PRIMMO-BO' },
 	{ path: '**', redirectTo: '' }
 	]

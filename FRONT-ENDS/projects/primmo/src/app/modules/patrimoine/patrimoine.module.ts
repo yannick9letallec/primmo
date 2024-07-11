@@ -21,7 +21,7 @@ import { TypeActifComponent } from './components/type-actif/type-actif.component
 import { TypeActifAjoutComponent } from './components/type-actif-ajout/type-actif-ajout.component';
 import { GroupesPhysiquesComponent } from './components/groupes-physiques/groupes-physiques.component';
 import { GroupePhysiqueAjoutComponent } from './components/groupe-physique-ajout/groupe-physique-ajout.component'
-
+import { GroupeLogiqueService } from '../../services/groupe-logique.service'
 
 
 @NgModule({
@@ -49,8 +49,12 @@ import { GroupePhysiqueAjoutComponent } from './components/groupe-physique-ajout
     InputSwitchModule,
     InputTextareaModule,
     ListboxModule
-  ],exports: [
+  ],
+  exports: [
 
+  ],
+  providers: [
+  	GroupeLogiqueService 
   ]
 })
 export class PatrimoineModule { }

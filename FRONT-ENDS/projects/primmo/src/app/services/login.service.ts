@@ -1,21 +1,17 @@
-import { Injectable } from '@angular/core';
+import { Injectable } from '@angular/core'
+import { HttpClient } from '@angular/common/http'
+import { Observable } from 'rxjs'
 
 @Injectable({
   providedIn: 'root'
 })
 export class LoginService {
 
-  constructor() { }
+  constructor( private http: HttpClient ) { }
 
-  verifyLoginCredentials( val: string ){
-	let someVar = 'someValue'
-
-	console.log (" VERIFYING CREDENTIALS" )
-	if( 1 === 1 ){
-		someVar = "OK"
-	} else {
-		someVar = "KO"
-	}
-	console.log( someVar + val )
+  verifyLoginCredentials( data: any ): Observable<any> {
+	console.log (" FUNCTION : VERIFIER CREDENTIALS" )
+	
+	return this.http.post<any>( 'http://127.0.0.1:7000/login', data )
   }
 }

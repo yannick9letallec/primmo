@@ -27,7 +27,9 @@
 
 /*
  * OPEN QUESTIONS
+ * 		Gérer de la confidentialité ...
  *		Si meublé, inventaire
+ *		Prise fibre et référence point de livraison fibre
  * 		Contrat_compteur ( propriétaire, locataire, gestionnaire )
  * 		Location et exclusion de période ( non chevauchement )
  * 		Gerer les date d'entre des locataire et la couverture des périodes des factures
@@ -193,6 +195,20 @@ CREATE TABLE IF NOT EXISTS public.adresse (
 ); 
 COMMENT ON TABLE public.adresse IS 'USER DATA. Table utilisée pour toutes les références d''adresse. Dans le respect de la norme AFNOR NF Z 10-011 de mai 1997. https://www.amabis.com/regles-saisie-et-normalisation-adresse-postale';
 
+\echo '\t\t table public.objet_metier :'
+CREATE TABLE IF NOT EXISTS public.objet_metier (
+	id_objet SMALLSERIAL NOT NULL PRIMARY KEY,
+	label text NOT NULL,
+	description text NULL,
+	note text NULL,
+	xtra_data jsonb NULL,
+	libre_1 text NULL,
+	libre_2 text NULL,
+	libre_3 text NULL
+);
+COMMENT ON TABLE document.objet_metier IS 'MASTER DATA. Cette table liste les types de domaines métier de l''application.';
+INSERT INTO document.objet_metier ( id_objet, label, description ) VALUES ( 1, 'Groupe Physique', '' ), ( 2, 'Groupe Logique', '' ), ( 3, 'Actif', '' ), ( 4, 'Locataire', '' ), ( 5, 'Matériel', '' ), ( 6, 'Etat des Lieux', '' ), 
+( 7, 'Inventaire', '' ), ( 8, 'Divers', '' ), ( 9, 'Autre', '' );
 
 \echo '\n SCHEMAS ...'
 \echo '\t SCHEMA PATRIMOINE :'
@@ -201,13 +217,13 @@ COMMENT ON TABLE public.adresse IS 'USER DATA. Table utilisée pour toutes les r
 CREATE SCHEMA patrimoine;
 	\echo '\n\t TYPES :'
 	\echo '\n\t patrimoine.groupe_physique_enum :'
-	CREATE TYPE patrimoine.groupe_physique_enum AS ENUM ( 'Immeuble', 'Entrepôt', 'Colocation', 'Grande Cave divisée', 'Phalanstère' ); -- à enrichir
+	CREATE TYPE patrimoine.groupe_physique_enum AS ENUM ( 'Immeuble', 'Entrepôt', 'Colocation', 'Grande Cave divisée', 'Phalanstère', 'Bâtiment', 'Dépendance', 'Habitat Léger' ); -- à enrichir
 	
 	\echo '\n\t TABLES :'	
 	\echo '\t\t groupe_logique :'
 	CREATE TABLE IF NOT EXISTS patrimoine.groupe_logique (
 		id_groupe_logique char(26) DEFAULT generate_ulid() PRIMARY KEY,
-		label text NOT NULL,
+		label text NOT NULL UNIQUE,
 		ts_creation timestamp WITH time ZONE DEFAULT current_timestamp(3),
 		fk_appartient_a char(26) NULL DEFAULT NULL REFERENCES patrimoine.groupe_logique ON DELETE NO ACTION ON UPDATE CASCADE,
 		note text NULL,
@@ -278,7 +294,7 @@ CREATE SCHEMA patrimoine;
 		( 'entrée', FALSE ), ( 'cellier', FALSE ), ( 'chambre', TRUE ), ( 'chambre et dressing', TRUE ), ( 'salle de bain', FALSE ), ( 'wc', FALSE ), ( 'salle de bain + wc', FALSE ), 
 		( 'garage', TRUE ), ( 'garage & local technique', FALSE ), ( 'local technique', FALSE ), ( 'réserve', FALSE ), ( 'combles', TRUE ), ( 'cave', TRUE ), ( 'véranda', FALSE ),
 		( 'mezzanine', FALSE ), ( 'surface de vente', TRUE ), ( 'escalier', FALSE ), ( 'couloir', FALSE ), ( 'open space', TRUE ), ( 'bulle', TRUE ), ( 'bureau', TRUE ), ( 'salle de jeux', FALSE ), 
-		( 'cafétaria', FALSE ), ( 'atelier', TRUE ), ( 'dépendance', TRUE ), ( 'buanderie', FALSE );
+		( 'cafétaria', FALSE ), ( 'atelier', TRUE ), ( 'dépendance', TRUE ), ( 'buanderie', FALSE ), ( 'salle piscine', FALSE ), ( 'salle sport', FALSE ), ( 'salle de jeux', FALSE ) ( 'Cinéma', FALSE );;
 
 	
 	\echo '\t\t type_destination :'
@@ -293,7 +309,7 @@ CREATE SCHEMA patrimoine;
 	);
 	COMMENT ON TABLE patrimoine.type_exploitation IS 'MASTER DATA. Le type de bail / mode d''exploitation utilisé pour un bail.'; 
 	INSERT INTO patrimoine.type_exploitation ( label ) VALUES ( 'Bail Location Nue' ), ( 'Bail Location Meublée' ), ( 'Bail Commercial' ), 
-	( 'Location Courte Durée' ), ( 'Bail Mobilité' ), ( 'Bail 1948' );
+	( 'Location Courte Durée' ), ( 'Bail Mobilité' ), ( 'Bail 1948' ), ( 'Bail Pinel' ); -- baux conventionnés
 
 
 	\echo '\t\t type_detention :'
@@ -307,7 +323,7 @@ CREATE SCHEMA patrimoine;
 		libre_3 text NULL
 	);
 	COMMENT ON TABLE patrimoine.type_detention IS 'MASTER DATA. Définit les différents modes de détention possibles d''un bien'; 
-	INSERT INTO patrimoine.type_detention ( id_type_detention, label ) VALUES ( 1, 'Nom Propre' ), ( 2, 'SCI IR' ), ( 3, 'SCI IS' ), ( 4, 'SARL' ), ( 5, 'EURL' ), ( 6, 'SAS' ), ( 7, 'SASU' ), ( 8, 'SA' );
+	INSERT INTO patrimoine.type_detention ( id_type_detention, label ) VALUES ( 1, 'Nom Propre' ), ( 2, 'SCI IR' ), ( 3, 'SCI IS' ), ( 4, 'SARL' ), ( 5, 'EURL' ), ( 6, 'SAS' ), ( 7, 'SASU' ), ( 8, 'SA' ), ( 9, 'SC' ), ( 10, 'SCP' );
 
 
 	\echo '\t\t actif :'
@@ -320,7 +336,7 @@ CREATE SCHEMA patrimoine;
 		adresse char(26) NULL DEFAULT NULL REFERENCES public.adresse ON DELETE NO ACTION ON UPDATE CASCADE,
 		surface SMALLINT NULL DEFAULT NULL,
 		surface_carrez SMALLINT NULL DEFAULT NULL,
-		est_en_demembrement BOOLEAN NOT NULL DEFAULT FALSE,
+		est_en_demembrement BOOLEAN NOT NULL DEFAULT FALSE, -- ? Quel TYPE de démembrement
 		est_copropriete BOOLEAN NOT NULL DEFAULT FALSE,
 		est_monument_historique BOOLEAN NOT NULL DEFAULT FALSE,
 		a_permis_de_louer BOOLEAN NOT NULL DEFAULT FALSE,
@@ -384,7 +400,9 @@ CREATE SCHEMA patrimoine;
 	COMMENT ON TABLE patrimoine.lien_type_destination_actif IS 'MAPPING DATA. Actif / Type de destination. Permet de suivre des évolutions quand à la destination d''un bien qui peut passer de nom propre à SCI par ex.';
 
 
-	CREATE TYPE type_activite AS ENUM( 'Travaux', 'Vacance Locative', 'Location', 'Squat', 'Occupé Titre Personnel', 'Mis à disposition Gracieuse' );
+	-- renommer en statut ?
+	CREATE TYPE type_activite AS ENUM( 'Travaux', 'Vacance Locative', 'Location', 'Sous Squat', 'Occupé Titre Personnel', 'Mis à disposition Gracieuse', 'Sous Squat', 'Saisie Judiciaire', 
+	'En cours de succession', 'Arreté de péril ' );
 
 	\echo '\t\t activite_actif :'
 	CREATE TABLE IF NOT EXISTS patrimoine.activite_actif (
@@ -473,7 +491,7 @@ CREATE SCHEMA se;
 	COMMENT ON TABLE se.categorie_equipement IS 'MASTER DATA. Cette table liste les catégories servant à classer les équipements.';
 	INSERT INTO se.categorie_equipement ( id_categorie, label, description ) VALUES ( 1, 'Meubles', '' ), ( 2, 'Outillage', '' ), ( 3, 'Eléctroménager', '' ),
 	( 4, 'Confort', 'Concerne le chauffe-eau, les radiateurs, une VMC  ...' ), ( 5, 'Huisserie', '' ), ( 6, 'Utilitaires', 'Plomberie, WC, éviers ...' ), 
-	( 7, 'Surface', 'Parquet, Enduit ...' ), ( 8, 'Luxe', 'Sauna, Fauteuil Massant ...' );
+	( 7, 'Surface', 'Parquet, Enduit ...' ), ( 8, 'Luxe', 'Sauna / Hammam / Jacuzzy, Fauteuil Massant, Piscine ...' );
 
 
 -- ( 'Services', 'Concerne les prestations extérieures, souvent sous forme d''abonement ( eau, gaz, éléctricité, internet, sécurité ...' )
@@ -486,6 +504,7 @@ CREATE SCHEMA se;
 		label text NOT NULL,
 		marque text NULL,
 		reference text NULL,
+		no_serie text NULL,
 		prix_achat REAL NULL,
 		date_achat timestamp WITH time ZONE NULL,
 		documents text[] NULL,
@@ -584,6 +603,7 @@ CREATE SCHEMA se;
 		-- trié par schema
 
 
+	-- sous divisionnaire
 	\echo '\t\t table se.compteur :'
 	CREATE TABLE IF NOT EXISTS se.compteur (
 		id_compteur char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
@@ -593,8 +613,9 @@ CREATE SCHEMA se;
 		reference_compteur text NOT NULL,
 		fk_compteur_principal char(26) DEFAULT NULL REFERENCES se.compteur( id_compteur ) ON DELETE NO ACTION ON UPDATE CASCADE, -- CHECK référence obligatoire si divisionnaire 
 		divisionnaire BOOLEAN DEFAULT FALSE, -- ne dépend pas directement d'un abonnement. Mais dépend bien d'un principal
+		est_accessible_par_le_locataire BOOLEAN DEFAULT FALSE,
 		note text NULL,
-		document text [] NULL, -- photos / relevés / 
+		document text [] NULL, -- photos / rcelevés / 
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
 		libre_2 text NULL,
@@ -602,9 +623,10 @@ CREATE SCHEMA se;
 	);
 	COMMENT ON TABLE se.compteur IS 'USER DATA. Cette table enregistre les compteurs ( eau, edf, gaz ).'; 
 
-
+	-- grouper les abonnements avec des services virtuels / physique ...
+	-- reseau physique
 	\echo '\t\t table se.abonnement :'
-	CREATE TABLE IF NOT EXISTS se.abonnement ( -- eau / elec / gaz / internet / sécurité  ... )
+	CREATE TABLE IF NOT EXISTS se.abonnement ( -- eau / elec / gaz  ... )
 		id_abonnement char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
 		fk_compteur_associe char(26) REFERENCES se.compteur( id_compteur ) ON DELETE NO ACTION ON UPDATE CASCADE, -- NOT NULL si type_abonneent != internet
 		type_abonnement se.type_abonnement_enum NOT NULL,
@@ -624,6 +646,7 @@ CREATE SCHEMA se;
 	COMMENT ON TABLE se.abonnement IS 'USER DATA. Cette table enregistre les abonnements.';
 
 
+	-- judicieux
 	\echo '\t\t table se.factures_compteur :'
 	CREATE TABLE IF NOT EXISTS se.factures_compteur (
 		id_facture char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
@@ -888,23 +911,26 @@ CREATE SCHEMA locataire;
 
 \echo '\t SCHEMA ESPACE_LOCATAIRE :'
 CREATE SCHEMA vues_espace_locataire;
--- constitué de VUES MATERIALISEES
--- mais le locataire doit insérer des données ( releé compteur, documents, recevoir des notifications )
-
-
-
-\echo '\t SCHEMA DOCUMENTS :'
-CREATE SCHEMA documents;
-/*
- * TABLE DOCUMENT
- * id_document
- * label
- * type
- * est_recurrent ( assurance ... )
- * extension
- * poid
+/* constitué de VUES MATERIALISEES
+ * mais le locataire doit insérer des données ( releé compteur, documents, recevoir des notifications )
  * 
  */
+
+
+
+\echo '\t SCHEMA ESPACE_PROPRIETAIRE :'
+CREATE SCHEMA vues_espace_proprietaire;
+/* constitué de VUES MATERIALISEES
+ * 
+ * utile uniquement dans le cas d'un compte crée par un superviseur. 
+ * dans ce cas, le propriétaire paye une prestation au gestionnaire et ne fait rien.
+ * Si ce n'est :
+ * 	accéder aux informations utiles pour lui :
+ * 		etat locatif
+ * 		etat financier
+ * 		ajouter des documents ( assurance ... )
+ */
+ 
 
 
 
@@ -956,7 +982,7 @@ CREATE SCHEMA travaux;
 \echo '\t SCHEMA DOCUMENTS :'
 CREATE SCHEMA document;
 
-	\echo '\t\t table document.type_docuement :'
+	\echo '\t\t PARTITION ( key part by list ) table document.type_document :'
 	CREATE TABLE IF NOT EXISTS document.type_document (
 		id_type SMALLSERIAL NOT NULL PRIMARY KEY,
 		label text NOT NULL,
@@ -970,14 +996,20 @@ CREATE SCHEMA document;
 	COMMENT ON TABLE document.type_document IS 'MASTER DATA. Cette table liste les types de documents.';
 	INSERT INTO document.type_docuement ( id_categorie, label, description ) VALUES ( 1, 'Facture', '' ), ( 2, 'Image', '' ), ( 3, 'Film', '' ),
 	( 4, 'Authentique', 'Acte Notarié, Acte d''Huissier ...' ), ( 5, 'Bancaire', '' ), ( 6, 'Officiel', 'Pièce d''identité, Permis de conduire ...' ), 
-	( 7, 'Technique', 'Notice ...' ), ( 8, 'Justificatifs Divers', 'Domicile, Contrat Travail, BS, ' ), ( 9, 'Divers', '' );
+	( 7, 'Technique', 'Notice ...' ), ( 8, 'Emploi', 'Contrat Travail, BS' ), ( 9, 'Assurance', '' ), ( 10, 'Administratif', 'Fisc, CAF, UDAF ...' ), ( 11, 'Divers', '' ),;
 
 
+	\echo '\t\t table document.document :'
 	CREATE TABLE IF NOT EXISTS document.document (
 		id_document char(26) NOT NULL DEFAULT generate_ulid() PRIMARY KEY,
-		fk_type_document SMALLINT NOT NULL DEFAULT 9 REFERENCES document.type_document ON UPDATE CASCADE ON DELETE NO ACTION,
-		DOMAIN char(26) NOT NULL 
 		label text NOT NULL,
+		chemin text NOT NULL,
+		fk_type_document SMALLINT NOT NULL DEFAULT 9 REFERENCES document.type_document ON UPDATE CASCADE ON DELETE NO ACTION,
+		fk_object_metier SMALLINT NOT NULL DEFAULT NULL REFERENCES public.objet_metier ON UPDATE CASCADE ON DELETE NO ACTION,
+		extension text NULL DEFAULT NULL, 
+		poid SMALLINT NULL DEFAULT NULL, 
+		ts_date_creation timestamp WITH time ZONE NOT NULL DEFAULT now(), 
+		ts_date_validite timestamp WITH time ZONE NOT NULL DEFAULT now(), 
 		description text NULL,
 		note text NULL,
 		xtra_data jsonb NULL,
@@ -986,6 +1018,40 @@ CREATE SCHEMA document;
 		libre_3 text NULL
 	);
 	COMMENT ON TABLE document.document IS 'USER DATA. Cette table liste les documents, et les associe à un objet du domaine métier.';
+
+
+\echo '\t SCHEMA ROLES :'
+CREATE SCHEMA roles;
+
+	\echo '\t\t table roles.role :'
+	CREATE TABLE IF NOT EXISTS roles.role (
+		id_role char(26) NOT NULL DEFAULT generate_ulid() PRIMARY KEY,
+		label text NOT NULL,
+		description text NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE roles.role IS 'USER DATA. Cette table permet de gérer les rôles, et répond à la question qui gère quoi ? Elle est indispensable pour la mise en place du RLS, dont les règles interrogent la présente table.';
+	/* 
+	 * 1 - App créee par un propriétaire. 
+	 * 	standard : Pas de contraintes. Il est assimilé admin / superuser
+	 * 				Accès 100%. Tous droits et privileges. Bypass RLS
+	 * 	> évolutif 1 :
+	 * 	Le propriétaire ajoute un ou des gestionnaires, éventuellement un ou des super-gestionaiires ( auxquels sont affectés des gestionnaires ).
+	 *  > évolutif 2 :
+	 * 	Le propriétaire ajoute un superviseur, qui se subsitue au propriétaire.
+	 * 				Accès 100%. Tous droits et privileges. Bypass RLS
+	 * 	 	
+	 * 	Dans ce cas, le propriétaire et le superviseur partagent les mêmes droits.
+	 *   
+	 * 
+	 * 2 - App crée par un superviseur.
+	 * 	standart : Comme le propriétaire, le superviseur est assimilé admin / superuser.
+	 * 				Mais, il doit pouvoir ajouter des propriétaires -> Dans ce cas, espace propriétaire ?
+	 */
 
 \echo '\n Ciao Primmo ! \n'
 \echo '------------------------------------------------------------------------------'

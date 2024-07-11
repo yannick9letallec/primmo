@@ -141,32 +141,37 @@ CREATE DATABASE primmo_generic_db WITH TEMPLATE template0 IS_TEMPLATE FALSE  ENC
 ------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS statut_compte (
 	id_statut_compte smallserial PRIMARY KEY,
-	label varchar( 30 ) NOT NULL UNIQUE
-	code smalltext DEFAULT NULL,
+	label varchar( 30 ) NOT NULL UNIQUE,
+	code text DEFAULT NULL,
+	note text NULL,
+	xtra_data jsonb NULL,
+	libre_1 text NULL,
+	libre_2 text NULL,
+	libre_3 text NULL
 );
 INSERT INTO statut_compte ( label ) VALUES ( 'en_attente_validation' ), ( 'valide' ), ( 'invalide' ), ( 'suspendu' ), ( 'archive' ), ( 'restreint' ) ON CONFLICT DO NOTHING;
-COMMENT ON TABLE role_compte IS 'MASTER DATA. Contient les différents status de comptes Si email et sms valides, alors le compte passe en status valide.'
+COMMENT ON TABLE role_compte IS 'MASTER DATA. Contient les différents status de comptes Si email et sms valides, alors le compte passe en status valide.';
 
 
 CREATE TABLE IF NOT EXISTS type_compte (
 	id_type_compte SMALLSERIAL PRIMARY KEY,
 	label varchar( 30 ) NOT NULL UNIQUE
 );
-INSERT INTO type_compte ( label ) VALUES ( 'particulier' ), ( 'professionnel' ), ( 'administrateur' ), ( 'testeur' ), ( 'découverte' ), ( 'développeur' ), ( 'partenaire' ) ;
-COMMENT ON TABLE type_compte IS 'MASTER DATA. Contient les différents types de comptes, fonctionnels : ( particulier, professionnel ), non fonctionnels : ( administrateur, testeur, découverte, développeur ) ' 
+INSERT INTO type_compte ( label ) VALUES ( 'particulier' ), ( 'professionnel' ), ( 'administrateur' ), ( 'test' ), ( 'découverte' ), ( 'développeur' ), ( 'partenaire' ) ;
+COMMENT ON TABLE type_compte IS 'MASTER DATA. Contient les différents types de comptes, fonctionnels : ( particulier, professionnel ), non fonctionnels : ( administrateur, testeur, découverte, développeur ) '; 
 
 
 CREATE TABLE IF NOT EXISTS role_compte (
 	id_role_compte SMALLSERIAL PRIMARY KEY,
 	label varchar( 30 ) NOT NULL UNIQUE
 );
-INSERT INTO role_compte ( label ) VALUES ( 'locataire' ), ( 'administrateur' ), ( 'caution' ), ( 'superviseur' ), ( 'superviseur-admin' ), ( 'gestionnaire' ), ( 'propriétaire' ), ( 'artisan' ) ON CONFLICT DO NOTHING;
-COMMENT ON TABLE role_compte IS 'MASTER DATA. Contient les différents roles possibles qu''un utilisateur peut éxercer sur un compte.'
+INSERT INTO role_compte ( label ) VALUES ( 'locataire' ), ( 'administrateur' ), ( 'administrateur' ), ( 'caution' ), ( 'superviseur' ), ( 'superviseur-admin' ), ( 'gestionnaire' ), ( 'propriétaire' ), ( 'artisan' ) ON CONFLICT DO NOTHING;
+COMMENT ON TABLE role_compte IS 'MASTER DATA. Contient les différents roles possibles qu''un utilisateur peut éxercer sur un compte.';
  
 
 CREATE TABLE IF NOT EXISTS compte (
 	id_compte char( 26 ) DEFAULT generate_ulid() PRIMARY KEY,
-	label_compte text NULL, -- can be NULL IF status IS 'en_attente_de_validation', NOT NULL sinon
+	label text NULL, -- can be NULL IF status IS 'en_attente_de_validation', NOT NULL sinon
 	fk_type_compte smallint NOT NULL REFERENCES type_compte ON DELETE NO ACTION ON UPDATE CASCADE,
 	fk_statut_compte smallint NOT NULL REFERENCES statut_compte ON DELETE NO ACTION ON UPDATE CASCADE,
 	ts_creation timestamp WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP(3),
@@ -176,7 +181,7 @@ CREATE TABLE IF NOT EXISTS compte (
 	libre_2 text NULL,
 	libre_3 text NULL
 );
-COMMENT ON TABLE compte IS 'Contient les différents comptes crées. Label peut être null si le statut est en_attente_validation. Si le statut reste trop longtemps en_attente_validation, supprimer le compte'
+COMMENT ON TABLE compte IS 'USER DATA. Contient les différents comptes crées. Label peut être null si le statut est en_attente_validation. Si le statut reste trop longtemps en_attente_validation, supprimer le compte';
 
 
 CREATE TABLE IF NOT EXISTS utilisateur (
@@ -184,7 +189,7 @@ CREATE TABLE IF NOT EXISTS utilisateur (
 	login text NOT NULL,
 	password text NOT NULL,
 	email char ( 254 ) NOT NULL UNIQUE, -- CHECK regexp ?
-	telephone char ( 254 ) NOT NULL UNIQUE, -- CHECK REGEXP ?
+	telephone char ( 254 ) NULL UNIQUE DEFAULT NULL, -- CHECK REGEXP ?
 	nom text NOT NULL,
 	prenom text NOT NULL,
 	est_verifie boolean DEFAULT FALSE, -- si u'utilisateur n'est pas créateur ON doit verifier ses informations
@@ -195,14 +200,13 @@ CREATE TABLE IF NOT EXISTS utilisateur (
 	fk_compte char( 26 )  NOT NULL REFERENCES compte ON DELETE NO ACTION ON UPDATE CASCADE,
 	fk_role_compte smallint  NOT NULL REFERENCES role_compte ON DELETE NO ACTION ON UPDATE CASCADE,
 	ts_creation timestamp WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP(3),
-	nom_role_pg uuid NOT NULL DEFAULT gen_random_uuid (),
 	note text NULL,
-	xtra_data jsonb NULL	
+	xtra_data jsonb NULL,	
 	libre_1 text NULL,
 	libre_2 text NULL,
 	libre_3 text NULL
 );
-COMMENT ON TABLE utilisateur IS 'Contient les utilisatqeurs. Si un super administrateur se connecte, alors le choix du compte à accéder lui sera proposé dans l''interface. Le choix du compte ''admin'' lui présente un reporting, notification, actions spécifiques.'
+COMMENT ON TABLE utilisateur IS 'USER DATA. Contient les utilisateurs. Si un super administrateur se connecte, alors le choix du compte à accéder lui sera proposé dans l''interface. Le choix du compte ''admin'' lui présente un reporting, notification, actions spécifiques.';
 
 
 create table IF NOT EXISTS validation_email  ( 
@@ -212,12 +216,14 @@ create table IF NOT EXISTS validation_email  (
 	ts_delai timestamptz (3) default CURRENT_DATE + 7,
 	is_valid boolean DEFAULT FALSE,
 	note text NULL,
-	xtra_data jsonb NULL	
+	xtra_data jsonb NULL,	
 	libre_1 text NULL,
 	libre_2 text NULL,
 	libre_3 text NULL
 );
-COMMENT ON TABLE validation_email IS 'Sert à définir un token pour la validation des emails et affecte une durée de validité de ce token. Un email validé est une étape de la validation de compte, parmis le téléphone et ou la validation d''identité';
+COMMENT ON TABLE validation_email IS 'USER DATA. Sert à définir un token pour la validation des emails et affecte une durée de validité de ce token. Un email validé est une étape de la validation de compte, parmis le téléphone et ou la validation d''identité';
+
+
 
 ROLE :
 	Un profil administrateur dispose de tous les droits sur tous les comptes
