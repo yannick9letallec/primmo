@@ -3,7 +3,7 @@ import { NgModule } from '@angular/core'
 import { ReactiveFormsModule } from '@angular/forms'
 import { BrowserModule, provideClientHydration } from '@angular/platform-browser'
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations'
-import { HttpClientModule } from '@angular/common/http'
+import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http'
 
 // Modules 
 import { AppRoutingModule } from './app-routing.module'
@@ -18,8 +18,16 @@ import { FooterComponent } from './components/footer/footer.component'
 
 // Services
 import { LoginService } from './services/login.service'
-import { GroupeLogiqueService } from './services/groupe-logique.service';
+import { PatrimoineService } from './services/patrimoine.service';
+
+// Interceptors
+import { EssaiInterceptor } from './interceptors/essai.interceptor';
+
+
+// Resolvers
 import { ListerGroupesLogiquesResolver } from './resolvers/lister-groupes-logiques.resolver';
+import { ListerGroupesPhysiquesResolver } from './resolvers/lister-groupes-physiques.resolver';
+import { ListerActifsResolver } from './resolvers/lister-actifs.resolver';
 
 // PRIME NG
 import { ButtonModule } from 'primeng/button'
@@ -27,6 +35,8 @@ import { DialogModule } from 'primeng/dialog'
 import { InputTextModule } from 'primeng/inputtext'
 import { PasswordModule } from 'primeng/password'
 import { PanelMenuModule } from 'primeng/panelmenu'
+import { TableModule } from 'primeng/table';
+import { DropdownModule } from 'primeng/dropdown';
 
 
 @NgModule({
@@ -48,7 +58,8 @@ import { PanelMenuModule } from 'primeng/panelmenu'
     DialogModule,
     InputTextModule,
     PasswordModule,
-    PanelMenuModule
+    PanelMenuModule,
+    TableModule
   ],
   exports: [
     ReactiveFormsModule,
@@ -56,12 +67,19 @@ import { PanelMenuModule } from 'primeng/panelmenu'
     DialogModule,
     InputTextModule,
     PasswordModule,
-    PanelMenuModule
+    PanelMenuModule,
+    TableModule,
+    DropdownModule 
   ],
   providers: [
     provideClientHydration(),
     LoginService, 
-    GroupeLogiqueService 
+    PatrimoineService ,
+    { 
+	    provide: HTTP_INTERCEPTORS, 
+	    useClass: EssaiInterceptor, 
+	    multi: true 
+    }
   ],
   bootstrap: [AppComponent]
 })

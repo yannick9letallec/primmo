@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms'
 
 import { PatrimoineComponent } from './components/patrimoine.component';
-import { GroupesLogiquesComponent } from './components/groupes-logiques/groupes-logiques.component';
-import { ProprieteesComponent } from './components/proprietees/proprietees.component';
 import { PatrimoineRoutingModule } from './patrimoine-routing.module';
+
+import { GroupesLogiquesComponent } from './components/groupes-logiques/groupes-logiques.component';
 import { GroupesLogiquesListComponent } from './components/groupes-logiques-list/groupes-logiques-list.component';
 import { GroupesLogiquesAjoutComponent } from './components/groupes-logiques-ajout/groupes-logiques-ajout.component';
+
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
@@ -16,26 +17,35 @@ import { PanelMenuModule } from 'primeng/panelmenu';
 import { InputSwitchModule } from 'primeng/inputswitch';
 import { InputTextareaModule } from 'primeng/inputtextarea'
 import { ListboxModule } from 'primeng/listbox';
-import { ProprieteesAjoutComponent } from './components/proprietees-ajout/proprietees-ajout.component';
+import { TableModule } from 'primeng/table';
+import { DropdownModule } from 'primeng/dropdown';
+import { ChipsModule } from 'primeng/chips';
+import { CalendarModule } from 'primeng/calendar';
+
+import { ActifsComponent } from './components/actifs/actifs.component';
+import { ActifsAjoutComponent } from './components/actifs-ajout/actifs-ajout.component';
 import { TypeActifComponent } from './components/type-actif/type-actif.component';
 import { TypeActifAjoutComponent } from './components/type-actif-ajout/type-actif-ajout.component';
+
 import { GroupesPhysiquesComponent } from './components/groupes-physiques/groupes-physiques.component';
-import { GroupePhysiqueAjoutComponent } from './components/groupe-physique-ajout/groupe-physique-ajout.component'
-import { GroupeLogiqueService } from '../../services/groupe-logique.service'
+import { GroupesPhysiquesAjoutComponent } from './components/groupes-physiques-ajout/groupes-physiques-ajout.component'
+import { PatrimoineService } from '../../services/patrimoine.service'
+
+
 
 
 @NgModule({
   declarations: [
     PatrimoineComponent,
     GroupesLogiquesComponent,
-    ProprieteesComponent,
+    ActifsComponent,
     GroupesLogiquesListComponent,
     GroupesLogiquesAjoutComponent,
-    ProprieteesAjoutComponent,
     TypeActifComponent,
     TypeActifAjoutComponent,
     GroupesPhysiquesComponent,
-    GroupePhysiqueAjoutComponent
+    GroupesPhysiquesAjoutComponent,
+    ActifsAjoutComponent
   ],
   imports: [
     CommonModule,
@@ -48,13 +58,17 @@ import { GroupeLogiqueService } from '../../services/groupe-logique.service'
     PanelMenuModule,
     InputSwitchModule,
     InputTextareaModule,
-    ListboxModule
+    ListboxModule, 
+    TableModule,
+    DropdownModule,
+    ChipsModule,
+    CalendarModule
   ],
   exports: [
 
   ],
   providers: [
-  	GroupeLogiqueService 
+  	PatrimoineService 
   ]
 })
 export class PatrimoineModule { }

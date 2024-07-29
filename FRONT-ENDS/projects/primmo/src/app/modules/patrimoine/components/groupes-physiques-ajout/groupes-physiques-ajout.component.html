@@ -1,0 +1,70 @@
+<p>groupe-physique-ajout works!</p>
+<hgroup>
+
+	<h1>AJOUTER UN GROUPE PHYSIQUE </h1>
+	<p> 
+		Un groupe physique permet de grouper des actifs. ( 1 à minima ).<br />
+		Un groupe physique peut appartenir à un et un seul autre groupe physique. <br />
+		Un groupe physique peut appartenir à un ou plusieurs groupes logiques. <br />
+		Un groupe physique correspond à une réalité tangible, )à savoir : <br /> 
+	</p>
+
+	    <ul>
+		<li> Immeuble </li>
+		<li> Bâtiment </li>
+		<li> Garages </li>
+		<li> Phalanstère </li>
+		<li> Colocation </li>
+	    </ul>
+
+</hgroup>
+<!-- contains the form -->
+
+
+<form id="groupePhysiqueAjoutForm" [formGroup]="groupePhysiqueAjoutForm"  (ngSubmit)="submitGroupePhysiqueAjoutForm()">
+
+    <label for="label">Nom du groupe physique : </label>
+    <input id="label" formControlName="label" type="text" pInputText placeholder="" />
+    <br />
+    <label for="note"> Note : </label>
+    <textarea p-inputTextArea id="note" formControlName="note" placeholder=""></textarea>
+    <br />
+
+    <label for="type"> Type : </label>
+        <p-dropdown id="type"
+		formControlName="type"
+		[options]="listeTypesGroupePhysique"
+		optionLabel="label"
+		placeholder="Selectionnez un type de Groupe Physique :"/>
+    <br />
+
+    <ng-container *ngIf="listeGroupesPhysiquesExiste; else estNulleListeGroupesPhysiques">
+        <label for="fk_appartient_a"> A quel Groupe Physique appartient ce Groupe Physique : </label>
+        <p-dropdown id="type"
+		formControlName="fk_appartient_a"
+		[options]="listeGroupesPhysiques"
+		optionLabel="label"
+		placeholder="Selectionnez un Groupe Physique parent :"/>
+    </ng-container>
+    <ng-template #estNulleListeGroupesPhysiques>
+    	Aucun Groupe Physique.
+    </ng-template>
+
+    <br />
+     
+    <ng-container *ngIf="listeGroupesLogiquesExiste; else estNulleListeGroupesLogiques">
+        <label for="groupes_logiques"> Appartient aux Groupes Logiques : </label>
+	<p-listbox id="fk_appartient_a" [options]="listeGroupesLogiques" formControlName="fk_appartient_a" [multiple]="true"></p-listbox>
+    </ng-container>
+    <ng-template #estNulleListeGroupesLogiques>
+    	Aucun Groupe Logique.
+    </ng-template>
+
+    <br />
+
+    <br />
+
+	<button pButton class="resetForm" type="reset" value="Reset"> ANNULER </button>
+	<button pButton class="submitForm" type="submit" value="OK"> VALIDER </button>
+
+</form>

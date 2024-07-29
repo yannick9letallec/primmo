@@ -21,8 +21,8 @@ export class BackOfficeSideComponent {
       { label: 'Groupes Logiques',
       routerLink: [ '/backoffice/patrimoine/groupes-logiques'] // , { outlets: { 'testing-outlet': 'banette' } } 
       },
-      { label: 'Propriétées',
-      routerLink: [ '/backoffice/patrimoine/proprietees' ]
+      { label: 'Actifs',
+      routerLink: [ '/backoffice/patrimoine/actifs' ]
       },
     ]}, {
     label: 'LOCATAIRES',

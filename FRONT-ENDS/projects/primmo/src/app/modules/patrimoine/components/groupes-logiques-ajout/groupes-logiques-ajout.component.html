@@ -1,7 +1,8 @@
 <hgroup>
 
 	<h1>AJOUTER UN GROUPE LOGIQUE </h1>
-	<p> Un groupe logique permet de grouper des actifs et/ou des groupes physiques.</p>
+	<p> Un groupe logique permet de grouper des actifs et/ou des groupes physiques. <br />
+	Un groupe logique peut également appartenir à un autre groupe logique. </p>
 	    <br /> 
 
 	    PAR EXEMPLE:
@@ -27,7 +28,7 @@
 
     <ng-container *ngIf="listeGroupesLogiquesExiste">
         <label for="fk_appartient_a"> Appartient à : </label>
-	<p-listbox id="fk_appartient_a" [options]="listeGroupesLogiques" formControlName="fk_appartient_a" [multiple]="true"></p-listbox>
+	<p-listbox id="fk_appartient_a" [options]="listeGroupesLogiques" formControlName="fk_appartient_a" [multiple]="false"></p-listbox>
     </ng-container>
      
 	<button pButton class="resetForm" type="reset" value="Reset"> ANNULER </button>

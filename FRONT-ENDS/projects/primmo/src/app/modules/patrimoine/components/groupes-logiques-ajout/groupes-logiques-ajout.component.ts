@@ -1,7 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms'
 import { ActivatedRoute } from '@angular/router';
-import { GroupeLogiqueService } from '../../../../services/groupe-logique.service'
+
+import { GroupeLogique } from '../../../../domain/groupe_logique'
+import { PatrimoineService } from '../../../../services/patrimoine.service'
 
 
 @Component({
@@ -10,16 +12,17 @@ import { GroupeLogiqueService } from '../../../../services/groupe-logique.servic
   styleUrl: './groupes-logiques-ajout.component.sass'
 })
 export class GroupesLogiquesAjoutComponent implements OnInit {
-  constructor( private groupeLogique: GroupeLogiqueService, private route: ActivatedRoute ){}
+  constructor( private patrimoineService: PatrimoineService, private route: ActivatedRoute ){}
   
-  listeGroupesLogiques: any
+  listeGroupesLogiques: GroupeLogique[] = []
   listeGroupesLogiquesExiste: any
 
   ngOnInit(): void {
-	  this.listeGroupesLogiques = this.route.snapshot.data['listeGroupesLogiques']['rows']
+	  this.listeGroupesLogiques = this.route.snapshot.data['listeGroupesLogiques']['rows'] || []
 
 	  this.listeGroupesLogiquesExiste = this.listeGroupesLogiques.length > 0 ? true : false 
 
+	  console.log( 'OnInit : GroupesLogiques' )
 	  console.dir( this.route.snapshot )
   }
 
@@ -37,14 +40,30 @@ export class GroupesLogiquesAjoutComponent implements OnInit {
 
     let formData = this.groupeLogiqueAjoutForm 
 
-    console.dir( formData.value )
+    let nouveauGroupeLogique: GroupeLogique = formData.value as GroupeLogique
 
-    this.groupeLogique.ajouterGroupeLogique( formData.value ).subscribe(
+    if( nouveauGroupeLogique.fk_appartient_a != "" ){
+	    nouveauGroupeLogique.fk_appartient_a = nouveauGroupeLogique.fk_appartient_a.id_groupe_logique
+    }
+    
+    console.dir( nouveauGroupeLogique )
+
+    this.patrimoineService.ajouterGroupeLogique( nouveauGroupeLogique).subscribe(
 	    ( response: any ) => {
-		    console.log( response )
+		    console.log( typeof formData.value )
+		    console.log(this.listeGroupesLogiques )
+
+		if( !response.includes( "ERROR" )){
+			this.listeGroupesLogiques.push( nouveauGroupeLogique )
+			console.log(this.listeGroupesLogiques )
+	    	} else {
+			console.log( "ERROR : Ajout Groupe Logique" + response )
+		}
+
 	    }, 
 	    ( error: any ) => {
-		    console.log( 'ERROR : ' + error )
+		    console.log( 'ERROR : ')
+		    console.dir (error )
 	    }
     )
   }

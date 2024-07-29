@@ -1,0 +1,110 @@
+<p>actifs-ajout works!</p>
+
+
+<hgroup>
+
+	<h1>AJOUTER UN ACTIF </h1>
+	!! Si gestion : date de mise en gestion <br />
+	<p> Un actif est ce l'élément qui génère du cash flow.  <br />
+	Il est associable à un unique groupe physique <br />
+	Mais peut appartenir à plusieurs groupes logiques. </p>
+	    <br /> 
+
+	    PAR EXEMPLE:
+	    <ul>
+		<li> Appartement  </li>
+		<li> Colocation </li>
+		<li> ... </li>
+	    </ul>
+
+</hgroup>
+<!-- contains the form -->
+
+
+<form id="actifAjoutForm" [formGroup]="actifAjoutForm"  (ngSubmit)="submitActifAjoutForm()">
+
+    <label for="label">Nom de l'actif : </label>
+    <input id="label" formControlName="label" type="text" pInputText placeholder="" />
+    <br />
+
+    <label for="numero_interne">Numéro Interne : </label>
+    <input id="numero_interne" formControlName="numero_interne" type="string" pInputText placeholder="" />
+    <br />
+
+    <label for="surface"> Surface : </label>
+    <input id="surface" formControlName="surface" type="number" pInputText placeholder="" />
+    <br />
+
+    <label for="surface_carrez"> Surface Carrez : </label>
+    <input id="surface_carrez" formControlName="surface_carrez" type="number" pInputText placeholder="" />
+    <br />
+
+    <label for="numero_fiscal"> Numéro Fiscal : </label>
+    <input id="numero_fiscal" formControlName="numero_fiscal" type="string" pInputText placeholder="" />
+    <br />
+
+    <label for="compte_caf_bailleur"> Compte CAF Bailleur : </label>
+    <input id="compte_caf_bailleur" formControlName="compte_caf_bailleur" type="string" pInputText placeholder="" />
+    <br />
+    
+    <h4> Règle Métier : Si l'actif, appartient à un groupe physique, tous les actifs de ce groupe doivent être en monument historique ...</h4>
+    <label for="est_monument_historique"> Monument Historique : </label>
+    <p-inputSwitch id="est_monument_historique" formControlName="est_monument_historique" />
+    <br />
+
+    <label for="a_permis_de_louer"> Permis de louer : </label>
+    <p-inputSwitch id="a_permis_de_louer" formControlName="a_permis_de_louer" />
+    <br />
+
+    <label for="est_en_demembrement"> Démembrement : </label>
+    <p-inputSwitch id="est_en_demembrement" formControlName="est_en_demembrement" />
+    <br />
+
+    <label for="est_copropriete"> Copropriété : </label>
+    <p-inputSwitch id="est_copropriete" formControlName="est_copropriete" />
+    <br />
+    
+    <label for="date_achat"> Date Achat : </label>
+    <p-calendar  id="date_achat" formControlName="date_achat" dateFormat="yy-mm-dd"/>
+    <br />
+    
+    <label for="references_cadastrales"> Références Cadastrales : </label>
+    <p-chips  id="references_cadastrales" 
+	      formControlName="references_cadastrales" 
+	      placeholder="Pour entrer plusieurs références utilisez la touche entrée, ou séparez les par une virgule."
+      	      [max]="20"
+	      separator="," />
+	    
+    <br />
+
+    <label for="note"> Note : </label>
+    <textarea p-inputTextArea id="note" formControlName="note" placeholder=""></textarea>
+    <br />
+
+    <label for="type_actif"> Type Actif : </label>
+        <p-dropdown
+	id="type_actif" 
+        formControlName="type_actif"
+        [options]="typesActif"
+        optionLabel="label"
+        placeholder="Selectionnez le type d'actif ..." />
+
+    <ng-container *ngIf="groupesPhysiquesExiste">
+        <label for="fk_appartient_a"> Associer au groupe physique : </label>
+	<p-dropdown
+	 id="fk_appartient_a"
+  	 formControlName=""
+	 [options]="groupesPhysiques"
+    	 optionLabel="label" />
+
+    </ng-container>
+    
+    <ng-container *ngIf="groupesLogiquesExiste">
+        <label for="fk_appartient_a"> Appartient à : </label>
+	<p-listbox id="fk_appartient_a" [options]="groupesLogiques" formControlName="fk_appartient_a" [multiple]="false"></p-listbox>
+    </ng-container>
+     
+	<button pButton class="resetForm" type="reset" value="Reset"> ANNULER </button>
+	<button pButton class="submitForm" type="submit" value="OK"> VALIDER </button>
+
+</form>

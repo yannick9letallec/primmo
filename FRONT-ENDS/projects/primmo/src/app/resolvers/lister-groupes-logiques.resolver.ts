@@ -2,15 +2,15 @@ import { Injectable } from '@angular/core';
 import { Router, Resolve, RouterStateSnapshot, ActivatedRouteSnapshot } from '@angular/router';
 import { Observable } from 'rxjs';
 
-import { GroupeLogiqueService } from '../services/groupe-logique.service';
+import { PatrimoineService } from '../services/patrimoine.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ListerGroupesLogiquesResolver implements Resolve<any> {
-	constructor(private gls: GroupeLogiqueService ){}
+	constructor(private patrimoineService: PatrimoineService ){}
 
 	resolve(): Observable<any> {
-		return this.gls.listerGroupesLogiques();
+		return this.patrimoineService.listerGroupesLogiques();
 	}
 }

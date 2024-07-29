@@ -42,6 +42,7 @@
  * 		RULE : si type_actif = chambre, alors la pièce est une obligatoirement une chambre
  * 		Roles ...
  * 		Versionner les templates ?
+ * 		Références utiles ( encens, produit nettoyage ... )
  *
  */	
 
@@ -210,15 +211,39 @@ COMMENT ON TABLE document.objet_metier IS 'MASTER DATA. Cette table liste les ty
 INSERT INTO document.objet_metier ( id_objet, label, description ) VALUES ( 1, 'Groupe Physique', '' ), ( 2, 'Groupe Logique', '' ), ( 3, 'Actif', '' ), ( 4, 'Locataire', '' ), ( 5, 'Matériel', '' ), ( 6, 'Etat des Lieux', '' ), 
 ( 7, 'Inventaire', '' ), ( 8, 'Divers', '' ), ( 9, 'Autre', '' );
 
+
 \echo '\n SCHEMAS ...'
 \echo '\t SCHEMA PATRIMOINE :'
-
-
+-- règles métier internes
+--	Groupe Physique : 
+--		propriété cumulant plusieurs actifs, voire plusieurs bâtiments ( dans ce cas le groupe physique global se constitue d'autres groupes physiques )
+--		peut etre crée avant un actif ( pour pouvoir y ajouter un/des actifs )	
+--	les groupes, logiques ou physiques, peuvent se créer uniquement si un actif est crée.
 CREATE SCHEMA patrimoine;
 	\echo '\n\t TYPES :'
 	\echo '\n\t patrimoine.groupe_physique_enum :'
-	CREATE TYPE patrimoine.groupe_physique_enum AS ENUM ( 'Immeuble', 'Entrepôt', 'Colocation', 'Grande Cave divisée', 'Phalanstère', 'Bâtiment', 'Dépendance', 'Habitat Léger' ); -- à enrichir
-	
+	\echo '\t\t table patrimoine.types_groupe_physique :'
+	CREATE TABLE IF NOT EXISTS patrimoine.types_groupe_physique (
+		id SMALLSERIAL NOT NULL PRIMARY KEY,
+		label text NOT NULL,
+		description text NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE patrimoine.types_groupe_physique IS 'MASTER DATA. Cette table liste les types de groupes physiques.';
+	INSERT INTO patrimoine.types_groupe_physique ( id, label, description ) VALUES ( 1, 'Immeuble', '' ), ( 2, 'Entrepôt', '' ), ( 3, 'Colocation', '' ), ( 4, 'Grande Cave divisée', '' ), 
+	( 5, 'Phalanstère', '' ), ( 6, 'Bâtiment', '' ), ( 7, 'Dépendance', '' ), ( 8, 'Habitat Léger', '' ), ( 9, 'Autre', '' );
+
+
+	-- garder ?
+	CREATE TYPE patrimoine.type_groupe_logique_enum AS ENUM ( 'Lieux', 'Mode détention', 'Mono Propriété', 'Copropriété', 'Type Bail', '', '', '' ); -- à enrichir
+
+	/*
+	 * !!! Les groupes logiques peuvent se former automatiquement !!!
+	 */
 	\echo '\n\t TABLES :'	
 	\echo '\t\t groupe_logique :'
 	CREATE TABLE IF NOT EXISTS patrimoine.groupe_logique (
@@ -234,6 +259,20 @@ CREATE SCHEMA patrimoine;
 	);
 	COMMENT ON TABLE patrimoine.groupe_logique IS 'USER DATA. Permet de grouper les actifs de manière logique ( par ex. pour une localisation, un mode de détention ... ).';
 
+	\echo '\t\t groupe_logique_appartenance_groupes_logiques :'
+	CREATE TABLE IF NOT EXISTS patrimoine.groupe_logique_appartenance_groupes_logiques (
+		id_groupe_logique char(26) NOT NULL REFERENCES patrimoine.groupe_logique ON DELETE NO ACTION ON UPDATE CASCADE,
+		appartient_a char(26) NULL DEFAULT NULL REFERENCES patrimoine.groupe_logique ON DELETE NO ACTION ON UPDATE CASCADE,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL,
+		CONSTRAINT groupelogique_ne_s_appartient_pas CHECK ( 
+			id_groupe_logique != appartient_a
+		)
+	);
+	COMMENT ON TABLE patrimoine.groupe_logique_appartenance_groupes_logiques IS 'USER DATA. Permet de définir des appartenances entre groupes logiques. Un groupe logique peuta appartenir à un ou plusieurs groupes logiques.';
 	/* 
 	 * données partageables entre un bien et un groupe patrimonial physique :
 	 * 		adresse
@@ -245,22 +284,40 @@ CREATE SCHEMA patrimoine;
 	\echo '\t\t groupe_physique :'
 	CREATE TABLE IF NOT EXISTS patrimoine.groupe_physique (
 		id_groupe_physique char(26) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
-		type_groupe_physique patrimoine.groupe_physique_enum NOT NULL,
-		label text NOT NULL,
-		adresse char(26) NULL DEFAULT NULL REFERENCES public.adresse ON DELETE NO ACTION ON UPDATE CASCADE,
+		type_groupe_physique SMALLINT NOT NULL DEFAULT 1 REFERENCES patrimoine.types_groupe_physique ON DELETE NO ACTION ON UPDATE CASCADE,
+		label text NOT NULL UNIQUE,
 		fk_appartient_a char(26) NULL DEFAULT NULL REFERENCES patrimoine.groupe_physique ON DELETE NO ACTION ON UPDATE CASCADE,
+		adresse char(26) NULL DEFAULT NULL REFERENCES public.adresse ON DELETE NO ACTION ON UPDATE CASCADE,
 		documents text[] NULL,
 		note text NULL,
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
 		libre_2 text NULL,
-		libre_3 text NULL		
+		libre_3 text NULL,
+		CONSTRAINT groupephysique_ne_s_appartient_pas CHECK ( 
+			fk_appartient_a != id_groupe_physique
+		)
 	);
 	COMMENT ON TABLE patrimoine.groupe_physique IS 'USER DATA. Permet de définir des groupes tangibles d''actifs( Immeuble, Phalanstère, Colocation ... ). Certains groupes ( colocations ) peuvent appartenir à un autre groupe ( immeuble ), qui peuvent à leur tour appartenir à un autre groupe ( Ensemble Immobilier ou Phalanstère ).x²';
 
+	\echo '\t\t groupe_phyique_appartenance_groupes_logiques :'
+	CREATE TABLE IF NOT EXISTS patrimoine.groupe_physique_appartenance_groupes_logiques (
+		id_groupe_physique char(26) NOT NULL REFERENCES patrimoine.groupe_physique ON DELETE NO ACTION ON UPDATE CASCADE,
+		appartient_a char(26) NULL DEFAULT NULL REFERENCES patrimoine.groupe_logique ON DELETE NO ACTION ON UPDATE CASCADE,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL,
+		CONSTRAINT groupelogique_ne_s_appartient_pas CHECK ( 
+			id_groupe_logique != appartient_a
+		)
+	);
+	COMMENT ON TABLE patrimoine.groupe_logique_appartenance_groupes_logiques IS 'USER DATA. Permet de définir des appartenances entre groupes logiques. Un groupe logique peuta appartenir à un ou plusieurs groupes logiques.';
+	
 
 	\echo '\t\t type_actif :'
-	CREATE TABLE IF NOT EXISTS patrimoine.type_actif (
+	CREATE TABLE IF NOT EXISTS patrimoine.types_actif (
 		id_type_actif SMALLSERIAL PRIMARY KEY,
 		label text NOT NULL,
 		composable boolean NOT NULL DEFAULT FALSE,
@@ -270,27 +327,29 @@ CREATE SCHEMA patrimoine;
 		libre_2 text NULL,
 		libre_3 text NULL
 	);
-	COMMENT ON TABLE patrimoine.type_actif IS 'MASTER DATA. Définit le type d''actif. Un actif est un centre de profit? Quelque chose qui génère de la valeur.';
-	COMMENT ON COLUMN patrimoine.type_actif.label IS 'Certains types d actifs ont leur équivalents dans la table type_piece ( par ex. l actif chambre contient une pièce chambre.';
-	COMMENT ON COLUMN patrimoine.type_actif.composable IS 'Indique si l''actif est composable ( principalement pour une exploitation en colocation ).';
-	INSERT INTO patrimoine.type_actif ( id_type_actif, label, composable ) VALUES ( 1, 'Entrepôt', TRUE  ), ( 2, 'Maison', TRUE ), ( 3, 'Appartement', TRUE ), 
+	COMMENT ON TABLE patrimoine.types_actif IS 'MASTER DATA. Définit le type d''actif. Un actif est un centre de profit? Quelque chose qui génère de la valeur.';
+	COMMENT ON COLUMN patrimoine.types_actif.label IS 'Certains types d actifs ont leur équivalents dans la table type_piece ( par ex. l actif chambre contient une pièce chambre.';
+	COMMENT ON COLUMN patrimoine.types_actif.composable IS 'Indique si l''actif est composable ( principalement pour une exploitation en colocation ).';
+	INSERT INTO patrimoine.types_actif ( id_type_actif, label, composable ) VALUES ( 1, 'Entrepôt', TRUE  ), ( 2, 'Maison', TRUE ), ( 3, 'Appartement', TRUE ), 
 		( 4, 'Garage', FALSE ), ( 5, 'Box', FALSE ), ( 6, 'Chambre', FALSE ), ( 7 ,'Jardin', TRUE ), ( 8, 'Parcelle', FALSE ), ( 9, 'Cave', TRUE ), ( 10, 'Terrain', TRUE );
 		
 	
 	\echo '\t\t type_piece :'
-	CREATE TABLE IF NOT EXISTS patrimoine.type_piece (
-		id_type_piece SMALLSERIAL PRIMARY KEY,
+	CREATE TABLE IF NOT EXISTS patrimoine.types_piece (
+		id_types_piece SMALLSERIAL PRIMARY KEY,
 		label text NOT NULL,
 		est_actif boolean NOT NULL DEFAULT FALSE,
+		est_commun boolean NOT NULL DEFAULT FALSE,
 		note text NULL,
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
 		libre_2 text NULL,
 		libre_3 text NULL
 	);
-	COMMENT ON TABLE patrimoine.type_piece IS 'MASTER DATA. Utile pour les état de lieux, les inventaires ... Par ailleurs certaines pièces peuvent se confondre avec un actif ( chambre en colocation )';
-	COMMENT ON COLUMN patrimoine.type_piece.est_actif IS 'Certains types d actifs ont leur équivalents dans la table type_piece ( par ex. l actif chambre contient une pièce chambre.';
-	INSERT INTO patrimoine.type_piece ( label, est_actif ) VALUES ( 'cuisine', FALSE ), ( 'cuisine + pièce(s) ( chambre, salon, salle à manger ... )', FALSE ), ( 'salon', FALSE ), ( 'salle à manger', FALSE ) ,
+	COMMENT ON TABLE patrimoine.types_piece IS 'MASTER DATA. Utile pour les état de lieux, les inventaires ... Par ailleurs certaines pièces peuvent se confondre avec un actif ( chambre en colocation )';
+	COMMENT ON COLUMN patrimoine.types_piece.est_actif IS 'Certains types d actifs ont leur équivalents dans la table type_piece ( par ex. l actif chambre contient une pièce chambre.';
+	COMMENT ON COLUMN patrimoine.types_piece.est_commun IS 'Certaines pièces sont réservées au commun ( cuisine dans colocation, couloir/entrée dans immeuble )..';
+	INSERT INTO patrimoine.types_piece ( label, est_actif ) VALUES ( 'cuisine', FALSE ), ( 'cuisine + pièce(s) ( chambre, salon, salle à manger ... )', FALSE ), ( 'salon', FALSE ), ( 'salle à manger', FALSE ) ,
 		( 'entrée', FALSE ), ( 'cellier', FALSE ), ( 'chambre', TRUE ), ( 'chambre et dressing', TRUE ), ( 'salle de bain', FALSE ), ( 'wc', FALSE ), ( 'salle de bain + wc', FALSE ), 
 		( 'garage', TRUE ), ( 'garage & local technique', FALSE ), ( 'local technique', FALSE ), ( 'réserve', FALSE ), ( 'combles', TRUE ), ( 'cave', TRUE ), ( 'véranda', FALSE ),
 		( 'mezzanine', FALSE ), ( 'surface de vente', TRUE ), ( 'escalier', FALSE ), ( 'couloir', FALSE ), ( 'open space', TRUE ), ( 'bulle', TRUE ), ( 'bureau', TRUE ), ( 'salle de jeux', FALSE ), 
@@ -298,8 +357,8 @@ CREATE SCHEMA patrimoine;
 
 	
 	\echo '\t\t type_destination :'
-	CREATE TABLE IF NOT EXISTS patrimoine.type_exploitation (
-		id_type_exploitation SMALLSERIAL PRIMARY KEY,
+	CREATE TABLE IF NOT EXISTS patrimoine.types_exploitation (
+		id_types_exploitation SMALLSERIAL PRIMARY KEY,
 		label text NOT NULL,
 		note text NULL,
 		xtra_data jsonb NULL,
@@ -307,14 +366,14 @@ CREATE SCHEMA patrimoine;
 		libre_2 text NULL,
 		libre_3 text NULL
 	);
-	COMMENT ON TABLE patrimoine.type_exploitation IS 'MASTER DATA. Le type de bail / mode d''exploitation utilisé pour un bail.'; 
-	INSERT INTO patrimoine.type_exploitation ( label ) VALUES ( 'Bail Location Nue' ), ( 'Bail Location Meublée' ), ( 'Bail Commercial' ), 
+	COMMENT ON TABLE patrimoine.types_exploitation IS 'MASTER DATA. Le type de bail / mode d''exploitation utilisé pour un bail.'; 
+	INSERT INTO patrimoine.types_exploitation ( label ) VALUES ( 'Bail Location Nue' ), ( 'Bail Location Meublée' ), ( 'Bail Commercial' ), 
 	( 'Location Courte Durée' ), ( 'Bail Mobilité' ), ( 'Bail 1948' ), ( 'Bail Pinel' ); -- baux conventionnés
 
 
 	\echo '\t\t type_detention :'
-	CREATE TABLE IF NOT EXISTS patrimoine.type_detention (
-		id_type_detention SMALLSERIAL PRIMARY KEY,
+	CREATE TABLE IF NOT EXISTS patrimoine.types_detention (
+		id_types_detention SMALLSERIAL PRIMARY KEY,
 		label text NOT NULL,
 		note text NULL,
 		xtra_data jsonb NULL,
@@ -322,17 +381,17 @@ CREATE SCHEMA patrimoine;
 		libre_2 text NULL,
 		libre_3 text NULL
 	);
-	COMMENT ON TABLE patrimoine.type_detention IS 'MASTER DATA. Définit les différents modes de détention possibles d''un bien'; 
-	INSERT INTO patrimoine.type_detention ( id_type_detention, label ) VALUES ( 1, 'Nom Propre' ), ( 2, 'SCI IR' ), ( 3, 'SCI IS' ), ( 4, 'SARL' ), ( 5, 'EURL' ), ( 6, 'SAS' ), ( 7, 'SASU' ), ( 8, 'SA' ), ( 9, 'SC' ), ( 10, 'SCP' );
+	COMMENT ON TABLE patrimoine.types_detention IS 'MASTER DATA. Définit les différents modes de détention possibles d''un bien'; 
+	INSERT INTO patrimoine.types_detention ( id_types_detention, label ) VALUES ( 1, 'Nom Propre' ), ( 2, 'SCI IR' ), ( 3, 'SCI IS' ), ( 4, 'SARL' ), ( 5, 'EURL' ), ( 6, 'SAS' ), ( 7, 'SASU' ), ( 8, 'SA' ), ( 9, 'SC' ), ( 10, 'SCP' );
 
 
 	\echo '\t\t actif :'
 	CREATE TABLE IF NOT EXISTS patrimoine.actif (
 		id_actif char( 26 ) DEFAULT generate_ulid() PRIMARY KEY,
 		label text NOT NULL,
-		fk_id_type_actif SMALLINT NOT NULL REFERENCES patrimoine.type_actif ON DELETE NO ACTION ON UPDATE CASCADE,
-		fk_id_groupe_physique char(26) NULL REFERENCES patrimoine.groupe_physique ON DELETE NO ACTION ON UPDATE CASCADE,
-		numero_interne SMALLINT NULL DEFAULT NULL,
+		fk_type_actif SMALLINT NOT NULL REFERENCES patrimoine.types_actif ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_groupe_physique char(26) NULL REFERENCES patrimoine.groupe_physique ON DELETE NO ACTION ON UPDATE CASCADE,
+		numero_interne text NULL DEFAULT NULL,
 		adresse char(26) NULL DEFAULT NULL REFERENCES public.adresse ON DELETE NO ACTION ON UPDATE CASCADE,
 		surface SMALLINT NULL DEFAULT NULL,
 		surface_carrez SMALLINT NULL DEFAULT NULL,
@@ -341,7 +400,7 @@ CREATE SCHEMA patrimoine;
 		est_monument_historique BOOLEAN NOT NULL DEFAULT FALSE,
 		a_permis_de_louer BOOLEAN NOT NULL DEFAULT FALSE,
 		compte_caf_bailleur jsonb NULL DEFAULT NULL, 
-		date_achat TIMESTAMP WITH TIME ZONE NULL DEFAULT NULL,
+		ts_date_achat TIMESTAMP WITH TIME ZONE NULL DEFAULT NULL,
 		reference_cadastrale text[] NULL, -- array ? CHECK IF appartient à un groupe physique qui dispose déjà de parcelles cadastrale
 		numero_fiscal text NULL DEFAULT NULL,
 		documents text[] NULL DEFAULT NULL,
@@ -352,13 +411,13 @@ CREATE SCHEMA patrimoine;
 		libre_3 text NULL DEFAULT NULL,
 		CONSTRAINT numero_interne_si_groupe_patrimonial CHECK ( 
 			CASE 
-				WHEN fk_id_groupe_physique IS NOT NULL
+				WHEN fk_groupe_physique IS NOT NULL
 				THEN numero_interne IS NOT NULL
 			END
 		),
 		CONSTRAINT adresse_si_groupe_patrimonial_null CHECK ( 
 			CASE 
-				WHEN fk_id_groupe_physique IS NOT NULL
+				WHEN fk_groupe_physique IS NOT NULL
 				THEN adresse IS NULL
 			END
 		)
@@ -369,55 +428,66 @@ CREATE SCHEMA patrimoine;
 
 
 	\echo '\t\t lien_type_detention_actif :'
-	CREATE TABLE IF NOT EXISTS patrimoine.lien_type_detention_actif (
-		id_type_detention SMALLSERIAL NOT NULL REFERENCES patrimoine.type_detention ON DELETE NO ACTION ON UPDATE CASCADE,
+	CREATE TABLE IF NOT EXISTS patrimoine.lien_types_exploitation_actif (
+		id_types_exploitation SMALLSERIAL NOT NULL REFERENCES patrimoine.types_exploitation ON DELETE NO ACTION ON UPDATE CASCADE,
 		id_actif char( 26 ) NOT NULL REFERENCES patrimoine.actif ON DELETE NO ACTION ON UPDATE CASCADE, 
-		date_debut TIMESTAMP WITH TIME ZONE NULL,
-		date_fin TIMESTAMP WITH TIME ZONE NULL,
+		ts_date_debut TIMESTAMP WITH TIME ZONE NULL,
+		ts_date_fin TIMESTAMP WITH TIME ZONE NULL,
 		note text NULL,
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
 		libre_2 text NULL,
 		libre_3 text NULL,
-		CONSTRAINT pk_lien_type_detention_actif PRIMARY KEY( id_type_detention, id_actif )
+		CONSTRAINT pk_lien_types_detention_actif PRIMARY KEY( id_type_exploitation, id_actif )
 	);
-	COMMENT ON TABLE patrimoine.lien_type_detention_actif IS 'MAPPING DATA. Actif / Mode de détention avec d''un bien. Permet de suivre et de permettre des évolutions quand au mode de détention d''un bien qui peut passer de nom propre à SCI par ex.'; 
+	COMMENT ON TABLE patrimoine.lien_types_detention_actif IS 'MAPPING DATA. Actif / Mode de détention avec d''un bien. Permet de suivre et de permettre des évolutions quand au mode de détention d''un bien qui peut passer de nom propre à SCI par ex.'; 
 
 	 
 	\echo '\t\t lien_type_destination_actif :'
-	CREATE TABLE IF NOT EXISTS patrimoine.lien_type_destination_actif (
-		id_type_detention SMALLSERIAL NOT NULL REFERENCES patrimoine.type_detention ON DELETE NO ACTION ON UPDATE CASCADE,
+	CREATE TABLE IF NOT EXISTS patrimoine.lien_types_destination_actif (
+		id_types_detention SMALLSERIAL NOT NULL REFERENCES patrimoine.types_detention ON DELETE NO ACTION ON UPDATE CASCADE,
 		id_actif char( 26 ) NOT NULL REFERENCES patrimoine.actif ON DELETE NO ACTION ON UPDATE CASCADE, 
-		date_debut TIMESTAMP WITH TIME ZONE NULL,
-		date_fin TIMESTAMP WITH TIME ZONE NULL,
+		ts_date_debut TIMESTAMP WITH TIME ZONE NULL,
+		ts_date_fin TIMESTAMP WITH TIME ZONE NULL,
 		note text NULL,
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
 		libre_2 text NULL,
 		libre_3 text NULL,
-		CONSTRAINT pk_lien_type_destination_actif PRIMARY KEY( id_type_detention, id_actif )
+		CONSTRAINT pk_lien_type_destination_actif PRIMARY KEY( id_types_detention, id_actif )
 	);
-	COMMENT ON TABLE patrimoine.lien_type_destination_actif IS 'MAPPING DATA. Actif / Type de destination. Permet de suivre des évolutions quand à la destination d''un bien qui peut passer de nom propre à SCI par ex.';
+	COMMENT ON TABLE patrimoine.lien_types_destination_actif IS 'MAPPING DATA. Actif / Type de destination. Permet de suivre des évolutions quand à la destination d''un bien qui peut passer de nom propre à SCI par ex.';
 
 
-	-- renommer en statut ?
-	CREATE TYPE type_activite AS ENUM( 'Travaux', 'Vacance Locative', 'Location', 'Sous Squat', 'Occupé Titre Personnel', 'Mis à disposition Gracieuse', 'Sous Squat', 'Saisie Judiciaire', 
-	'En cours de succession', 'Arreté de péril ' );
-
-	\echo '\t\t activite_actif :'
-	CREATE TABLE IF NOT EXISTS patrimoine.activite_actif (
-		id_activite  char( 26 ) DEFAULT generate_ulid() PRIMARY KEY,
-		type_activite type_activite NOT NULL,
-		fk_actif char( 26 ) NOT NULL REFERENCES patrimoine.actif ON DELETE NO ACTION ON UPDATE CASCADE,
-		ts_debut_periode TIMESTAMP WITH TIME ZONE NOT NULL,
-		ts_fin_periode TIMESTAMP WITH TIME ZONE NOT NULL,
+	\echo '\t\t statut :'
+	CREATE TABLE IF NOT EXISTS patrimoine.types_statut (
+		id_types_statut char( 26 ) DEFAULT generate_ulid() PRIMARY KEY,
+		label text NOT NULL,
 		note text NULL,
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
 		libre_2 text NULL,
 		libre_3 text NULL
 	);
-	COMMENT ON TABLE patrimoine.activite_actif IS 'USER DATA. Permet à un utilisateur de définir une activité sur un actif ( location, travaux ... ).';
+	COMMENT ON TABLE patrimoine.types_statut IS 'MASTER DATA. Définit les différents status d''un bien. Attention, les périodes sont cumulables. Un bien peut être loué et pour autant générer des travaux pendant 15jours par ex.'; 
+	INSERT INTO patrimoine.types_statut ( id_type_detention, label ) VALUES ( 1, 'Travaux' ), ( 2, 'Vacance Locative' ), ( 3, 'Location' ), ( 4, 'Squat' ), ( 5, 'Occupé Titre Personnel' ), 
+	( 6, 'Mis à disposition Gracieuse' ), ( 7, 'Saisie Judiciaire' ), ( 8, 'Succession en cours' ), ( 9, 'Arreté de péril' ), ( 10, '' );
+	
+
+	\echo '\t\t activite_actif :'
+	CREATE TABLE IF NOT EXISTS patrimoine.statut_actif_periode (
+		id_statut_actif_periode char( 26 ) DEFAULT generate_ulid() PRIMARY KEY,
+		fk_actif char( 26 ) NOT NULL REFERENCES patrimoine.actif ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_type_statut  NOT NULL REFERENCES patrimoine.types_statut ON DELETE NO ACTION ON UPDATE CASCADE,
+		ts_debut_periode TIMESTAMP WITH TIME ZONE NOT NULL,
+		ts_fin_periode TIMESTAMP WITH TIME ZONE NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE patrimoine.statut_actif_periode IS 'USER DATA. Permet à un utilisateur de définir un statut sur un actif ( location, travaux ... ).';
 
 
 	\echo '\t\t bien_groupes_logique :'
@@ -437,7 +507,7 @@ CREATE SCHEMA patrimoine;
 	CREATE TABLE IF NOT EXISTS patrimoine.lien_actif_pieces (
 		fk_id_actif char( 26 ) NOT NULL REFERENCES patrimoine.actif ON DELETE NO ACTION ON UPDATE CASCADE,
 		fk_id_groupe_logique char( 26 ) NOT NULL REFERENCES patrimoine.groupe_logique ON DELETE NO ACTION ON UPDATE CASCADE,
-		fk_id_type_piece SMALLINT NOT NULL REFERENCES patrimoine.type_piece ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_id_type_piece SMALLINT NOT NULL REFERENCES patrimoine.types_piece ON DELETE NO ACTION ON UPDATE CASCADE,
 		ordinal SMALLINT NOT NULL CHECK ( ordinal > 0 ),
 		surface SMALLINT NOT NULL CHECK ( surface > 0 ),
 		volume  SMALLINT NOT NULL CHECK ( volume > 0 ),

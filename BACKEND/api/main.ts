@@ -297,25 +297,53 @@ router
 			context.response.body = "ERROR - Duplicates"
 		}
 
-
 	})
 	.post( '/groupe-logique/modifier', async ( context ) => {
 		console.log( 'Route : Groupe Logique Modifier' )
 	})
-	.post( '/groupe-logique/suprimer', async ( context ) => {
-	console.log( 'Route : Groupe Logique Suprimmer' )
-})
+	.post( '/groupe-logique/supprimer', async ( context ) => {
+		console.log( 'Route : Groupe Logique Suprimmer' )
 
+		let id = await context.request.body.text()
+		console.log( id )
 
-/* * MODULE GROUPE PHYSIQUE * */
-router
-	.get( '/groupe-phsyique/lister', ( context ) => {
-		console.log( 'Route : Groupe Physique Lister' )
+		try {
+			const sup = await logged_client.queryArray( "DELETE FROM PATRIMOINE.GROUPE_LOGIQUE WHERE id_groupe_logique=$1 RETURNING id_groupe_logique, label", [ id ] );
 
-		context.response.body = "RESP BODY - Groupe Physique Lister"
+		console.log( sup )
+		// returning label field
+		context.response.body = sup.rows[0]
+
+		} catch( e ){
+			console.log( e )
+			context.response.body = "ERROR - Suppression Groupe Logique impossible"
+		}
+
 	})
 
-	await router.post( '/groupe-physiique/ajouter', ( context ) => {
+
+/* 
+ * MODULE GROUPE PHYSIQUE 
+ * 
+ */
+router
+	.get( '/groupe-physique/lister', async ( context ) => {
+		console.log( 'Route : Groupe Physique Lister' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM PATRIMOINE.GROUPE_PHYSIQUE" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+	.get( '/groupe-physique/lister-types', async ( context ) => {
+		console.log( 'Route : Types Groupe Physique Lister' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM PATRIMOINE.TYPES_GROUPE_PHYSIQUE" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+	await router.post( '/groupe-physique/ajouter', async ( context ) => {
 		console.log( 'Route : Groupe Physique Ajouter' )
 		console.log( context.request.body( { type: 'json' } ))
 
@@ -324,11 +352,27 @@ router
 		//const insert_result = await logged_client.queryArray( "INSERT INTO PATRIMOINE.GROUPE_LOGIQUE ( label, note, fk_appartient_a ) VALUES ( $1, $2, $3 ) RETURNING * ", label, note, appartient_a );
 		context.response.body = "FIN - Groupe Physique Ajout"
 	})
-	.post( '/groupe-physique/modifier', ( context ) => {
+	.post( '/groupe-physique/modifier', async ( context ) => {
 		console.log( 'Route : Groupe Physique Modifier' )
 	})
-	.post( '/groupe-physique/suprimer', ( context ) => {
+	.post( '/groupe-physique/supprimer', async ( context ) => {
 	console.log( 'Route : Groupe Physique Suprimmer' )
+
+	let id = await context.request.body.text()
+	console.log( id )
+
+	try {
+		const sup = await logged_client.queryArray( "DELETE FROM PATRIMOINE.GROUPE_PHYSIQUE WHERE id_groupe_physique=$1 RETURNING id_groupe_physique, label", [ id ] );
+
+	console.log( sup )
+	// returning label field
+	context.response.body = sup.rows[0]
+
+	} catch( e ){
+		console.log( e )
+		context.response.body = "ERROR - Suppression Groupe Physique impossible"
+	}
+
 })
 
 /*
@@ -336,6 +380,54 @@ router
  *
  *
  */
+router
+	.get( '/actif/lister', async ( context ) => {
+		console.log( 'Route : Actif Lister' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM PATRIMOINE.ACTIF" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+	.get( '/actif/lister-types', async ( context ) => {
+		console.log( 'Route : Types Actif Lister' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM PATRIMOINE.TYPES_ACTIF" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+	await router.post( '/actif/ajouter', async ( context ) => {
+		console.log( 'Route : Actif Ajouter' )
+		console.log( context.request.body( { type: 'json' } ))
+
+		// await logged_client.connect()
+	
+		//const insert_result = await logged_client.queryArray( "INSERT INTO PATRIMOINE.GROUPE_LOGIQUE ( label, note, fk_appartient_a ) VALUES ( $1, $2, $3 ) RETURNING * ", label, note, appartient_a );
+		context.response.body = "FIN - Actif Ajout"
+	})
+	.post( '/actif/modifier', async ( context ) => {
+		console.log( 'Route : Actif Modifier' )
+	})
+	.post( '/actif/supprimer', async ( context ) => {
+	console.log( 'Route : Actif Suprimmer' )
+
+	let id = await context.request.body.text()
+	console.log( id )
+
+	try {
+		const sup = await logged_client.queryArray( "DELETE FROM PATRIMOINE.ACTIF WHERE id_actif=$1 RETURNING id_actif, label", [ id ] );
+
+	console.log( sup )
+	// returning label field
+	context.response.body = sup.rows[0]
+
+	} catch( e ){
+		console.log( e )
+		context.response.body = "ERROR - Suppression Actif impossible"
+	}
+
+})
 app.use( router.routes() )
 app.use( router.allowedMethods() )
 
