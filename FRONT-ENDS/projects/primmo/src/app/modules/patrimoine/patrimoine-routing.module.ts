@@ -20,6 +20,8 @@ import { ListerTypesActifResolver } from "../../resolvers/lister-types-actif.res
 import { ListerGroupesPhysiquesResolver } from "../../resolvers/lister-groupes-physiques.resolver"
 import { ListerTypesGroupePhysiqueResolver } from "../../resolvers/lister-types-groupe-physique.resolver"
 import { ListerGroupesLogiquesResolver } from "../../resolvers/lister-groupes-logiques.resolver"
+import { ListerTypesDetentionResolver } from "../../resolvers/lister-types-detention.resolver"
+import { ListerTypesExploitationResolver } from "../../resolvers/lister-types-exploitation.resolver"
 
 const routes: Routes = [
 	{
@@ -70,10 +72,12 @@ const routes: Routes = [
 			"listeTypesActif": ListerTypesActifResolver, 
 			"listeGroupesLogiques": ListerGroupesLogiquesResolver, 
 			"listeGroupesPhysiques": ListerGroupesPhysiquesResolver,
+			"listeTypesDetention": ListerTypesDetentionResolver, 
+			"listeTypesExploitation": ListerTypesExploitationResolver, 
 		},
 	},
 	{ path: "types-actif", component: TypeActifComponent },
-	{ path: "ajouter-type-actif", component: TypeActifAjoutComponent },
+
 ]
 
 @NgModule({

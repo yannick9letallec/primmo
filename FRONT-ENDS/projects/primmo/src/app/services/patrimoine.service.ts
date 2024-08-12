@@ -89,7 +89,7 @@ export class PatrimoineService {
   }
 
   listerTypesActif(): Observable<any[]> {
-	  console.log( 'SERVICE PATRIMOINE : lister TYpes Actif' );
+	console.log( 'SERVICE PATRIMOINE : lister TYpes Actif' );
 
 	return this.http.get<any[]>( baseURL + 'actif/lister-types' )
   }
@@ -112,4 +112,23 @@ export class PatrimoineService {
 	return this.http.post<string>( baseURL + 'actif/supprimer', id )
   }
 
+  /*
+   * TYPES EXPLOITATION
+   *
+   */
+  listerTypesDetention(): Observable<any[]> {
+	console.log( 'SERVICE PATRIMOINE : lister TYpes Détention' );
+
+	return this.http.get<any[]>( baseURL + 'lister-types-detention' )
+  }
+
+  /*
+   * TYPES EXPLOITATION
+   *
+   */
+  listerTypesExploitation(): Observable<any[]> {
+	console.log( 'SERVICE PATRIMOINE : lister TYpes Exploitation' );
+
+	return this.http.get<any[]>( baseURL + 'lister-types-exploitation' )
+  }
 }

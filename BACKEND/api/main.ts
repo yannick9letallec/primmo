@@ -345,11 +345,23 @@ router
 
 	await router.post( '/groupe-physique/ajouter', async ( context ) => {
 		console.log( 'Route : Groupe Physique Ajouter' )
-		console.log( context.request.body( { type: 'json' } ))
 
-		// await logged_client.connect()
+		let b = await context.request.body.json() 
+
+		console.log( b )
+
+		let { label, 
+			note, 
+			fk_appartient_a,
+		        fk_type_groupe_physique
+		} = b
+
+		console.log( label, note, fk_appartient_a, fk_type_groupe_physique )
+
+		await logged_client.connect()
 	
-		//const insert_result = await logged_client.queryArray( "INSERT INTO PATRIMOINE.GROUPE_LOGIQUE ( label, note, fk_appartient_a ) VALUES ( $1, $2, $3 ) RETURNING * ", label, note, appartient_a );
+		const insert_result = await logged_client.queryArray( "INSERT INTO PATRIMOINE.GROUPE_PHYSIQUE ( label, fk_type_groupe_physique, note, fk_appartient_a ) VALUES ( $1, $2, $3, $4 ) RETURNING * ", [ label, fk_type_groupe_physique, note, fk_appartient_a ] );
+
 		context.response.body = "FIN - Groupe Physique Ajout"
 	})
 	.post( '/groupe-physique/modifier', async ( context ) => {
@@ -427,7 +439,148 @@ router
 		context.response.body = "ERROR - Suppression Actif impossible"
 	}
 
-})
+	})
+
+
+/*
+ * Schema SE ( Services & Equipement )
+ * EQUIPEMENT 
+ *
+ *
+ */
+router
+	.get( '/equipement/lister', async ( context ) => {
+		console.log( 'Route : Equipement Lister' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM SE.EQUIPEMENT" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+	.get( '/equipement/lister-categories', async ( context ) => {
+		console.log( 'Route : Catégories Equipement Lister' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM SE.CATEGORIES_EQUIPEMENT" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+	.get( '/equipement/lister-etats', async ( context ) => {
+		console.log( 'Route : Etats Equipement Lister' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM SE.ETAT_EQUIPEMENT" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+	.get( '/equipement/lister-periodes-entretient', async ( context ) => {
+		console.log( 'Route : Périodes Entretient Equipement Lister' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM SE.PERIODICITE_ENTRETIENT" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+	.post( '/equipement/ajouter', async ( context ) => {
+		console.log( 'Route : Equipement Ajouter, plus Ajout Etat Equipement' )
+		// 3 STEPS :
+		// 	1 - insert into equipement
+		// 	2 - insert into etat
+		// 	3 - insert association ( actif ou groupe physique ( partitionner sur acctifs ))
+		let b = await context.request.body.json()
+		 console.log( b )
+
+		let { label, 
+			marque = "", 
+			reference = '', 
+			numero_serie = '',
+		       	prix_achat = '', 
+			date_achat = '', 
+			date_mise_en_service = '', 
+			est_entretient_obligatoire = false, 
+			fk_periodicite_entretient = '', 
+			fk_categorie_equipement = '', 
+			note = ''} = b
+
+/*
+			if( b.periodicite_entretient ){
+				console.log( b.periodicite_entretient )
+				var periodicite_entretient =  b.periodicite_entretient.id_periodicite
+			}	 
+			if( b.fk_categorie_equipement ){
+				console.log( b.fk_categorie_equipement )
+				var fk_categorie_equipement =  b.fk_categorie_equipement.id_categorie
+			}	 
+			if( b.etat ){
+				var id_etat =  b.etat.id_etat
+			}
+*/
+
+		console.log( label )
+
+		await logged_client.connect()
+	
+		const insert_equipement = await logged_client.queryArray( "INSERT INTO SE.EQUIPEMENT( label, marque, reference, numero_serie, prix_achat, date_achat, date_mise_en_service, est_entretient_obligatoire, fk_periodicite_entretient, note, fk_categorie_equipement ) VALUES ( $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11 ) RETURNING * ", [ label, marque, reference, numero_serie, prix_achat, date_achat, date_mise_en_service, est_entretient_obligatoire, fk_periodicite_entretient, note, fk_categorie_equipement ]);
+		
+		let id_equipement = insert_equipement.rows[0][0]
+		console.log( insert_equipement )
+		console.log( id_equipement )
+
+		const insert_etat = await logged_client.queryArray( "INSERT INTO SE.SUIVI_EQUIPEMENT_ETAT( fk_id_equipement, fk_etat_equipement, note ) VALUES ( $1, $2, $3 ) RETURNING * ", [ id_equipement, id_etat, note ]);
+
+		if( b.associer ){
+			console.log( 'Associer' )
+		} else {
+			console.log( '! Ne pas Associer' )
+		}
+		context.response.body = "FIN - Equipement Ajout"
+	})
+	.post( '/equipement/modifier', async ( context ) => {
+		console.log( 'Route : Equipement Modifier' )
+	})
+	.post( '/equipement/supprimer', async ( context ) => {
+	console.log( 'Route : Equipement Suprimmer' )
+
+	let id = await context.request.body.text()
+	console.log( id )
+
+	try {
+		const sup = await logged_client.queryArray( "DELETE FROM SE.EQUIPEMENT WHERE id_equipement=$1 RETURNING id_equipement, label", [ id ] );
+
+	console.log( sup )
+	// returning label field
+	context.response.body = sup.rows[0]
+
+	} catch( e ){
+		console.log( e )
+		context.response.body = "ERROR - Suppression Equipement impossible"
+	}
+
+	})
+
+/*
+ * DIVERS
+ *
+ *
+ */
+router
+	.get( '/lister-types-detention', async ( context ) => {
+		console.log( 'Route : Lister Types Detention' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM PATRIMOINE.TYPES_DETENTION" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+router
+	.get( '/lister-types-exploitation', async ( context ) => {
+		console.log( 'Route : Lister Types Exploitation' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM PATRIMOINE.TYPES_EXPLOITATION" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
 app.use( router.routes() )
 app.use( router.allowedMethods() )
 

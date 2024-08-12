@@ -51,8 +51,9 @@ export class GroupesPhysiquesAjoutComponent implements OnInit {
        		Validators.minLength(5 )
 	]),
 	note: new FormControl( "", []),
-	type: new FormControl( "", []),
-	fk_appartient_a: new FormControl( "", [])
+	fk_type_groupe_physique: new FormControl( "", []),
+	fk_groupes_logiques: new FormControl( "", []),
+	fk_appartient_a: new FormControl( null, [])
 })
 
   submitGroupePhysiqueAjoutForm(){
@@ -62,10 +63,6 @@ export class GroupesPhysiquesAjoutComponent implements OnInit {
 
     let nouveauGroupePhysique: GroupePhysique = formData.value as GroupePhysique
 
-    if( nouveauGroupePhysique.fk_appartient_a != "" ){
-	    nouveauGroupePhysique.fk_appartient_a = nouveauGroupePhysique.fk_appartient_a.id_groupe_physique
-    }
-    
     console.dir( nouveauGroupePhysique )
 
     this.patrimoineService.ajouterGroupePhysique( nouveauGroupePhysique).subscribe(
@@ -76,6 +73,8 @@ export class GroupesPhysiquesAjoutComponent implements OnInit {
 		if( !response.includes( "ERROR" )){
 			this.listeGroupesPhysiques.push( nouveauGroupePhysique )
 			console.log(this.listeGroupesPhysiques )
+
+			this.groupePhysiqueAjoutForm.reset()
 	    	} else {
 			console.log( "ERROR : Ajout Groupe Physique" + response )
 		}

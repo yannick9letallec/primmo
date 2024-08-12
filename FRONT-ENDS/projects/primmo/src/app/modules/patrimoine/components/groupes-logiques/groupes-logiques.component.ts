@@ -1,8 +1,8 @@
 import { Component, ViewEncapsulation } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { PatrimoineService } from '../../../../services/patrimoine.service'
 import { TableModule } from 'primeng/table';
 
+import { PatrimoineService } from '../../../../services/patrimoine.service'
 import { GroupeLogique } from '../../../../domain/groupe_logique'
 
 @Component({

@@ -3,11 +3,10 @@
 
 <hgroup>
 
-	<h1>AJOUTER UN ACTIF </h1>
-	!! Si gestion : date de mise en gestion <br />
-	<p> Un actif est ce l'élément qui génère du cash flow.  <br />
-	Il est associable à un unique groupe physique <br />
-	Mais peut appartenir à plusieurs groupes logiques. </p>
+<h1>AJOUTER UN ACTIF </h1> !! Si gestion : date de mise en gestion <br /> <p>
+	Un actif est ce l'élément qui génère du cash flow.  <br /> Il est
+	associable à un unique groupe physique <br /> Mais peut appartenir à
+	plusieurs groupes logiques. </p>
 	    <br /> 
 
 	    PAR EXEMPLE:
@@ -88,6 +87,31 @@
         [options]="typesActif"
         optionLabel="label"
         placeholder="Selectionnez le type d'actif ..." />
+
+    <br />
+    <br />
+    <br />
+    <br />
+    <label for="type_detention"> Type Détention Initiale: </label>
+	    <p-dropdown  
+	    	id="type_detention" 
+		formControlName="type_detention" 
+		[options]="typesDetention" 
+		optionLabel="label"
+		placeholder="Selectionnez le type de détention initiale..." />
+    <br />
+
+    <label for="type_exploitation"> Type Exploitation Initiale : </label>
+    <p-dropdown 
+	    id="type_exploitation" 
+	    formControlName="type_exploitation" 
+	    [options]="typesExploitation"
+	    optionLabel="label"
+	    placeholder="Selectionnez le type de détention initiale..." />
+    <br />
+    <br />
+    <br />
+    <br />
 
     <ng-container *ngIf="groupesPhysiquesExiste">
         <label for="fk_appartient_a"> Associer au groupe physique : </label>

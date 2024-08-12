@@ -40,9 +40,10 @@
  * 		Comment gérer la transformation d'une pièce. Par exemple une piece en garage ? La destination peut évoluer. 
  * 		RULE : si appartient à un groupe, la date d achat est celle du groupe ? Oui, si groupe physique
  * 		RULE : si type_actif = chambre, alors la pièce est une obligatoirement une chambre
- * 		Roles ...
+ * 		Roles ... RLS / RLS / RLS
  * 		Versionner les templates ?
  * 		Références utiles ( encens, produit nettoyage ... )
+ * 		Certaines pièces peuvent se transformer en actifs ( dépendance, garage, atelier )
  *
  */	
 
@@ -284,10 +285,10 @@ CREATE SCHEMA patrimoine;
 	\echo '\t\t groupe_physique :'
 	CREATE TABLE IF NOT EXISTS patrimoine.groupe_physique (
 		id_groupe_physique char(26) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
-		type_groupe_physique SMALLINT NOT NULL DEFAULT 1 REFERENCES patrimoine.types_groupe_physique ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_type_groupe_physique SMALLINT NOT NULL DEFAULT 1 REFERENCES patrimoine.types_groupe_physique ON DELETE NO ACTION ON UPDATE CASCADE,
 		label text NOT NULL UNIQUE,
 		fk_appartient_a char(26) NULL DEFAULT NULL REFERENCES patrimoine.groupe_physique ON DELETE NO ACTION ON UPDATE CASCADE,
-		adresse char(26) NULL DEFAULT NULL REFERENCES public.adresse ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_adresse char(26) NULL DEFAULT NULL REFERENCES public.adresse ON DELETE NO ACTION ON UPDATE CASCADE,
 		documents text[] NULL,
 		note text NULL,
 		xtra_data jsonb NULL,
@@ -299,21 +300,23 @@ CREATE SCHEMA patrimoine;
 		)
 	);
 	COMMENT ON TABLE patrimoine.groupe_physique IS 'USER DATA. Permet de définir des groupes tangibles d''actifs( Immeuble, Phalanstère, Colocation ... ). Certains groupes ( colocations ) peuvent appartenir à un autre groupe ( immeuble ), qui peuvent à leur tour appartenir à un autre groupe ( Ensemble Immobilier ou Phalanstère ).x²';
+	COMMENT ON COLUMN patrimoine.groupe_physique.fk_appartient_a IS 'FK Récursive. Permet de préciser qu''un groupe physique appartient à un ( et un seul ) autre groupe physique.';
 
-	\echo '\t\t groupe_phyique_appartenance_groupes_logiques :'
+	\echo '\t\t groupe_physique_appartenance_groupes_logiques :'
 	CREATE TABLE IF NOT EXISTS patrimoine.groupe_physique_appartenance_groupes_logiques (
-		id_groupe_physique char(26) NOT NULL REFERENCES patrimoine.groupe_physique ON DELETE NO ACTION ON UPDATE CASCADE,
-		appartient_a char(26) NULL DEFAULT NULL REFERENCES patrimoine.groupe_logique ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_groupe_physique char(26) NOT NULL REFERENCES patrimoine.groupe_physique ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_groupe_logique char(26) NULL DEFAULT NULL REFERENCES patrimoine.groupe_logique ON DELETE NO ACTION ON UPDATE CASCADE,
 		note text NULL,
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
 		libre_2 text NULL,
 		libre_3 text NULL,
 		CONSTRAINT groupelogique_ne_s_appartient_pas CHECK ( 
-			id_groupe_logique != appartient_a
+			fk_groupe_logique != fk_appartient_a
 		)
 	);
-	COMMENT ON TABLE patrimoine.groupe_logique_appartenance_groupes_logiques IS 'USER DATA. Permet de définir des appartenances entre groupes logiques. Un groupe logique peuta appartenir à un ou plusieurs groupes logiques.';
+	COMMENT ON TABLE patrimoine.groupe_logique_appartenance_groupes_logiques IS 'USER DATA. Permet de définir les appartenances d''un groupe physique au sein de plusieurs groupes logiques. 
+	Un groupe physique peut appartenir à un ou plusieurs groupes logiques.';
 	
 
 	\echo '\t\t type_actif :'
@@ -538,17 +541,42 @@ CREATE SCHEMA se;
 	/* A intégrer librement puis à associer. Un équipement pouvant appartenir à un lot/immeuble et concerner une partie seulement des actifs de ce lot, ou aucun. */
 	COMMENT ON SCHEMA se IS 'Services et Equipements. Contient les équipements constitutifs d''un logement mais aussi d''un immuble, lot ... On pourra donc les insérer librement et/ou les associer à un bien, voire n groupe logique';
 
-	\echo '\t\t type: se.etat_equipement_enum :'
-	CREATE TYPE se.etat_equipement_enum AS ENUM ( 'neuf', 'très bon état', 'bon état', 'usage', 'dégradé', 'vétuste', 'à remplacer' );
 	\echo '\t\t type: se.type_abonnement_enum  :'
 	CREATE TYPE se.type_abonnement_enum AS ENUM( 'Eau', 'Eléctricité', 'Gaz', 'Internet' );
 	\echo '\t\t type: se.type_compteur_enum :'
-	CREATE TYPE se.type_compteur_enum AS ENUM( 'eau' , 'electricité', 'gaz' );
+	CREATE TYPE se.type_compteur_enum AS ENUM( 'eau' , 'éléctricité', 'gaz' );
 	\echo '\t\t type: se.type_reference_enum :'
 	CREATE TYPE se.type_reference_enum AS ENUM( 'PDL ( Point de Livraison )' , 'PDR ( Point de Raccordement )', 'index ( eau )' );
 
+	\echo '\t\t se.etat_equipement :'
+	CREATE TABLE IF NOT EXISTS se.etat_equipement (
+		id_etat SMALLSERIAL PRIMARY KEY,
+		label text NOT NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	INSERT INTO se.etat_equipement ( label ) VALUES ( 'Neuf' ), ( 'Très Bon Etat' ), ( 'Bon Etat' ), ( 'Etat d''usage' ), ( 'Dégradé' ), ( 'Vétuste' ), ( 'A remplacer' ), ( 'Hors Service' );
+	COMMENT ON TABLE se.etat_equipement IS 'MASTER DATA. Liste les états possibles d''un équipement';
+
+	\echo '\t\t se.periodicite_entretient :'
+	CREATE TABLE IF NOT EXISTS se.periodicite_entretient (
+		id_periodicite SMALLSERIAL PRIMARY KEY,
+		label text NOT NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	INSERT INTO se.periodicite_entretient ( label ) VALUES ( 'Mensuel' ), ( 'Trimestre' ), ( 'Semestre' ), ( 'Annuel' ), ( '2 ans' ), ( '3 ans' ), ( '4 ans' ), ( '5 ans' ), ( '10 ans' ),
+	( '20 ans' ),( '50 ans' ), ( '100 ans' );
+	COMMENT ON TABLE se.periodicite_entretient IS 'MASTER DATA. Liste les periodicitées d''entretient possibles pour un équipement donné';
+
 	\echo '\t\t table se.categorie_equipement :'
-	CREATE TABLE IF NOT EXISTS se.categorie_equipement (
+	CREATE TABLE IF NOT EXISTS se.categories_equipement (
 		id_categorie SMALLSERIAL NOT NULL PRIMARY KEY,
 		label text NOT NULL,
 		description text NULL,
@@ -558,10 +586,11 @@ CREATE SCHEMA se;
 		libre_2 text NULL,
 		libre_3 text NULL
 	);
-	COMMENT ON TABLE se.categorie_equipement IS 'MASTER DATA. Cette table liste les catégories servant à classer les équipements.';
-	INSERT INTO se.categorie_equipement ( id_categorie, label, description ) VALUES ( 1, 'Meubles', '' ), ( 2, 'Outillage', '' ), ( 3, 'Eléctroménager', '' ),
-	( 4, 'Confort', 'Concerne le chauffe-eau, les radiateurs, une VMC  ...' ), ( 5, 'Huisserie', '' ), ( 6, 'Utilitaires', 'Plomberie, WC, éviers ...' ), 
-	( 7, 'Surface', 'Parquet, Enduit ...' ), ( 8, 'Luxe', 'Sauna / Hammam / Jacuzzy, Fauteuil Massant, Piscine ...' );
+	COMMENT ON TABLE se.categories_equipement IS 'MASTER DATA. Cette table liste les catégories servant à classer les équipements.';
+	INSERT INTO se.categories_equipement ( id_categorie, label, description ) VALUES ( 1, 'Meubles', '' ), ( 2, 'Outillage', '' ), ( 3, 'Eléctroménager', '' ),
+	( 4, 'Confort', 'Concerne le chauffe-eau, les radiateurs, une VMC  ...' ), ( 5, 'Huisserie', 'Portes / Fenêtres / Velux ... ' ), ( 6, 'Hygiène', 'WC, éviers, douche ...' ), 
+	( 7, 'Sol', 'Parquet, Sous Couche ...' ), ( 8, 'Mur', 'Papier peint / Sous Couche / Toile Verre / Peinture ...' ), ( 9, 'Luxe', 'Sauna / Hammam / Jacuzzy, Fauteuil Massant, Piscine ...' ), 
+	( 10, 'Autres', '' ), ( 11, 'Toiture', 'Couverture / Charpente' ), ( 12, 'Sécurité', 'Alarme, détecteur incendie, Extincteur ...' ), ( 13, 'Domotique', 'Caméra, Détecteur présence, objets Connectés ...' );
 
 
 -- ( 'Services', 'Concerne les prestations extérieures, souvent sous forme d''abonement ( eau, gaz, éléctricité, internet, sécurité ...' )
@@ -570,47 +599,38 @@ CREATE SCHEMA se;
 	\echo '\t\t table se.equipement :'
 	CREATE TABLE IF NOT EXISTS se.equipement (
 		id_equipement char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
-		fk_categorie_equipement SMALLINT REFERENCES se.categorie_equipement( id_categorie ) ON DELETE NO ACTION ON UPDATE CASCADE, 
+		fk_categorie_equipement SMALLINT NOT NULL REFERENCES se.categories_equipement ON DELETE NO ACTION ON UPDATE CASCADE, 
 		label text NOT NULL,
-		marque text NULL,
-		reference text NULL,
-		no_serie text NULL,
-		prix_achat REAL NULL,
-		date_achat timestamp WITH time ZONE NULL,
-		documents text[] NULL,
-		est_entretient_legal BOOLEAN DEFAULT FALSE,
-		periodicite periodicite_enum,
-		note text NULL,
-		xtra_data jsonb NULL,
-		libre_1 text NULL,
-		libre_2 text NULL,
-		libre_3 text NULL
+		marque text NULL DEFAULT NULL,
+		reference text NULL DEFAULT NULL,
+		numero_serie text NULL DEFAULT NULL,
+		prix_achat REAL NULL DEFAULT NULL,
+		date_achat timestamp WITH time ZONE NULL DEFAULT NULL,
+		date_mise_en_service timestamp WITH time ZONE NULL DEFAULT NULL,
+		documents text[] NULL DEFAULT NULL,
+		est_entretient_obligatoire BOOLEAN DEFAULT FALSE,
+		fk_periodicite_entretient SMALLINT REFERENCES se.periodicite_entretient ON DELETE NO ACTION ON UPDATE CASCADE,
+		note text NULL DEFAULT NULL,
+		xtra_data jsonb NULL DEFAULT NULL,
+		libre_1 text NULL DEFAULT NULL,
+		libre_2 text NULL DEFAULT NULL,
+		libre_3 text NULL DEFAULT NULL,
+		CONSTRAINT equipement_verifier_dates CHECK (
+			CASE
+				WHEN date_achat IS NOT NULL  AND date_mise_en_service IS NOT NULL
+				THEN date_mise_en_service >= date_achat
+			END
+		)
 	);
 	COMMENT ON TABLE se.equipement IS 'USER DATA. Cette table répertorie les équipements matériels du parc/patrimoine immobilier. Equipements qui pourrons, ou pas, faire partie d''un inventaire.';
 	
 
-	\echo '\t\t table se.lien_equipement_actif :'
-	CREATE TABLE IF NOT EXISTS se.lien_equipement_actif (
-		id_equipement char( 26 ) NOT NULL,
-		id_actif char( 26 ) NOT NULL,
-		date_debut timestamp WITH time ZONE NULL,
-		documents text[] NULL,
-		note text NULL,
-		xtra_data jsonb NULL,
-		libre_1 text NULL,
-		libre_2 text NULL,
-		libre_3 text NULL,
-		CONSTRAINT pk_lien_equipement_actif PRIMARY KEY ( id_equipement, id_actif )
-	);
-	COMMENT ON TABLE se.lien_equipement_actif IS 'MAPPING DATA. Equipement / Actif. Lie les équipements aux actifs.';
-
-
 	\echo '\t\t table se.suivi_equipement_etat :'
 	CREATE TABLE IF NOT EXISTS se.suivi_equipement_etat (
 		id_suivi char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
-		id_equipement char( 26 ) NOT NULL REFERENCES se.equipement ON DELETE NO ACTION ON UPDATE CASCADE,
-		etat_equipement se.etat_equipement_enum NOT NULL,
-		date_observation timestamp WITH time ZONE NULL,
+		fk_id_equipement char( 26 ) NOT NULL REFERENCES se.equipement ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_etat_equipement SMALLINT NOT NULL REFERENCES se.etat_equipement ON DELETE NO ACTION ON UPDATE CASCADE DEFAULT 1,
+		date_observation timestamp WITH time ZONE NOT NULL DEFAULT now(),
 		documents text[] NULL,
 		note text NULL,
 		xtra_data jsonb NULL,
@@ -620,9 +640,11 @@ CREATE SCHEMA se;
 	);
 	COMMENT ON TABLE se.suivi_equipement_etat IS 'MAPPING DATA. Equipement / Etat. Permet de suivre l''état d''un équipement.';
 
+
 	\echo '\t\t table se.entretient :'
 	CREATE TABLE se.entretient (
 		id_entretient char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
+		label text NOT NULL,
 		fk_id_equipement char(26) NOT NULL REFERENCES se.equipement ( id_equipement ) ON DELETE NO ACTION ON UPDATE CASCADE,
 		ts_date_entretient timestamp WITH time ZONE NOT NULL,
 		est_entretient_professionnel BOOLEAN DEFAULT FALSE,
@@ -635,7 +657,22 @@ CREATE SCHEMA se;
 	);
 	COMMENT ON TABLE se.entretient IS 'USER DATA. Cette table liste les entretients apportés au matériel.';
 	
-	
+
+	\echo '\t\t table se.lien_equipement_actif :'
+	CREATE TABLE IF NOT EXISTS se.lien_equipement_actif (
+		fk_id_equipement char( 26 ) NOT NULL,
+		fk_id_actif char( 26 ) NOT NULL,
+		ts_date_debut timestamp WITH time ZONE NULL,
+		documents text[] NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL,
+		CONSTRAINT pk_lien_equipement_actif PRIMARY KEY ( fk_id_equipement, fk_id_actif )
+	);
+	COMMENT ON TABLE se.lien_equipement_actif IS 'MAPPING DATA. Equipement / Actif. Lie les équipements aux actifs.';
+
 	\echo '\t\t table se.inventaire :'
 	CREATE TABLE IF NOT EXISTS se.inventaire (
 		id_inventaire char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
@@ -1053,8 +1090,8 @@ CREATE SCHEMA travaux;
 CREATE SCHEMA document;
 
 	\echo '\t\t PARTITION ( key part by list ) table document.type_document :'
-	CREATE TABLE IF NOT EXISTS document.type_document (
-		id_type SMALLSERIAL NOT NULL PRIMARY KEY,
+	CREATE TABLE IF NOT EXISTS document.types_document (
+		id_types_document SMALLSERIAL NOT NULL PRIMARY KEY,
 		label text NOT NULL,
 		description text NULL,
 		note text NULL,
@@ -1063,23 +1100,27 @@ CREATE SCHEMA document;
 		libre_2 text NULL,
 		libre_3 text NULL
 	);
-	COMMENT ON TABLE document.type_document IS 'MASTER DATA. Cette table liste les types de documents.';
-	INSERT INTO document.type_docuement ( id_categorie, label, description ) VALUES ( 1, 'Facture', '' ), ( 2, 'Image', '' ), ( 3, 'Film', '' ),
-	( 4, 'Authentique', 'Acte Notarié, Acte d''Huissier ...' ), ( 5, 'Bancaire', '' ), ( 6, 'Officiel', 'Pièce d''identité, Permis de conduire ...' ), 
-	( 7, 'Technique', 'Notice ...' ), ( 8, 'Emploi', 'Contrat Travail, BS' ), ( 9, 'Assurance', '' ), ( 10, 'Administratif', 'Fisc, CAF, UDAF ...' ), ( 11, 'Divers', '' ),;
+	COMMENT ON TABLE document.types_document IS 'MASTER DATA. Cette table liste les types de documents.';
+	INSERT INTO document.types_docuement ( id_categorie, label, description ) VALUES ( 1, 'Facture', '' ), ( 2, 'Image', '' ), ( 3, 'Vidéo', '' ),
+	( 4, 'Acte Authentique', 'Notaire, Huissier ...' ), ( 5, 'Bancaire', '' ), ( 6, 'Officiel', 'Pièce d''identité, Permis de conduire ...' ), 
+	( 7, 'Technique', 'Notice ...' ), ( 8, 'Emploi', 'Contrat Travail, BS' ), ( 9, 'Assurance', '' ), ( 10, 'Administratif', 'Fisc, CAF, UDAF ...' ), ( 11, 'Autre', '' ),;
 
-
+	-- Partition ? Sub-Partition
+	-- Partition Key Candidates :	
+		-- fk_objet_metier
+		-- fk_type_document
+		-- extension
 	\echo '\t\t table document.document :'
 	CREATE TABLE IF NOT EXISTS document.document (
 		id_document char(26) NOT NULL DEFAULT generate_ulid() PRIMARY KEY,
 		label text NOT NULL,
 		chemin text NOT NULL,
-		fk_type_document SMALLINT NOT NULL DEFAULT 9 REFERENCES document.type_document ON UPDATE CASCADE ON DELETE NO ACTION,
+		fk_type_document SMALLINT NOT NULL DEFAULT 9 REFERENCES document.types_document ON UPDATE CASCADE ON DELETE NO ACTION,
 		fk_object_metier SMALLINT NOT NULL DEFAULT NULL REFERENCES public.objet_metier ON UPDATE CASCADE ON DELETE NO ACTION,
 		extension text NULL DEFAULT NULL, 
 		poid SMALLINT NULL DEFAULT NULL, 
 		ts_date_creation timestamp WITH time ZONE NOT NULL DEFAULT now(), 
-		ts_date_validite timestamp WITH time ZONE NOT NULL DEFAULT now(), 
+		ts_date_validite timestamp WITH time ZONE NULL DEFAULT NULL, 
 		description text NULL,
 		note text NULL,
 		xtra_data jsonb NULL,
@@ -1088,6 +1129,10 @@ CREATE SCHEMA document;
 		libre_3 text NULL
 	);
 	COMMENT ON TABLE document.document IS 'USER DATA. Cette table liste les documents, et les associe à un objet du domaine métier.';
+
+
+\echo '\t SCHEMA CONFIGURATION : ( empty for now )'
+CREATE SCHEMA configuration;
 
 
 \echo '\t SCHEMA ROLES :'

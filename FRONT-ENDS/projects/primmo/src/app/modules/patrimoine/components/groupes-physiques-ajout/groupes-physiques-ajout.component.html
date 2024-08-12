@@ -32,9 +32,10 @@
 
     <label for="type"> Type : </label>
         <p-dropdown id="type"
-		formControlName="type"
+		formControlName="fk_type_groupe_physique"
 		[options]="listeTypesGroupePhysique"
 		optionLabel="label"
+		optionValue="id"
 		placeholder="Selectionnez un type de Groupe Physique :"/>
     <br />
 
@@ -44,6 +45,7 @@
 		formControlName="fk_appartient_a"
 		[options]="listeGroupesPhysiques"
 		optionLabel="label"
+		optionValue="id_groupe_physique"
 		placeholder="Selectionnez un Groupe Physique parent :"/>
     </ng-container>
     <ng-template #estNulleListeGroupesPhysiques>

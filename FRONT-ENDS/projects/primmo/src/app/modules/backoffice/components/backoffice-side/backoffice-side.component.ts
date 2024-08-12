@@ -34,8 +34,11 @@ export class BackOfficeSideComponent {
     label: 'INVENTAIRES',
     routerLink: [ '/backoffice/inventaires' ]
    }, {
-    label: 'MATERIELS',
-    routerLink: [ '/backoffice/materiels' ]
-}]
-
+    label: 'EQUIPEMENTS',
+    routerLink: [ '/backoffice/equipements' ]
+    }, {
+    label: 'SERVICES',
+    routerLink: [ '/backoffice/services' ]
+    }
+  ]
 }

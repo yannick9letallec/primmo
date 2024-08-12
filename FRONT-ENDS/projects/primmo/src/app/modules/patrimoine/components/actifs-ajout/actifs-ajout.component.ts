@@ -15,6 +15,8 @@ export class ActifsAjoutComponent {
 
 	actifs: Actif[] = []
 	typesActif: any[] = []
+	typesDetention: any[] = []
+	typesExploitation: any[] = []
 	groupesLogiques: GroupeLogique [] = []
 	groupesPhysiques: GroupePhysique [] = []
 	
@@ -28,6 +30,8 @@ export class ActifsAjoutComponent {
 		console.dir( this.route.snapshot.data )
 
 		this.typesActif = this.route.snapshot.data['listeTypesActif']['rows']
+		this.typesDetention = this.route.snapshot.data['listeTypesDetention']['rows']
+		this.typesExploitation = this.route.snapshot.data['listeTypesExploitation']['rows']
 		this.groupesLogiques = this.route.snapshot.data['listeGroupesLogiques']['rows']
 		this.groupesPhysiques = this.route.snapshot.data['listeGroupesPhysiques']['rows']
 
@@ -53,6 +57,8 @@ export class ActifsAjoutComponent {
 		note: new FormControl( "", []),
 		references_cadastrales: new FormControl( "", []), // chips ?
 		documents: new FormControl( "", []), // Nombre de champs variable ...
+		type_detention: new FormControl( "", []),
+		type_exploitation: new FormControl( "", []),
 	})
 
 	submitActifAjoutForm(){
