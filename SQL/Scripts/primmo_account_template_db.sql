@@ -208,8 +208,8 @@ CREATE TABLE IF NOT EXISTS public.objet_metier (
 	libre_2 text NULL,
 	libre_3 text NULL
 );
-COMMENT ON TABLE document.objet_metier IS 'MASTER DATA. Cette table liste les types de domaines métier de l''application.';
-INSERT INTO document.objet_metier ( id_objet, label, description ) VALUES ( 1, 'Groupe Physique', '' ), ( 2, 'Groupe Logique', '' ), ( 3, 'Actif', '' ), ( 4, 'Locataire', '' ), ( 5, 'Matériel', '' ), ( 6, 'Etat des Lieux', '' ), 
+COMMENT ON TABLE public.objet_metier IS 'MASTER DATA. Cette table liste les types de domaines métier de l''application.';
+INSERT INTO public.objet_metier ( id_objet, label, description ) VALUES ( 1, 'Groupe Physique', '' ), ( 2, 'Groupe Logique', '' ), ( 3, 'Actif', '' ), ( 4, 'Locataire', '' ), ( 5, 'Equipement', '' ), ( 6, 'Etat des Lieux', '' ), 
 ( 7, 'Inventaire', '' ), ( 8, 'Divers', '' ), ( 9, 'Autre', '' );
 
 
@@ -1089,7 +1089,7 @@ CREATE SCHEMA travaux;
 \echo '\t SCHEMA DOCUMENTS :'
 CREATE SCHEMA document;
 
-	\echo '\t\t PARTITION ( key part by list ) table document.type_document :'
+	\echo 'table document.type_document :'
 	CREATE TABLE IF NOT EXISTS document.types_document (
 		id_types_document SMALLSERIAL NOT NULL PRIMARY KEY,
 		label text NOT NULL,
@@ -1101,35 +1101,124 @@ CREATE SCHEMA document;
 		libre_3 text NULL
 	);
 	COMMENT ON TABLE document.types_document IS 'MASTER DATA. Cette table liste les types de documents.';
-	INSERT INTO document.types_docuement ( id_categorie, label, description ) VALUES ( 1, 'Facture', '' ), ( 2, 'Image', '' ), ( 3, 'Vidéo', '' ),
-	( 4, 'Acte Authentique', 'Notaire, Huissier ...' ), ( 5, 'Bancaire', '' ), ( 6, 'Officiel', 'Pièce d''identité, Permis de conduire ...' ), 
-	( 7, 'Technique', 'Notice ...' ), ( 8, 'Emploi', 'Contrat Travail, BS' ), ( 9, 'Assurance', '' ), ( 10, 'Administratif', 'Fisc, CAF, UDAF ...' ), ( 11, 'Autre', '' ),;
+	INSERT INTO document.types_document ( id_types_document, label, description ) VALUES ( 1, 'Facture', '' ), ( 2, 'Devis', '' ), ( 3, 'Audio', '' )( 4, 'Image', '' ), ( 5, 'Vidéo', '' ), ( 6, 'Bancaire', '' ), 
+	( 7, 'Technique', 'Notice, Diagnostique ...' ), ( 8, 'Justificatif Identité', '' ), ( 9, 'Justificatif Domicile', '' ), ( 10, 'Justificatif Bancaire', '' ), ( 11, 'Justificatif Revenu', '' ), ( 12, 'Autre', '' );
+
+/*
+Justificatifs :
+	- identité
+		- pièce identité
+		- titre séjour
+		- permis conduire
+		- passeport
+		- autre
+	- domicile 
+		-	EDF
+		- gaz
+		- internet
+		- autre
+	- bancaire :
+		- RIB
+		- IBAN
+		- BIC
+	- ressources financières :
+		- contrat travail
+		- bulletins de salaire
+		- avis imposition
+		- simulation CAF
+Attestations :
+	- Assurance Habitation
+	- VISALE
+Gestion Locative : 
+	- bail
+	- quittance
+	- edl e
+	- edl s
+	- congé locataire ( courrier, photo AR )
+	- congé bailleur ( courrier, photo AR )
+	- Inventaire
+	- Règlement Intérieur
+Technique :
+	- Diagnostique
+	- Notice
+	- Garantie
+*/
 
 	-- Partition ? Sub-Partition
 	-- Partition Key Candidates :	
 		-- fk_objet_metier
 		-- fk_type_document
 		-- extension
+
+	\echo '\t\t PARTITION TABLES \n
+		CASCADING & BUILDING THE TABLE TREE \n
+		main key partition : public.objet_metier list ( to avoid skew and equal repartition of data )
+		secondary : ts_date_creation : allow to define a stale state... this allow to change the storage support ( and performance ) for old documents \n 
+		tertiary : file extension : jus to split the data one more time and make tables smaller'
+	
 	\echo '\t\t table document.document :'
 	CREATE TABLE IF NOT EXISTS document.document (
-		id_document char(26) NOT NULL DEFAULT generate_ulid() PRIMARY KEY,
+		id_document char(26) NOT NULL DEFAULT generate_ulid(),
 		label text NOT NULL,
 		chemin text NOT NULL,
 		fk_type_document SMALLINT NOT NULL DEFAULT 9 REFERENCES document.types_document ON UPDATE CASCADE ON DELETE NO ACTION,
-		fk_object_metier SMALLINT NOT NULL DEFAULT NULL REFERENCES public.objet_metier ON UPDATE CASCADE ON DELETE NO ACTION,
-		extension text NULL DEFAULT NULL, 
+		fk_objet_metier SMALLINT NOT NULL DEFAULT 1 REFERENCES public.objet_metier ON UPDATE CASCADE ON DELETE NO ACTION,
+		basename text NOT NULL DEFAULT 'basename',
+		extension text NOT NULL DEFAULT 'ext', 
 		poid SMALLINT NULL DEFAULT NULL, 
-		ts_date_creation timestamp WITH time ZONE NOT NULL DEFAULT now(), 
-		ts_date_validite timestamp WITH time ZONE NULL DEFAULT NULL, 
+		ts_date_enregistrement timestamp WITH time ZONE NOT NULL DEFAULT now(), 
+		ts_date_emission timestamp WITH time ZONE NULL DEFAULT NULL, 
+		ts_date_debut_validite timestamp WITH time ZONE NULL DEFAULT NULL, 
+		ts_date_fin_validite timestamp WITH time ZONE NULL DEFAULT NULL, 
+		est_officiel BOOLEAN DEFAULT FALSE, 
+		est_authentique BOOLEAN DEFAULT FALSE, 
+		est_a_renouveller BOOLEAN DEFAULT FALSE,
+		renouvelle char(26) NULL DEFAULT NULL REFERENCES document.document ON UPDATE CASCADE ON DELETE NO ACTION,
 		description text NULL,
 		note text NULL,
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
 		libre_2 text NULL,
-		libre_3 text NULL
-	);
+		libre_3 text NULL,
+		PRIMARY KEY( id_document, fk_objet_metier, ts_date_enregistrement )
+	) PARTITION BY LIST ( fk_objet_metier );
+	-- rules pour est_officiel ( automatique pour certains types de documents ( pi, passeport ... )
 	COMMENT ON TABLE document.document IS 'USER DATA. Cette table liste les documents, et les associe à un objet du domaine métier.';
+	COMMENT ON COLUMN document.document.est_officiel IS 'Cette colonne précise si un document est officiel / institutionnel.';
+	COMMENT ON COLUMN document.document.est_authentique IS 'Cette colonne précise si un document est authentique ( cad émis par un notaire ).';
+	COMMENT ON COLUMN document.document.renouvelle IS 'Cette colonne indique, so le document est ''a_renouveller'', quel document est renouvellé.';
 
+	\echo '\t\t : premier niveau de partitionnement : ( par objet métier )'
+	\echo 'Groupe Physique'
+	CREATE TABLE document.document_groupe_physique PARTITION OF document.document FOR VALUES IN ( 1 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Groupe Logique'
+	CREATE TABLE document.document_groupe_logique PARTITION OF document.document FOR VALUES IN ( 2 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Actif'
+	CREATE TABLE document.document_actif PARTITION OF document.document FOR VALUES IN ( 3 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Locataire'
+	CREATE TABLE document.document_locataire PARTITION OF document.document FOR VALUES IN ( 4 )
+	PARTITION BY RANGE ( ts_date_creation );
+
+		\echo '\t\t : second niveau de partitionnement : ( par date ) // nécessite une maintenance régulière ... annuelle ?'
+		\echo 'Groupe Physique'
+		CREATE TABLE document.document_groupe_physique_ancien PARTITION OF document.document_groupe_physique FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_groupe_physique_recent PARTITION OF document.document_groupe_physique DEFAULT;
+	
+		\echo 'Groupe Logique'
+		CREATE TABLE document.document_groupe_logique_ancien PARTITION OF document.document_groupe_logique FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_groupe_logique_recent PARTITION OF document.document_groupe_logique DEFAULT;
+	
+		\echo 'Actif'
+		CREATE TABLE document.document_actif_ancien PARTITION OF document.document_actif FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_actif_recent PARTITION OF document.document_actif DEFAULT;
+	
+		\echo 'Locataire'
+		CREATE TABLE document.document_locataire_ancien PARTITION OF document.document_locataire FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_locataire_recent PARTITION OF document.document_locataire DEFAULT;
+		-- PARTITION BY RANGE ( ts_date_creation );
 
 \echo '\t SCHEMA CONFIGURATION : ( empty for now )'
 CREATE SCHEMA configuration;
