@@ -6,7 +6,11 @@ import { Routes, RouterModule } from '@angular/router';
 import { DropdownModule } from 'primeng/dropdown';
 import { CalendarModule } from 'primeng/calendar';
 import { InputSwitchModule } from 'primeng/inputswitch';
+import { SelectButtonModule } from 'primeng/selectbutton';
+import { FileUploadModule } from 'primeng/fileupload';
+import { MultiSelectModule } from 'primeng/multiselect';
 
+// Objets connexes
 import { EquipementRoutingModule } from './equipement-routing.module';
 
 import { EquipementsComponent } from './components/equipements.component';
@@ -14,6 +18,8 @@ import { EquipementsAjoutComponent } from './components/equipements-ajout/equipe
 
 import { EquipementService } from '../../services/equipement.service'
 
+// module dependant
+import { DocumentModule } from '../document/document.module';
 
 @NgModule({
   declarations: [
@@ -26,7 +32,11 @@ import { EquipementService } from '../../services/equipement.service'
     EquipementRoutingModule,
     DropdownModule,
     CalendarModule,
-    InputSwitchModule 
+    InputSwitchModule,
+    SelectButtonModule,
+    FileUploadModule, 
+    MultiSelectModule,
+    DocumentModule 
   ],
   providers: [
     EquipementService

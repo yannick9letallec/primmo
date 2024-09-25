@@ -2,7 +2,13 @@ import { Component } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms'
 import { ActivatedRoute } from '@angular/router';
 
+import { Actif } from '../../../../domain/actif'
+
 import { EquipementService } from '../../../../services/equipement.service';
+import { PatrimoineService } from '../../../../services/patrimoine.service';
+
+import { PartageComponent } from '../../../document/components/partage/partage.component';
+
 
 @Component({
   selector: 'app-equipements-ajout',
@@ -11,32 +17,59 @@ import { EquipementService } from '../../../../services/equipement.service';
 })
 export class EquipementsAjoutComponent {
 
-	constructor( private equipementService: EquipementService, private route: ActivatedRoute ){}
+	constructor( private patrimoineService: PatrimoineService, private equipementService: EquipementService, private route: ActivatedRoute ){}
 
 	associer: boolean = false
+	associerIsUntouched: boolean = true
+	associerActif: boolean = false
+	associerGroupePhysique: boolean = false
+
+	associerChoix = [{
+		label: 'Actif',
+		value: 'Actif'
+	},{
+		label: 'Groupe Physique',
+		value: 'GP'
+	}]
+
 	is_association_groupe_physique: boolean = false
+
+	document: any = []
 
 	listeCategoriesEquipement: any[] = []
 	listeEtatsEquipement: any[] = []
 	listePeriodesEntretientEquipement: any[] = []
+	listeActifs: Actif[] = []
+	listeGroupesPhysiques: any[] = []
+
+	listeActifsEmptyMessage = "Aucun actif enregistré pour le moment. Commencez par créer un actif."
+	listeGroupesPhysiquesEmptyMessage = "Aucun groupe physique enregistré pour le moment. Commencez par créer un groupe physique."
+
+	associerActifAide = "Associer un équipement à un actif ( un seul uniquement ) est possible, dans ce cas, l'équipement sera exclusivement associé à l'actif."
+	associerGroupePhysiqueAide = "Associer un actif à un ( ou des ) groupe physique est possible, dans ce cas, l'équipement est partagé par défaut avec tous les actifs composant le / les groupe physique."
 
 	equipementAjoutForm = new FormGroup({
+		associer: new FormControl( this.associer, [] ),
+		documents: new FormControl( [], []),
+		choixTypeAssociation: new FormControl( null, []),
+		actif: new FormControl( null, []),
+		groupes_physiques: new FormControl( [], []),
 		label : new FormControl( "", [
 			Validators.required,
 			Validators.minLength(5 )
 		]),
 		marque: new FormControl( "", []),
-		etat: new FormControl( "", [
+		etat: new FormControl( null, [
 			Validators.required,
 		]),
 		numero_serie: new FormControl( "", []),
-		prix_achat: new FormControl( "", []),
-		date_achat: new FormControl( "", []),
-		date_mise_en_service: new FormControl( "", []),
+		prix_achat: new FormControl( null, []),
+		date_achat: new FormControl( null, []),
+		date_mise_en_service: new FormControl( null, []),
 		reference: new FormControl( "", []),
 		est_entretient_obligatoire: new FormControl( false, []),
-		fk_periodicite_entretient: new FormControl( "", []),
-		fk_categorie_equipement: new FormControl( "", []),
+		fk_periodicite_entretient: new FormControl( null, [Validators.required]),
+		fk_categorie_equipement: new FormControl( 1, []),
 	})
 
 
@@ -75,7 +108,6 @@ export class EquipementsAjoutComponent {
 		})
 
 
-		/*
 	    this.equipementService.ajouterEquipement( formData ).subscribe(
 		    ( response: any ) => {
 			    console.log( formData )
@@ -91,7 +123,52 @@ export class EquipementsAjoutComponent {
 			    console.dir (error )
 		    }
 	    )
-	   */
+	}
+	
+	swithAssocier( e:any ){
+		console.log( "SWITCH ASSOCIER ...", this.associer )
+		this.associer = !this.associer
+		console.dir( e )
+
+	}
+
+	associerHandleEvent( e: any ){
+		console.log( "ASSOCIER : SELECT BUTTON CHANGE FUNCTION )" )
+		console.dir( e )
+		console.log( e.option )
+		console.dir( this.equipementAjoutForm )
+		
+		if( this.associerIsUntouched ) {
+			console.log( 1 )
+			if( e.index === 0 ){
+				this.associerActif = true
+			}
+			if( e.index === 1 ){
+				this.associerGroupePhysique = true
+			}
+			this.associerIsUntouched = false
+		} else {
+			console.log( 2 )
+			this.associerActif = !this.associerActif
+			this.associerGroupePhysique = !this.associerGroupePhysique
+		}
+		
+		if( this.associerActif ){
+			console.log( "OK" )
+			this.patrimoineService.listerActif().subscribe( ( data: any ) => {
+				let d = data.rows
+				data.rows.length > 0 ? this.listeActifs = d : this.listeActifs = []
+			})
+		}
+			
+		if( this.associerGroupePhysique ){
+			this.patrimoineService.listerGroupesPhysiques().subscribe( ( data: any) => {
+				let d = data.rows
+				data.rows.length > 0 ? this.listeGroupesPhysiques = d : this.listeGroupesPhysiques = []
+			})
+		}
+
+		console.log( this.equipementAjoutForm )
 	}
 
 }

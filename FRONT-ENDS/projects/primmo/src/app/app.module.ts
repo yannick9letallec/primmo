@@ -37,6 +37,7 @@ import { PasswordModule } from 'primeng/password'
 import { PanelMenuModule } from 'primeng/panelmenu'
 import { TableModule } from 'primeng/table';
 import { DropdownModule } from 'primeng/dropdown';
+import { ValidationEmailComponent } from './components/validation-email/validation-email.component';
 
 
 @NgModule({
@@ -46,6 +47,7 @@ import { DropdownModule } from 'primeng/dropdown';
     HomePageComponent,
     HeaderComponent,
     FooterComponent,
+    ValidationEmailComponent,
   ],
   imports: [
     BrowserModule,

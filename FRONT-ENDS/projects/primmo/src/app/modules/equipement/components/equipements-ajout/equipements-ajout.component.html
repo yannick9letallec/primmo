@@ -43,7 +43,7 @@
     <br />
 
     <label for="prix_achat"> Prix Achat : </label>
-    <input id="prix_achat" formControlName="prix_achat" type="text" pInputText placeholder="" />
+    <input id="prix_achat" formControlName="prix_achat" type="number" pInputText placeholder="" />
     <br />
 
 
@@ -98,13 +98,12 @@
 	optionValue="id_categorie"
 	[showClear]="true"
 	[selectOnFocus]="true"
-        placeholder="Selectionnez la catégorie de l'equipement ..." />
+         />
+<!-- placeholder="Selectionnez la catégorie de l'equipement ..." -->
 
     <br />
     <br />
 
-    <label for="a_associer"> Associer : </label>
-    <p-inputSwitch id="a_associer" (onChange)="switchAssocier()" />
 
     <br />
     <br />
@@ -145,20 +144,67 @@
 	Si groupe physique, l'équipement peut etre partagé parmis tous les actifs, ou quelques un seulement
 -->
     
-    <ng-container *ngIf="associer">
-	    <label for="is_association_groupe_physique"> A un groupe physique </label>
-	    <p-inputSwitch id="is_association_groupe_physique" (onChange)="switchAssociation()" />
-		    A un actif
+
+<label for="associer"> Associer à un groupe physique ou à un actif ( dans le cas d'un groupe physique, vous pourrez, si besoin, spécifier les actifs concernés ( VMC partagées par exemple ) : </label>
+
+<br />
+<label for="a_associer"> Associer ? : </label>
+
+<p-inputSwitch inputId="a_associer" formControlName="associer" (onChange)="swithAssocier( $event )" />
+	
+<ng-container *ngIf="associer">
+	<p-selectButton
+	 	formControlName="choixTypeAssociation"
+		[options]="associerChoix"
+		optionLabel="label"
+		optionValue="value"
+		(onOptionClick)="associerHandleEvent( $event )"
+  		[allowEmpty]="false"
+	/>
+		
+	<ng-container *ngIf="associerActif">
+		<label for="listeActif"> Liste des actifs : </label>
+
+		<p-dropdown id="listeActif" 
+		formControlName="actif"
+		[options]="listeActifs"
+		optionLabel="label"
+		optionValue="id_actif"
+		[showClear]="true"
+		[selectOnFocus]="true"
+		[emptyMessage]="listeActifsEmptyMessage"
+		 />
+
+		<br />
+		<span> {{ associerActifAide }} </span>	
+		<br />
+	</ng-container>
+
+	<ng-container *ngIf="associerGroupePhysique">
+		<label for="listeGroupesPhysiques"> Liste des groupes physiques : </label>
+
+		<p-multiSelect id="listeGroupesPhysiques" 
+		formControlName="groupes_physiques"
+		[options]="listeGroupesPhysiques"
+		optionLabel="label"
+		optionValue="id_groupe_physique"
+		[showClear]="true"
+		[selectOnFocus]="true"
+		[emptyMessage]="listeGroupesPhysiquesEmptyMessage"
+		 />
+
+		<br />
+		<span> {{ associerGroupePhysiqueAide }} </span>	
+		<br />
+	</ng-container>
+</ng-container>
+
 
     <br />
     <br />
-
-        <label for="associer"> Associer à un groupe physique ou à un actif ( dans le cas d'un groupe physique, vous pourrez, si besoin, spécifier les actifs concernés ( VMC partagées par exemple ) : </label>
-	<!-- <p-listbox id="associer" [options]="associables" formControlName="associer" [multiple]="false"></p-listbox> --> 
-    </ng-container>
-
     <br />
-    <br />
+
+	<app-document-partage [domaine]="'equipement'"></app-document-partage>
      
 	<button pButton class="resetForm" type="reset" value="Reset"> ANNULER </button>
 	<button pButton class="submitForm" type="submit" value="OK"> VALIDER </button>

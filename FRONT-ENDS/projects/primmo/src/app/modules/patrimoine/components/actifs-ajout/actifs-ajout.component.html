@@ -46,7 +46,7 @@
     <input id="compte_caf_bailleur" formControlName="compte_caf_bailleur" type="string" pInputText placeholder="" />
     <br />
     
-    <h4> Règle Métier : Si l'actif, appartient à un groupe physique, tous les actifs de ce groupe doivent être en monument historique ...</h4>
+    <h4> Règle Métier : Si l'actif, appartient à un groupe physique, tous les actifs de ce groupe doivent être en monument historique ... Faux, dans le même GP un actif peut être soumis aux monuments historiques, et un autre non, suivant la distance et les règles locales ( non visible depuis l'espace public ) </h4>
     <label for="est_monument_historique"> Monument Historique : </label>
     <p-inputSwitch id="est_monument_historique" formControlName="est_monument_historique" />
     <br />
@@ -64,12 +64,12 @@
     <br />
     
     <label for="date_achat"> Date Achat : </label>
-    <p-calendar  id="date_achat" formControlName="date_achat" dateFormat="yy-mm-dd"/>
+    <p-calendar  id="date_achat" formControlName="ts_date_achat" dateFormat="yy-mm-dd"/>
     <br />
     
-    <label for="references_cadastrales"> Références Cadastrales : </label>
-    <p-chips  id="references_cadastrales" 
-	      formControlName="references_cadastrales" 
+    <label for="reference_cadastrale"> Références Cadastrales : </label>
+    <p-chips  id="reference_cadastrale" 
+	      formControlName="reference_cadastrale" 
 	      placeholder="Pour entrer plusieurs références utilisez la touche entrée, ou séparez les par une virgule."
       	      [max]="20"
 	      separator="," />
@@ -83,9 +83,10 @@
     <label for="type_actif"> Type Actif : </label>
         <p-dropdown
 	id="type_actif" 
-        formControlName="type_actif"
+        formControlName="fk_type_actif"
         [options]="typesActif"
         optionLabel="label"
+	optionValue="id_type_actif"
         placeholder="Selectionnez le type d'actif ..." />
 
     <br />
@@ -95,19 +96,22 @@
     <label for="type_detention"> Type Détention Initiale: </label>
 	    <p-dropdown  
 	    	id="type_detention" 
-		formControlName="type_detention" 
+		formControlName="fk_type_detention" 
 		[options]="typesDetention" 
 		optionLabel="label"
+		optionValue="id_type_detention"
 		placeholder="Selectionnez le type de détention initiale..." />
     <br />
 
     <label for="type_exploitation"> Type Exploitation Initiale : </label>
-    <p-dropdown 
-	    id="type_exploitation" 
-	    formControlName="type_exploitation" 
-	    [options]="typesExploitation"
+	    <p-dropdown 
+		id="type_exploitation" 
+		    formControlName="fk_type_exploitation" 
+		    [options]="typesExploitation"
 	    optionLabel="label"
-	    placeholder="Selectionnez le type de détention initiale..." />
+		optionValue="id_type_exploitation"
+  empty="true"
+	    placeholder="Selectionnez le type d'exploitation initiale..." />
     <br />
     <br />
     <br />
