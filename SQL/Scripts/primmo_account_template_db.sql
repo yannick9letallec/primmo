@@ -209,8 +209,8 @@ CREATE TABLE IF NOT EXISTS public.objet_metier (
 	libre_3 text NULL
 );
 COMMENT ON TABLE public.objet_metier IS 'MASTER DATA. Cette table liste les types de domaines métier de l''application.';
-INSERT INTO public.objet_metier ( id_objet, label, description ) VALUES ( 1, 'Groupe Physique', '' ), ( 2, 'Groupe Logique', '' ), ( 3, 'Actif', '' ), ( 4, 'Locataire', '' ), ( 5, 'Equipement', '' ), ( 6, 'Etat des Lieux', '' ), 
-( 7, 'Inventaire', '' ), ( 8, 'Divers', '' ), ( 9, 'Autre', '' );
+INSERT INTO public.objet_metier ( id_objet, label, description ) VALUES ( 1, 'Groupe Physique', '' ), ( 2, 'Groupe Logique', '' ), ( 3, 'Actif', '' ), ( 4, 'Locataire', '' ), 
+( 5, 'Equipement', '' ), ( 6, 'Etat des Lieux', '' ), ( 7, 'Inventaire', '' ), ( 8, 'Banette', '' ), ( 9, 'Services', '' ), ( 10, 'Assurances', '' ), ( 11, 'Autres', '' );
 
 
 \echo '\n SCHEMAS ...'
@@ -352,8 +352,8 @@ CREATE SCHEMA patrimoine;
 	COMMENT ON TABLE patrimoine.types_piece IS 'MASTER DATA. Utile pour les état de lieux, les inventaires ... Par ailleurs certaines pièces peuvent se confondre avec un actif ( chambre en colocation )';
 	COMMENT ON COLUMN patrimoine.types_piece.est_actif IS 'Certains types d actifs ont leur équivalents dans la table type_piece ( par ex. l actif chambre contient une pièce chambre.';
 	COMMENT ON COLUMN patrimoine.types_piece.est_commun IS 'Certaines pièces sont réservées au commun ( cuisine dans colocation, couloir/entrée dans immeuble )..';
-	INSERT INTO patrimoine.types_piece ( label, est_actif ) VALUES ( 'cuisine', FALSE ), ( 'cuisine + pièce(s) ( chambre, salon, salle à manger ... )', FALSE ), ( 'salon', FALSE ), ( 'salle à manger', FALSE ) ,
-		( 'entrée', FALSE ), ( 'cellier', FALSE ), ( 'chambre', TRUE ), ( 'chambre et dressing', TRUE ), ( 'salle de bain', FALSE ), ( 'wc', FALSE ), ( 'salle de bain + wc', FALSE ), 
+	INSERT INTO patrimoine.types_piece ( label, est_actif ) VALUES ( 'cuisine', FALSE ), ( 'cuisine + pièce(s) ( chambre, salon, salle à manger ... )', FALSE ), ( 'salon', FALSE ), 
+	( 'salle à manger', FALSE ) , ( 'entrée', FALSE ), ( 'cellier', FALSE ), ( 'chambre', TRUE ), ( 'chambre et dressing', TRUE ), ( 'salle de bain', FALSE ), ( 'wc', FALSE ), ( 'salle de bain + wc', FALSE ), 
 		( 'garage', TRUE ), ( 'garage & local technique', FALSE ), ( 'local technique', FALSE ), ( 'réserve', FALSE ), ( 'combles', TRUE ), ( 'cave', TRUE ), ( 'véranda', FALSE ),
 		( 'mezzanine', FALSE ), ( 'surface de vente', TRUE ), ( 'escalier', FALSE ), ( 'couloir', FALSE ), ( 'open space', TRUE ), ( 'bulle', TRUE ), ( 'bureau', TRUE ), ( 'salle de jeux', FALSE ), 
 		( 'cafétaria', FALSE ), ( 'atelier', TRUE ), ( 'dépendance', TRUE ), ( 'buanderie', FALSE ), ( 'salle piscine', FALSE ), ( 'salle sport', FALSE ), ( 'salle de jeux', FALSE ) ( 'Cinéma', FALSE );;
@@ -602,6 +602,7 @@ CREATE SCHEMA se;
 	CREATE TABLE IF NOT EXISTS se.equipement (
 		id_equipement char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
 		fk_categorie_equipement SMALLINT NOT NULL REFERENCES se.categories_equipement ON DELETE NO ACTION ON UPDATE CASCADE, 
+		fk_periodicite_entretient SMALLINT NULL REFERENCES se.periodicite_entretient ON DELETE NO ACTION ON UPDATE CASCADE DEFAULT NULL,
 		label text NOT NULL,
 		vendu_par text NULL DEFAULT NULL,
 		marque text NULL DEFAULT NULL,
@@ -610,9 +611,10 @@ CREATE SCHEMA se;
 		prix_achat REAL NULL DEFAULT NULL,
 		date_achat timestamp WITH time ZONE NULL DEFAULT NULL,
 		date_mise_en_service timestamp WITH time ZONE NULL DEFAULT NULL,
-		documents BOOLEAN NOT NULL DEFAULT FALSE,
+		a_documents BOOLEAN NOT NULL DEFAULT FALSE,
+		est_neuf boolean NOT NULL DEFAULT FALSE, 
 		est_entretient_obligatoire BOOLEAN DEFAULT FALSE,
-		fk_periodicite_entretient SMALLINT NULL REFERENCES se.periodicite_entretient ON DELETE NO ACTION ON UPDATE CASCADE DEFAULT NULL,
+		est_disponible BOOLEAN DEFAULT FALSE, -- dans ce cas, association specifique ?
 		note text NULL DEFAULT NULL,
 		xtra_data jsonb NULL DEFAULT NULL,
 		libre_1 text NULL DEFAULT NULL,
@@ -627,7 +629,7 @@ CREATE SCHEMA se;
 	);
 	COMMENT ON TABLE se.equipement IS 'USER DATA. Cette table répertorie les équipements matériels du parc/patrimoine immobilier. Equipements qui pourrons, ou pas, faire partie d''un inventaire.';
 	CREATE TRIGGER trigger_has_document
-	BEFORE INSERT OR UPDATE ON table_b
+	BEFORE INSERT OR UPDATE ON se.equipement
 	FOR EACH ROW EXECUTE FUNCTION has_document();
 
 	\echo '\t\t table se.suivi_equipement_etat :'
@@ -636,7 +638,7 @@ CREATE SCHEMA se;
 		fk_id_equipement char( 26 ) NOT NULL REFERENCES se.equipement ON DELETE NO ACTION ON UPDATE CASCADE,
 		fk_etat_equipement SMALLINT NOT NULL REFERENCES se.etat_equipement ON DELETE NO ACTION ON UPDATE CASCADE DEFAULT 1,
 		date_observation timestamp WITH time ZONE NOT NULL DEFAULT now(),
-		documents text[] NULL,
+		a_documents BOOLEAN NOT NULL DEFAULT FALSE,
 		note text NULL,
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
@@ -653,7 +655,7 @@ CREATE SCHEMA se;
 		fk_id_equipement char(26) NOT NULL REFERENCES se.equipement ( id_equipement ) ON DELETE NO ACTION ON UPDATE CASCADE,
 		ts_date_entretient timestamp WITH time ZONE NOT NULL,
 		est_entretient_professionnel BOOLEAN DEFAULT FALSE,
-		documents text[] NULL, --  notice utilisation, média ( photos / vidéos ), factures )
+		a_documents BOOLEAN NOT NULL DEFAULT FALSE, --  notice utilisation, média ( photos / vidéos ), factures )
 		note text NULL,
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
@@ -668,7 +670,7 @@ CREATE SCHEMA se;
 		fk_id_equipement char( 26 ) NOT NULL,
 		fk_id_actif char( 26 ) NOT NULL,
 		ts_date_debut timestamp WITH time ZONE NULL,
-		documents text[] NULL,
+		a_documents BOOLEAN NOT NULL DEFAULT FALSE,
 		note text NULL,
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
@@ -684,7 +686,7 @@ CREATE SCHEMA se;
 		fk_id_actif char( 26 ) NOT NULL REFERENCES patrimoine.actif ( id_actif ) ON DELETE NO ACTION ON UPDATE CASCADE,
 		ts_date_inventaire timestamp WITH time ZONE NOT NULL,
 		label text NOT NULL,
-		documents text[] NULL,
+		a_documents BOOLEAN NOT NULL DEFAULT FALSE,
 		note text NULL,
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
@@ -727,7 +729,7 @@ CREATE SCHEMA se;
 		divisionnaire BOOLEAN DEFAULT FALSE, -- ne dépend pas directement d'un abonnement. Mais dépend bien d'un principal
 		est_accessible_par_le_locataire BOOLEAN DEFAULT FALSE,
 		note text NULL,
-		document text [] NULL, -- photos / rcelevés / 
+		a_documents BOOLEAN NOT NULL DEFAULT FALSE, -- photos / rcelevés / 
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
 		libre_2 text NULL,
@@ -748,7 +750,7 @@ CREATE SCHEMA se;
 		fournisseur text NOT NULL,
 		est_periodique BOOLEAN DEFAULT FALSE,
 		date_debut timestamp WITH time ZONE NOT NULL,
-		documents text[] NULL, -- contrat, factures ...
+		a_documents BOOLEAN NOT NULL DEFAULT FALSE, -- contrat, factures ...
 		note text NULL,
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
@@ -766,7 +768,7 @@ CREATE SCHEMA se;
 		ts_date_debut timestamp WITH time ZONE NOT NULL DEFAULT current_timestamp(3),
 		ts_date_fin timestamp WITH time ZONE NOT NULL DEFAULT current_timestamp(3),
 		montant_facture REAL NOT NULL,
-		document text NULL,
+		a_documents BOOLEAN NOT NULL DEFAULT FALSE,
 		note text NULL,
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
@@ -1165,65 +1167,115 @@ Technique :
 	CREATE TABLE IF NOT EXISTS document.document (
 		id_document char(26) NOT NULL DEFAULT generate_ulid(),
 		label text NOT NULL,
-		chemin text NOT NULL,
-		fk_type_document SMALLINT NOT NULL DEFAULT 9 REFERENCES document.types_document ON UPDATE CASCADE ON DELETE NO ACTION,
 		fk_objet_metier SMALLINT NOT NULL DEFAULT 1 REFERENCES public.objet_metier ON UPDATE CASCADE ON DELETE NO ACTION,
+		fk_type_document SMALLINT NOT NULL DEFAULT 11 REFERENCES document.types_document ON UPDATE CASCADE ON DELETE NO ACTION,
+		fk_renouvelle char(26) NULL DEFAULT NULL ,
+		chemin text NOT NULL,
 		basename text NOT NULL DEFAULT 'basename',
 		extension text NOT NULL DEFAULT 'ext', 
 		poid SMALLINT NULL DEFAULT NULL, 
-		ts_date_enregistrement timestamp WITH time ZONE NOT NULL DEFAULT now(), 
+		ts_date_creation timestamp WITH time ZONE NOT NULL DEFAULT now(), 
 		ts_date_emission timestamp WITH time ZONE NULL DEFAULT NULL, 
 		ts_date_debut_validite timestamp WITH time ZONE NULL DEFAULT NULL, 
 		ts_date_fin_validite timestamp WITH time ZONE NULL DEFAULT NULL, 
 		est_officiel BOOLEAN DEFAULT FALSE, 
 		est_authentique BOOLEAN DEFAULT FALSE, 
 		est_a_renouveller BOOLEAN DEFAULT FALSE,
-		renouvelle char(26) NULL DEFAULT NULL REFERENCES document.document ON UPDATE CASCADE ON DELETE NO ACTION,
 		description text NULL,
 		note text NULL,
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
 		libre_2 text NULL,
 		libre_3 text NULL,
-		PRIMARY KEY( id_document, fk_objet_metier, ts_date_enregistrement )
+		PRIMARY KEY( id_document, fk_objet_metier, ts_date_creation ),
+		FOREIGN KEY( fk_renouvelle, fk_objet_metier, ts_date_creation ) REFERENCES document.document (id_document, fk_objet_metier, ts_date_creation ) ON UPDATE CASCADE ON DELETE NO ACTION
 	) PARTITION BY LIST ( fk_objet_metier );
 	-- rules pour est_officiel ( automatique pour certains types de documents ( pi, passeport ... )
 	COMMENT ON TABLE document.document IS 'USER DATA. Cette table liste les documents, et les associe à un objet du domaine métier.';
 	COMMENT ON COLUMN document.document.est_officiel IS 'Cette colonne précise si un document est officiel / institutionnel.';
 	COMMENT ON COLUMN document.document.est_authentique IS 'Cette colonne précise si un document est authentique ( cad émis par un notaire ).';
-	COMMENT ON COLUMN document.document.renouvelle IS 'Cette colonne indique, so le document est ''a_renouveller'', quel document est renouvellé.';
+	COMMENT ON COLUMN document.document.fk_renouvelle IS 'Cette colonne indique, so le document est ''a_renouveller'', quel document est renouvellé.';
 
 	\echo '\t\t : premier niveau de partitionnement : ( par objet métier )'
-	\echo 'Groupe Physique'
-	CREATE TABLE document.document_groupe_physique PARTITION OF document.document FOR VALUES IN ( 1 )
+	\echo 'Objet Metier 1 : Groupe Physique'
+	CREATE TABLE document.document_objet_metier_1 PARTITION OF document.document FOR VALUES IN ( 1 )
 	PARTITION BY RANGE ( ts_date_creation );
-	\echo 'Groupe Logique'
-	CREATE TABLE document.document_groupe_logique PARTITION OF document.document FOR VALUES IN ( 2 )
+	\echo 'Objet Metier 2 : Groupe Logique'
+	
+	CREATE TABLE document.document_objet_metier_2 PARTITION OF document.document FOR VALUES IN ( 2 )
 	PARTITION BY RANGE ( ts_date_creation );
-	\echo 'Actif'
-	CREATE TABLE document.document_actif PARTITION OF document.document FOR VALUES IN ( 3 )
+	\echo 'Objet Metier 3 : Actif'
+	CREATE TABLE document.document_objet_metier_3 PARTITION OF document.document FOR VALUES IN ( 3 )
 	PARTITION BY RANGE ( ts_date_creation );
-	\echo 'Locataire'
-	CREATE TABLE document.document_locataire PARTITION OF document.document FOR VALUES IN ( 4 )
+	\echo 'Objet Metier 4 : Locataire'
+	CREATE TABLE document.document_objet_metier_4 PARTITION OF document.document FOR VALUES IN ( 4 )
 	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 5 : Equipement'
+	CREATE TABLE document.document_objet_metier_5 PARTITION OF document.document FOR VALUES IN ( 5 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 6 : Etat Des Lieux'
+	CREATE TABLE document.document_objet_metier_6 PARTITION OF document.document FOR VALUES IN ( 6 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 7 : Inventaire'
+	CREATE TABLE document.document_objet_metier_7 PARTITION OF document.document FOR VALUES IN ( 7 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 8 : Banette'
+	CREATE TABLE document.document_objet_metier_8 PARTITION OF document.document FOR VALUES IN ( 8 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 9 : Services'
+	CREATE TABLE document.document_objet_metier_9 PARTITION OF document.document FOR VALUES IN ( 9 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 10 : Assurances'
+	CREATE TABLE document.document_objet_metier_10 PARTITION OF document.document FOR VALUES IN ( 10 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 11 : Autres'
+	CREATE TABLE document.document_objet_metier_11 PARTITION OF document.document FOR VALUES IN ( 11 )
+	PARTITION BY RANGE ( ts_date_creation );	
 
 		\echo '\t\t : second niveau de partitionnement : ( par date ) // nécessite une maintenance régulière ... annuelle ?'
 		\echo 'Groupe Physique'
-		CREATE TABLE document.document_groupe_physique_ancien PARTITION OF document.document_groupe_physique FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_groupe_physique_recent PARTITION OF document.document_groupe_physique DEFAULT;
+		CREATE TABLE document.document_objet_metier_1_ancien PARTITION OF document.document_objet_metier_1 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_1_recent PARTITION OF document.document_objet_metier_1 DEFAULT;
 	
 		\echo 'Groupe Logique'
-		CREATE TABLE document.document_groupe_logique_ancien PARTITION OF document.document_groupe_logique FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_groupe_logique_recent PARTITION OF document.document_groupe_logique DEFAULT;
+		CREATE TABLE document.document_objet_metier_2_ancien PARTITION OF document.document_objet_metier_2 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_2_recent PARTITION OF document.document_objet_metier_2 DEFAULT;
 	
 		\echo 'Actif'
-		CREATE TABLE document.document_actif_ancien PARTITION OF document.document_actif FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_actif_recent PARTITION OF document.document_actif DEFAULT;
+		CREATE TABLE document.document_objet_metier_3_ancien PARTITION OF document.document_objet_metier_3 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_3_recent PARTITION OF document.document_objet_metier_3 DEFAULT;
 	
 		\echo 'Locataire'
-		CREATE TABLE document.document_locataire_ancien PARTITION OF document.document_locataire FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_locataire_recent PARTITION OF document.document_locataire DEFAULT;
-		-- PARTITION BY RANGE ( ts_date_creation );
+		CREATE TABLE document.document_objet_metier_4_ancien PARTITION OF document.document_objet_metier_4 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_4_recent PARTITION OF document.document_objet_metier_4 DEFAULT;
+	
+		\echo 'Equipement'
+		CREATE TABLE document.document_objet_metier_5_ancien PARTITION OF document.document_objet_metier_5 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_5_recent PARTITION OF document.document_objet_metier_5 DEFAULT;
+	
+		\echo 'Etat Des Lieux'
+		CREATE TABLE document.document_objet_metier_6_ancien PARTITION OF document.document_objet_metier_6 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_6_recent PARTITION OF document.document_objet_metier_6 DEFAULT;
+	
+		\echo 'Inventaire'
+		CREATE TABLE document.document_objet_metier_7_ancien PARTITION OF document.document_objet_metier_7 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_7_recent PARTITION OF document.document_objet_metier_7 DEFAULT;
+	
+		\echo 'Banette'
+		CREATE TABLE document.document_objet_metier_8_ancien PARTITION OF document.document_objet_metier_8 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_8_recent PARTITION OF document.document_objet_metier_8 DEFAULT;
+		
+		\echo 'Services'
+		CREATE TABLE document.document_objet_metier_9_ancien PARTITION OF document.document_objet_metier_9 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_9_recent PARTITION OF document.document_objet_metier_9 DEFAULT;
+	
+		\echo 'Assurances'
+		CREATE TABLE document.document_objet_metier_10_ancien PARTITION OF document.document_objet_metier_10 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_10_recent PARTITION OF document.document_objet_metier_10 DEFAULT;
+	
+		/echo 'Autres'
+		CREATE TABLE document.document_objet_metier_11_ancien PARTITION OF document.document_objet_metier_11 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_11_recent PARTITION OF document.document_objet_metier_11 DEFAULT;
 
 \echo '\t SCHEMA CONFIGURATION : ( empty for now )'
 CREATE SCHEMA configuration;

@@ -9,6 +9,7 @@ import { envoyerEmailValidationCreationCompte } from "./send_email_for_account_v
 import { createTablespaceOnDisk } from "./tablespace_prepare.ts"
 import { creerCheminPourGED } from "./ged_prepare.ts"
 import { finaliserCreationCompteDB } from "./creationCompteDB.ts";
+import * as env from "./envVars.ts";
 
 
 // PG unlogged Client ( shared between unlogged routes / route querying generic DB )
@@ -83,6 +84,7 @@ router.post( '/login', async ( context ) => {
 			ua_connected: ua
 		}
 		
+		context.cookies.set( "a_try", "a_value of text", { sameSite: "lax" } ) 
 		context.response.body = resp
 	} else {
 		// LOG INTERNE : impossible 
@@ -313,8 +315,6 @@ router
 		console.log( 'Route : Groupe Logique Modifier' )
 	})
 	.post( '/groupe-logique/supprimer', async ( context ) => {
-		console.log( 'Route : Groupe Logique Suprimmer' )
-
 		let id = await context.request.body.text()
 		console.log( id )
 
@@ -513,7 +513,7 @@ router
 	.get( '/equipement/lister', async ( context ) => {
 		console.log( 'Route : Equipement Lister' )
 
-		const list_result = await logged_client.queryObject( "SELECT * FROM SE.EQUIPEMENT" );
+		const list_result = await logged_client.queryObject( "SELECT e.*, c.id_categorie, c.label as label_categorie FROM SE.EQUIPEMENT e INNER JOIN se.categories_equipement c ON e.fk_categorie_equipement = c.id_categorie;" );
 		console.log( list_result )
 		context.response.body = { rows: list_result.rows }
 	})
@@ -548,52 +548,83 @@ router
 		// 	1 - insert into equipement
 		// 	2 - insert into etat
 		// 	3 - insert association ( actif ou groupe physique ( partitionner sur acctifs ))
-		let b = await context.request.body.json()
-		 console.log( b )
+		let b = await context.request.body.formData()
+		console.log( b )
 
-		let { label, 
-			marque, 
-			etat : id_etat, 
-			reference, 
-			numero_serie,
-		       	prix_achat, 
-			date_achat, 
-			date_mise_en_service, 
-			est_entretient_obligatoire, 
-			fk_periodicite_entretient, 
-			fk_categorie_equipement = 10, // catégorie 'autre' 
-			groupes_physiques,
-			actif,
-			note } = b
+		const label = b.get( 'label' ) 
+		const COMPTE = b.get( 'COMPTE' ) 
+		const associer = b.get( 'associer' ) 
+		const objet_metier = b.get( 'objet_metier' ) || 5 // equipement
+		const marque= b.get( 'marque' ) || null
+		const id_etat = b.get( 'etat' ) || null
+		const reference = b.get( 'reference' ) || null
+		const vendu_par = b.get( 'vendu_par' ) || null
+		const numero_serie = b.get( 'numero_serie' ) || null
+		const prix_achat = b.get( 'prix_achat' ) || null
+		const date_achat = b.get( 'date_achat' ) || null
+		const date_mise_en_service = b.get( 'date_mise_en_service' ) || null
+		const est_entretient_obligatoire = b.get( 'est_entretient_obligatoire' ) ?? false
+		const fk_periodicite_entretient = b.get( 'fk_periodicite_entretient' ) || null
+		const fk_categorie_equipement = b.get( 'fk_categorie_equipement' ) || null
+		const note = b.get( 'note' ) || null
+		const groupes_physiques = b.get( 'groupes_physiques' ) || null
+		const actif = b.get( 'actif' ) || null
 
+		const documents = [ ...b.entries()].filter( k => k[0].startsWith( 'file_' ) )
 
 		console.log( label )
 
-		await logged_client.connect()
-	
-		const insert_equipement = await logged_client.queryArray( "INSERT INTO SE.EQUIPEMENT( label, marque, reference, numero_serie, prix_achat, date_achat, date_mise_en_service, est_entretient_obligatoire, fk_periodicite_entretient, note, fk_categorie_equipement ) VALUES ( $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11 ) RETURNING id_equipement ", [ label, marque, reference, numero_serie, prix_achat, date_achat, date_mise_en_service, est_entretient_obligatoire, fk_periodicite_entretient, note, fk_categorie_equipement ]);
+		if( documents.length ){
+			console.log( documents )
+			// 1 - ecriture sur disque
+			const docmentsSontEnregistres: boolean = ajouterDocuments( COMPTE, objet_metier, documents )
 
-		const last_inserted_equipement = insert_equipement.rows[0][0]
-		console.log( 'Equipement : Dernier insert : ' + last_inserted_equipement )
-		
-		// on associe une création de suivi d'état
-		if( id_etat ){
-			let id_equipement = insert_equipement.rows[0][0]
-			console.log( insert_equipement )
-			console.log( 'id_equipement: ' + id_equipement )
-
-			const insert_etat = await logged_client.queryArray( "INSERT INTO SE.SUIVI_EQUIPEMENT_ETAT( fk_id_equipement, fk_etat_equipement, note ) VALUES ( $1, $2, $3 ) RETURNING * ", [ id_equipement, id_etat, note ]);
-		}
-
-		// TODO - Associer
-		if( b.associer ){
-			console.log( 'Associer' )
 		} else {
-			console.log( '! Ne pas Associer' )
+			console.log( `Objet métier : ${objet_metier} : pas de Documents envoyés` )
 		}
 
-		// TODO - Documents
-		//
+		/*
+		const transaction = logged_client.createTransaction("tx_equipement", {
+			isolation_level: "repeatable_read",
+		});
+		await transaction.begin()
+		*/
+
+		try {
+			const insert_equipement = await logged_client.queryArray({
+			       text: `INSERT INTO SE.EQUIPEMENT( label, vendu_par, marque, reference, numero_serie, prix_achat, date_achat, date_mise_en_service, est_entretient_obligatoire, fk_periodicite_entretient, note, fk_categorie_equipement ) VALUES ( $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12 ) RETURNING id_equipement `,
+			       args: [ label, vendu_par, marque, reference, numero_serie, prix_achat, date_achat, date_mise_en_service, est_entretient_obligatoire, fk_periodicite_entretient, note, fk_categorie_equipement ]
+			});
+
+			const last_inserted_equipement = insert_equipement.rows[0][0]
+			console.log( 'Equipement : Dernier insert : ' + last_inserted_equipement )
+
+			const equipementEstEnregistre: boolean = true
+
+			if( id_etat ){
+				console.log( "Un état est à associer à l'équipement ... " )
+				try {
+					const insert_etat_suivi = await logged_client.queryArray( `INSERT INTO SE.SUIVI_EQUIPEMENT_ETAT ( fk_id_equipement, fk_etat_equipement ) VALUES ( $1, $2 ) RETURNING id_suivi`, [ last_inserted_equipement, id_etat ] );
+				} catch( e ){
+					console.error( e )
+				}
+			}
+
+			if( associer === "true" ){
+				console.log( "L'équipement est à associer" )
+			} else {
+				console.log( '! Ne pas Associer' )
+			}
+
+			// await transaction.commit()
+		} catch( e ) {
+			console.log( "KO : ajout equipement : " + e )
+			const equipementEstEnregistre: boolean = false
+
+
+			// await transaction.rollback()
+		} finally {
+		}
 
 		context.response.body = "FIN - Equipement Ajout"
 	})
@@ -741,6 +772,64 @@ router
 		console.log( list_result )
 		context.response.body = { rows: list_result.rows }
 	})
+
+
+/*
+ *
+ * HELPERS
+ *
+ * */
+async function ajouterDocuments( compte, objet_metier, documents ): boolean {
+	console.log( "FUNCTION : Debut : Ajouter Documents" )
+	console.dir( compte, documents )
+	
+	let prepa = "$",
+		args = []
+
+	documents.forEach( async ( e, i, a ) => {
+		try {
+
+				const fr = new FileReader()
+				fr.onload = async ( evt ) => {
+					console.dir( evt )
+					console.log( evt.target.result )
+
+					prepa += `${ i + 1 }, ` 
+					args.push( [ objet_metier, e[1].name ] )
+
+					try {
+						let chemin = env.path_ged + '/' + compte + '/' + objet_metier + '/' + e[1].name
+
+						console.log( "1 - FS Ops : Copie du fichier : " )
+
+
+						const data = await new Uint8Array ( evt.target.result )
+						await Deno.writeFile( chemin, data ) ;
+
+						console.log( "2 - DB Ops : Enregistrement du fichier : " + chemin )
+						const insert_documents = await logged_client.queryArray({
+							text: `INSERT INTO DOCUMENT.DOCUMENT ( fk_objet_metier, label, chemin ) VALUES ( $1, $2, $3 )`,
+							args: [ objet_metier, documents[0][1].name, chemin ]
+						})
+
+					} catch ( e ){
+						console.log( "[KO] : ERREUR DANS L'AJOUT DE DOCUMENTS ...: ", e )
+					}
+				}
+				fr.readAsArrayBuffer ( e[1] )
+
+				console.dir( fr )
+
+			return true
+		} catch( e ){
+			console.log( "KO : Ajout Document : " + e )
+			return false
+		}
+
+
+	})
+	console.log( "FUNCTION : Fin : Ajouter Documents" )
+}
 
 app.use( router.routes() )
 app.use( router.allowedMethods() )

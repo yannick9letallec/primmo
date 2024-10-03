@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http'
+import { HttpClient, HttpHeaders  } from '@angular/common/http'
 import { Observable } from 'rxjs'
 
 import { Equipement } from '../domain/equipement'
@@ -44,7 +44,11 @@ export class EquipementService {
   ajouterEquipement( data: any ): Observable<string> {
 	console.log( 'SERVICE EQUIPEMENT : ajouter Equipement' + data );
   
-	return this.http.post( baseURL + 'equipement/ajouter', data, { responseType: 'text' } )
+	const headers = new HttpHeaders({ 
+		// 'Content-Type': 'multipart/form-data; boundary=--PRIMMO-FORM-BOUDARY---',
+       		// 'Content-Disposition': 'form-data'
+	})	
+	return this.http.post( baseURL + 'equipement/ajouter', data, { headers, responseType: 'text' } )
   }
 
   modifierEquipement( data: Equipement ): Observable<string> {

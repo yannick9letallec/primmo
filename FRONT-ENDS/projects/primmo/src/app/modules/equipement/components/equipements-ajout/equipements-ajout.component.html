@@ -46,6 +46,9 @@
     <input id="prix_achat" formControlName="prix_achat" type="number" pInputText placeholder="" />
     <br />
 
+    <label for="vendu_par"> Vendu par : </label>
+    <input id="vendu_par" formControlName="vendu_par" type="string" pInputText placeholder="" />
+    <br />
 
     <label for="date_achat"> Date Achat : </label>
     <p-calendar  id="date_achat" formControlName="date_achat" dateFormat="yy-mm-dd"/>
@@ -204,7 +207,7 @@
     <br />
     <br />
 
-	<app-document-partage [domaine]="'equipement'"></app-document-partage>
+	<app-document-partage (documentsEmitter)="handleDocuments( $event )"></app-document-partage>
      
 	<button pButton class="resetForm" type="reset" value="Reset"> ANNULER </button>
 	<button pButton class="submitForm" type="submit" value="OK"> VALIDER </button>

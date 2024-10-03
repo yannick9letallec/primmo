@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { FormGroup, FormControl, Validators } from '@angular/forms'
+import { Component,  ViewChild } from '@angular/core';
+import { FormGroup, FormArray, FormControl, Validators } from '@angular/forms'
 import { ActivatedRoute } from '@angular/router';
 
 import { Actif } from '../../../../domain/actif'
@@ -19,10 +19,15 @@ export class EquipementsAjoutComponent {
 
 	constructor( private patrimoineService: PatrimoineService, private equipementService: EquipementService, private route: ActivatedRoute ){}
 
+	@ViewChild(PartageComponent) partageDocument!: PartageComponent;
+
+	objet_metier: number = 5 // equipement
 	associer: boolean = false
 	associerIsUntouched: boolean = true
 	associerActif: boolean = false
 	associerGroupePhysique: boolean = false
+
+	documents!: File[] 
 
 	associerChoix = [{
 		label: 'Actif',
@@ -33,8 +38,6 @@ export class EquipementsAjoutComponent {
 	}]
 
 	is_association_groupe_physique: boolean = false
-
-	document: any = []
 
 	listeCategoriesEquipement: any[] = []
 	listeEtatsEquipement: any[] = []
@@ -49,26 +52,26 @@ export class EquipementsAjoutComponent {
 	associerGroupePhysiqueAide = "Associer un actif à un ( ou des ) groupe physique est possible, dans ce cas, l'équipement est partagé par défaut avec tous les actifs composant le / les groupe physique."
 
 	equipementAjoutForm = new FormGroup({
-		associer: new FormControl( this.associer, [] ),
-		documents: new FormControl( [], []),
-		choixTypeAssociation: new FormControl( null, []),
-		actif: new FormControl( null, []),
-		groupes_physiques: new FormControl( [], []),
-		label : new FormControl( "", [
+		associer: new FormControl( false, [] ),
+		choixTypeAssociation: new FormControl( "", []),
+		actif: new FormControl( "", []),
+		groupes_physiques: new FormControl( "", []),
+		label : new FormControl( "TEST TIME", [
 			Validators.required,
 			Validators.minLength(5 )
 		]),
 		marque: new FormControl( "", []),
-		etat: new FormControl( null, [
+		vendu_par: new FormControl( "", []),
+		etat: new FormControl( 1, [
 			Validators.required,
 		]),
 		numero_serie: new FormControl( "", []),
-		prix_achat: new FormControl( null, []),
-		date_achat: new FormControl( null, []),
-		date_mise_en_service: new FormControl( null, []),
+		prix_achat: new FormControl( "", []),
+		date_achat: new FormControl( "", []),
+		date_mise_en_service: new FormControl( "", []),
 		reference: new FormControl( "", []),
 		est_entretient_obligatoire: new FormControl( false, []),
-		fk_periodicite_entretient: new FormControl( null, [Validators.required]),
+		fk_periodicite_entretient: new FormControl( 1, [Validators.required]),
 		fk_categorie_equipement: new FormControl( 1, []),
 	})
 
@@ -88,29 +91,60 @@ export class EquipementsAjoutComponent {
 		console.log( this.associer )
 	}
 
-	switchAssociation(){
-		console.log( this.is_association_groupe_physique )
-		this.associer = !this.is_association_groupe_physique
-		console.log( this.is_association_groupe_physique )
-	}
-
 	submitEquipementAjoutForm(){
 		console.log( "Ajout Equipement :  submitEquipementAjoutForm" ) 
+		console.log( this.documents )
 		console.log( this.equipementAjoutForm )
 		console.log( this.associer, this.is_association_groupe_physique )
 
-		let formData = this.equipementAjoutForm.value
-		Object.defineProperty( formData, 'associer', {
+		let form = this.equipementAjoutForm.value
+		Object.defineProperty( form, 'associer', {
 		       value: this.associer,
 		       writable: false,
 		       configurable: true,
 		       enumerable: true
 		})
+		Object.defineProperty( form, 'objet_metier', {
+		       value: this.objet_metier,
+		       writable: false,
+		       configurable: true,
+		       enumerable: true
+		})
+		debugger
 
+		let c =  JSON.parse( `${ localStorage.getItem( 'user' ) }` )
+		console.log( c )
 
-	    this.equipementService.ajouterEquipement( formData ).subscribe(
+		Object.defineProperty( form, 'COMPTE', {
+		       value: c.user.compte,
+		       writable: false,
+		       configurable: true,
+		       enumerable: true
+		})
+		console.log( "form" )
+		console.dir( form )
+
+		
+		// transformation du FormGroupd'angular en FormData ( HTML natif )
+		let f = new FormData ( )
+	
+		for( const [k, v ] of Object.entries( form )){
+			console.log( "K: " + k + ", V: " + v ) 
+			f.append( k, v as string )
+		}
+
+		// Ajout des documents au formulaire
+		if( this.documents?.length ){
+			this.documents.forEach( (d,i ) => {
+				f.append( "file_" + i, d, d.name )
+			})
+		}
+	       
+		console.dir( f )
+
+	    this.equipementService.ajouterEquipement( f ).subscribe(
 		    ( response: any ) => {
-			    console.log( formData )
+			    console.log( f )
 
 			if( !response.includes( "ERROR" )){
 				this.equipementAjoutForm.reset()
@@ -170,5 +204,15 @@ export class EquipementsAjoutComponent {
 
 		console.log( this.equipementAjoutForm )
 	}
+
+	handleDocuments( e: any ){
+		console.log( "EQUIPEMENT : ADD DOCUMENTS" )
+		console.dir( e )	       
+
+		this.documents = e
+
+		console.dir( this.documents )	       
+	}
+	
 
 }
