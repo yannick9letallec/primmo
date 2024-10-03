@@ -117,7 +117,7 @@ export class PatrimoineService {
    *
    */
   listerTypesDetention(): Observable<any[]> {
-	console.log( 'SERVICE PATRIMOINE : lister TYpes Détention' );
+	console.log( 'SERVICE PATRIMOINE : lister Types Détention' );
 
 	return this.http.get<any[]>( baseURL + 'lister-types-detention' )
   }

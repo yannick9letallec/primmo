@@ -39,6 +39,9 @@ export class BackOfficeSideComponent {
     }, {
     label: 'SERVICES',
     routerLink: [ '/backoffice/services' ]
+    }, {
+    label: 'DOCUMENTS',
+    routerLink: [ '/backoffice/documents' ]
     }
   ]
 }
