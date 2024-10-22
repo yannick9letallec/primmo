@@ -554,7 +554,7 @@ router
 		const label = b.get( 'label' ) 
 		const COMPTE = b.get( 'COMPTE' ) 
 		const associer = b.get( 'associer' ) 
-		const objet_metier = b.get( 'objet_metier' ) || 5 // equipement
+		const domaine = b.get( 'domaine' ) || 5 // equipement
 		const marque= b.get( 'marque' ) || null
 		const id_etat = b.get( 'etat' ) || null
 		const reference = b.get( 'reference' ) || null
@@ -576,11 +576,18 @@ router
 
 		if( documents.length ){
 			console.log( documents )
+			// Extraction des types de document ...
+			documents.forEach( ( e, i ) => {
+				console.log( e, i )
+				e.push( b.get( e[ 1 ].name ) )
+			})
+			console.log( documents )
+			//
 			// 1 - ecriture sur disque
-			const docmentsSontEnregistres: boolean = ajouterDocuments( COMPTE, objet_metier, documents )
+			const docmentsSontEnregistres: boolean = ajouterDocuments( COMPTE, domaine, documents )
 
 		} else {
-			console.log( `Objet métier : ${objet_metier} : pas de Documents envoyés` )
+			console.log( `Objet métier : ${domaine} : pas de Documents envoyés` )
 		}
 
 		/*
@@ -657,6 +664,16 @@ router
  *
  */
 router
+	.get( '/document/lister-types', async ( context ) => {
+		console.log( 'Route : Document Lister Types' )
+		console.dir( context.request.url.searchParams.get( 'domaine' ) )
+		
+		const d = context.request.url.searchParams.get( 'domaine' ) 
+
+		const list_result = await logged_client.queryObject( "SELECT id_type_document, label FROM DOCUMENT.TYPES_DOCUMENT WHERE fk_domaine=$1 OR fk_domaine IS NULL", [ d ] );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
 	.post( '/document/upload', async ( context ) => {
 		console.log( 'Route : Document(s) UPLOAD' )
 		console.dir( context.request )
@@ -779,7 +796,7 @@ router
  * HELPERS
  *
  * */
-async function ajouterDocuments( compte, objet_metier, documents ): boolean {
+async function ajouterDocuments( compte, domaine, documents ): boolean {
 	console.log( "FUNCTION : Debut : Ajouter Documents" )
 	console.dir( compte, documents )
 	
@@ -790,26 +807,26 @@ async function ajouterDocuments( compte, objet_metier, documents ): boolean {
 		try {
 
 				const fr = new FileReader()
+
 				fr.onload = async ( evt ) => {
 					console.dir( evt )
 					console.log( evt.target.result )
 
 					prepa += `${ i + 1 }, ` 
-					args.push( [ objet_metier, e[1].name ] )
+					args.push( [ domaine, e[1].name ] )
 
 					try {
-						let chemin = env.path_ged + '/' + compte + '/' + objet_metier + '/' + e[1].name
+						let chemin = env.path_ged + '/' + compte + '/' + domaine + '/' + e[1].name
 
-						console.log( "1 - FS Ops : Copie du fichier : " )
-
-
+						console.log( "1 - FS Ops : Copie du fichier : " + chemin )
 						const data = await new Uint8Array ( evt.target.result )
 						await Deno.writeFile( chemin, data ) ;
 
+
 						console.log( "2 - DB Ops : Enregistrement du fichier : " + chemin )
 						const insert_documents = await logged_client.queryArray({
-							text: `INSERT INTO DOCUMENT.DOCUMENT ( fk_objet_metier, label, chemin ) VALUES ( $1, $2, $3 )`,
-							args: [ objet_metier, documents[0][1].name, chemin ]
+							text: `INSERT INTO DOCUMENT.DOCUMENT ( fk_domaine, fk_type_document, label, chemin ) VALUES ( $1, $2, $3, $4 )`,
+							args: [ domaine, e[2], documents[0][1].name, chemin ]
 						})
 
 					} catch ( e ){

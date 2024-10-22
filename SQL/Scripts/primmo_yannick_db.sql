@@ -12,6 +12,7 @@ CREATE DATABASE primmo_yannick_db
 
 \c primmo_yannick_db
 
+-- SCHEMA PATRIMOINE DATA 
 INSERT INTO patrimoine.groupe_physique ( id_groupe_physique, type_groupe_physique, label, fk_appartient_a ) VALUES 
 ( '01J0EVRMCNFCC883GCVRKEA2ZT', 'Phalanstère', 'Montlouis Foch', NULL ), 
 ( '01J0EVT1Y1PEMS0SWN50VN07M5', 'Immeuble', 'Montlouis Atelier', '01J0EVRMCNFCC883GCVRKEA2ZT' ), 
@@ -38,6 +39,7 @@ INSERT INTO patrimoine.actif ( fk_id_type_actif, fk_id_groupe_physique, label, n
 ( 3, '01J0EVT1Y1PEMS0SWN50VN07M5', 'Ch. 7', 7, 18 );
 
 
+-- SCHEMA EQUIPEMENT DATA
 INSERT INTO se.equipement ( id_equipement, fk_categorie_equipement, label, marque, reference  ) VALUES
 ( '01J0F0VNFE0WEFZZFW0TH8K7N9', 4, 'Chauffe Eau 100L', NULL, NULL );
 
@@ -46,3 +48,14 @@ INSERT INTO se.lien_equipement_actif ( id_equipement, id_actif ) VALUES
 
 INSERT INTO se.suivi_equipement_etat ( id_suivi, id_equipement, etat_equipement, date_observation ) VALUES
 ( '01J0F24S8TE48JP1J23GT5ND91', '01J0F0VNFE0WEFZZFW0TH8K7N9', 'très bon état', '2024-06-15' );
+
+
+-- SCHEMA LOCATION DATA
+INSERT INTO  location.locataire ( fk_type_locataire, fk_statut_locataire, nom, prenom ) VALUES (1,1,"Abessolo", "Gaetan");
+INSERT INTO location.location( fk_id_locataire, fk_id_actif, fk_type_exploitation, ts_date_signature_bail, ts_date_entrée, montant_loyer_initial_ttc, montant_charges_ttc, montant_garantie ) 
+	VALUES ( '01JABC8CB5X6KGB0HJYKHZJ9PH', '01J6T4SKDMCVC8XAB9EHE9HGBX', 1, '2024/05/24', '2024/05/29', 350.00, 50.00, 700.00 );
+	
+INSERT INTO location.depot_de_garantie_ligne_paiement( fk_location, montant_paiement, ts_date_paiement ) 
+	VALUES ( '01JABJ8QQNEGPF2HA4SKTHNAH9', 300.00, now() );
+INSERT INTO location.depot_de_garantie_ligne_paiement( fk_location, montant_paiement, ts_date_paiement ) 
+	VALUES ( '01JABJ8QQNEGPF2HA4SKTHNAH9', 20.00, now() );

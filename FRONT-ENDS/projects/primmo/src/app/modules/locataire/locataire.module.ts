@@ -2,12 +2,14 @@ import { NgModule } from "@angular/core"
 import { RouterModule, Routes } from '@angular/router'
 import { LocatairesComponent } from './components/locataires.component'
 
-const routes: Routes = [
-    { path: '', component: LocatairesComponent }
-]
+import { LocataireRoutingModule } from './locataire-routing.module';
+import { LocatairesAjoutComponent } from './components/locataires-ajout/locataires-ajout.component';
+
 @NgModule({
-    declarations: [],
-    imports: [RouterModule.forChild( routes )],
+    declarations: [
+    LocatairesAjoutComponent
+  ],
+    imports: [LocataireRoutingModule],
     exports: []
 })
 export class LocataireModule {}

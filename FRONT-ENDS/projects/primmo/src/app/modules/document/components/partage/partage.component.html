@@ -3,19 +3,50 @@
 
 <label for="documents"> Documents : </label>
 <p-fileUpload
-    url="http://localhost:7000/document/upload"
     name="documents"
     (onUpload)="onUpload($event)"
-    (onSelect)="onSelect($event)"
+    (onSelect)="onFileSelect($event)"
     [showUploadButton]="true"
     [multiple]="true"
+    [disabled]="false"
     accept="image/*, .pdf, .txt"
     [maxFileSize]="10000000">
-        <ng-template pTemplate="content">
-            <ul *ngIf="uploadedFiles.length">
-                <li *ngFor="let file of uploadedFiles">
-                    {{ file.name }} - {{ file.size }} bytes
-                </li>
-            </ul>
+        <ng-template pTemplate="content" let-files >
+		<ng-container *ngIf="uploadedFiles.length">
+			<ng-container *ngFor="let file of uploadedFiles">
+				<b> try </b>
+				<span> {{ file.size }} </span> bytes azeea
+					<b> 000 </b>
+				<span> TEXTOT </span>
+			</ng-container>
+		</ng-container>
         </ng-template>
+	<ng-template pTemplate="file" let-file> 
+		<div>
+			<img [src]="file.objectURL" [width]="50" />
+			{{ file.name }}  {{ file.size }}
+
+	<p-dropdown
+	 	formControlName="choixTypeDocument"
+		[options]="listeTypesDocument"
+		optionLabel="label"
+		optionValue="id_type_document"
+		(onChange)="associerTypeDocument( $event.value, file )"
+	/>
+
+			      <button type="button" pButton class="p-button-icon-only" > X
+                                    <!-- <TimesIcon *ngIf="!cancelIconTemplate" /> -->
+                                    <!-- <ng-template *ngTemplateOutlet="cancelIconTemplate"></ng-template> -->
+                    </button>
+		</div>
+		
+	</ng-template>
+		
+	<!--
+        <ng-template pTemplate="file" let-files >
+		<ng-container *ngFor="let file of uploadedFiles">
+			{{ file.size }} *-**/
+		</ng-container>
+        </ng-template>
+	-->
 </p-fileUpload>

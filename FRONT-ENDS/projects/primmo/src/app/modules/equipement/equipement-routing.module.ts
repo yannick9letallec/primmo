@@ -1,6 +1,8 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
+import { ListerTypesDocumentResolver } from "../../resolvers/lister-types-document.resolver"
+
 import { ListerEquipementsResolver } from "../../resolvers/lister-equipements.resolver"
 import { ListerEtatsEquipementResolver } from "../../resolvers/lister-etats-equipement.resolver"
 import { ListerPeriodesEntretientEquipementResolver } from "../../resolvers/lister-periodes-entretient-equipement.resolver"
@@ -26,8 +28,10 @@ const routes: Routes = [
 		resolve: { 
 			"listeCategoriesEquipement": ListerCategoriesEquipementResolver, 
 			"listeEtatsEquipement": ListerEtatsEquipementResolver, 
+			"listeTypesDocument": ListerTypesDocumentResolver, 
 			"listePeriodesEntretientEquipement": ListerPeriodesEntretientEquipementResolver, 
-		}
+		},
+		data: { domaine: '5' }
 	}
 ];
 

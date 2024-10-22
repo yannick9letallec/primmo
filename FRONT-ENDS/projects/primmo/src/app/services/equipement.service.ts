@@ -13,10 +13,6 @@ export class EquipementService {
 
   constructor( private http: HttpClient ) { }
 
-  /*
-   * EQUIPEMENTS
-   * 
-   */
   listerEquipements(): Observable<Equipement[]> {
 	  console.log( 'SERVICE EQUIPEMENT : lister Equipements' );
 

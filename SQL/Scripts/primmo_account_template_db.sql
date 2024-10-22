@@ -28,6 +28,8 @@
 /*
  * OPEN QUESTIONS
  * 		Gérer de la confidentialité ...
+ * 		Interventions sur un actif / groupe physique
+ * 		Outils ( = équipements ) ?
  *		Si meublé, inventaire
  *		Prise fibre et référence point de livraison fibre
  * 		Contrat_compteur ( propriétaire, locataire, gestionnaire )
@@ -35,13 +37,15 @@
  * 		Gerer les date d'entre des locataire et la couverture des périodes des factures
  * 		Gestion des Charges ?
  * 		Permettre de catégoriser les types de pièces ???
- * 		Assurances ?
+ * 		Assurances ? OUI !!!
+ * 		Colocation : calendrier des entrées sorties + évènements ouverts + évènements marquants + charges 
  * 		Démembrement ? ( Nom propre & société )
  * 		Comment gérer la transformation d'une pièce. Par exemple une piece en garage ? La destination peut évoluer. 
  * 		RULE : si appartient à un groupe, la date d achat est celle du groupe ? Oui, si groupe physique
  * 		RULE : si type_actif = chambre, alors la pièce est une obligatoirement une chambre
  * 		Roles ... RLS / RLS / RLS
  * 		Versionner les templates ?
+ * 		Equipement / Outils : Candidat à l'héritage de table ?
  * 		Références utiles ( encens, produit nettoyage ... )
  * 		Certaines pièces peuvent se transformer en actifs ( dépendance, garage, atelier )
  *
@@ -197,9 +201,9 @@ CREATE TABLE IF NOT EXISTS public.adresse (
 ); 
 COMMENT ON TABLE public.adresse IS 'USER DATA. Table utilisée pour toutes les références d''adresse. Dans le respect de la norme AFNOR NF Z 10-011 de mai 1997. https://www.amabis.com/regles-saisie-et-normalisation-adresse-postale';
 
-\echo '\t\t table public.objet_metier :'
-CREATE TABLE IF NOT EXISTS public.objet_metier (
-	id_objet SMALLSERIAL NOT NULL PRIMARY KEY,
+\echo '\t\t table public.domaine :'
+CREATE TABLE IF NOT EXISTS public.domaine (
+	id_domaine SMALLSERIAL NOT NULL PRIMARY KEY,
 	label text NOT NULL,
 	description text NULL,
 	note text NULL,
@@ -208,9 +212,9 @@ CREATE TABLE IF NOT EXISTS public.objet_metier (
 	libre_2 text NULL,
 	libre_3 text NULL
 );
-COMMENT ON TABLE public.objet_metier IS 'MASTER DATA. Cette table liste les types de domaines métier de l''application.';
-INSERT INTO public.objet_metier ( id_objet, label, description ) VALUES ( 1, 'Groupe Physique', '' ), ( 2, 'Groupe Logique', '' ), ( 3, 'Actif', '' ), ( 4, 'Locataire', '' ), 
-( 5, 'Equipement', '' ), ( 6, 'Etat des Lieux', '' ), ( 7, 'Inventaire', '' ), ( 8, 'Banette', '' ), ( 9, 'Services', '' ), ( 10, 'Assurances', '' ), ( 11, 'Autres', '' );
+COMMENT ON TABLE public.domaine IS 'MASTER DATA. Cette table liste les types de domaines métier de l''application.';
+INSERT INTO public.domaine ( label, description ) VALUES ( 'Groupe Physique', '' ), ( 'Groupe Logique', '' ), ( 'Actif', '' ), ( 'Locataire', '' ), ( 'Equipement', '' ), ( 'Bail', '' ), ( 'Etat des Lieux', '' ), 
+( 'Inventaire', '' ), ( 'Banette', '' ), ( 'Services', '' ), ( 'Assurances', '' ), ( 'Paiement', '' ), ( 'Autres', '' );
 
 
 \echo '\n SCHEMAS ...'
@@ -809,83 +813,283 @@ CREATE SCHEMA se;
 
 	
 \echo '\t SCHEMA LOCATAIRE :'
-CREATE SCHEMA locataire;
-/* Table LOCATAIRE
- * statut ( prospect, ras, pb_paiement, dossier incomplet, document à renouveller, inactif )
- * a_une_aide_speciale boolean default false // FSL / Action Logement / ... )
- * visa_visale -- mutex avec caution
- * a_caution -- mutex avec visale
- * a_tutelle -- infos spécifiques dans les notes
- * numero_caf
- * documents ( bs, avis fiscal, contrat travail, justificatif domicile, piece identite, assurance rc, dossier aide )
- * 		note text NULL,
+CREATE SCHEMA location;
+	\echo '\t\t table location.type_locataire :'
+
+	\echo '\t\t ENUM type charge :'
+	CREATE TYPE location.type_charge AS ENUM( 'Provision', 'Forfait' );
+
+	\echo '\t\t ENUM location.traitement_arrhes_reservation :'
+	CREATE TYPE location.traitement_arrhes_reservation_enum AS ENUM ( 'Remboursé', 'Conservé', 'Déduit' );
+
+	\echo '\t\t ENUM location.origine_paiement_enum :'
+	CREATE TYPE location.origine_paiement_enum AS ENUM ( 'Locataire', 'Bailleur', 'Tiers' );
+
+	\echo '\t\t table location.type_locataire :'
+	
+	CREATE TABLE IF NOT EXISTS location.type_locataire (
+		id_type_locataire SMALLSERIAL NOT NULL PRIMARY KEY,
+		label text NOT NULL,
+		description text NULL,
+		note text NULL,
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
 		libre_2 text NULL,
 		libre_3 text NULL
-		
-		-- le champs note permet de gérer les évolutions de situation du locataire
+	);
+	COMMENT ON TABLE location.type_locataire IS 'MASTER DATA. Cette table liste les types de locataires.';
+	INSERT INTO location.profil_locataire ( label, description ) VALUES ( 'Etudiant', '' ), ( 'Actif', '' ), ( 'Chômage', '' ), ( 'Indépendant', '' ), ( 'Retraité', '' ), ( 'RSA', '' ), ( 'Adulte Handicapé', '' );
+
+
+	\echo '\t\t table location.statut_locataire :'
+	
+	CREATE TABLE IF NOT EXISTS location.statut_locataire (
+		id_statut_locataire SMALLSERIAL NOT NULL PRIMARY KEY,
+		label text NOT NULL,
+		description text NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE location.statut_locataire IS 'MASTER DATA. Cette table liste les statuts possibles d''un locataire, au cours de son cycle de vie.';
+	INSERT INTO location.statut_locataire ( label, description ) VALUES ( 'Ouverture Dossier', '' ), ( 'Réservation', '' ), ( 'Actif', '' ), ( 'Litige', '.' ), ( 'Passif', '' );
+
+	\echo '\t\t table location.locataire :'
+	
+	CREATE TABLE IF NOT EXISTS location.locataire (
+		id_locataire char( 26 ) NOT NULL DEFAULT generate_ulid() PRIMARY KEY,
+		fk_type_locataire SMALLSERIAL NOT NULL REFERENCES location.type_locataire ON DELETE NO ACTION ON UPDATE CASCADE, 
+		fk_statut_locataire SMALLSERIAL NOT NULL REFERENCES location.statut_locataire ON DELETE NO ACTION ON UPDATE CASCADE,
+		nom text NOT NULL,
+		prenom text NOT NULL,
+		date_naissance TIMESTAMP WITH TIME ZONE NULL,
+		visa_visale text NULL DEFAULT NULL,
+		numero_caf text NULL DEFAULT NULL,
+		a_tutelle BOOLEAN DEFAULT FALSE,
+		a_curatelle BOOLEAN DEFAULT FALSE,
+		a_caution_personnelle BOOLEAN DEFAULT FALSE,
+		a_reserve BOOLEAN DEFAULT FALSE,
+		montant_reservation float NULL DEFAULT NULL,
+		date_reservation TIMESTAMP WITH TIME ZONE NULL DEFAULT NULL,
+		label text NULL DEFAULT NULL,
+		description text NULL DEFAULT NULL,
+		note text NULL DEFAULT NULL,
+		xtra_data jsonb NULL DEFAULT NULL,
+		libre_1 text NULL DEFAULT NULL,
+		libre_2 text NULL DEFAULT NULL,
+		libre_3 text NULL DEFAULT NULL,
+		CONSTRAINT check_visale_ou_garant CHECK (
+			CASE 
+				WHEN visa_visale IS NOT NULL
+				THEN a_caution_personnelle IS FALSE
+				WHEN  a_caution_personnelle IS NOT NULL
+				THEN visa_visale IS NULL
+			END
+		)
+	);
+	COMMENT ON TABLE location.locataire IS 'USER DATA. Cette table liste les locataires.';
+
+-- statut ( prospect, ras, pb_paiement, dossier incomplet, document à renouveller, inactif )
+-- a_une_aide_speciale boolean default false // FSL / Action Logement / ... )
+	\echo '\t\t table location.location :'
+	
+	CREATE TABLE IF NOT EXISTS location.location (
+ 		id_location char( 26 ) NOT NULL DEFAULT generate_ulid() PRIMARY KEY,
+ 		fk_id_locataire char(26) NOT NULL REFERENCES location.locataire ON DELETE NO ACTION ON UPDATE CASCADE,
+ 		fk_id_actif char(26) NOT NULL REFERENCES patrimoine.actif ON DELETE NO ACTION ON UPDATE CASCADE,
+ 		fk_type_exploitation SMALLINT REFERENCES patrimoine.type_exploitation ON DELETE NO ACTION ON UPDATE CASCADE,
+ 		ts_date_signature_bail TIMESTAMP WITH TIME ZONE NOT NULL,
+		ts_date_entrée TIMESTAMP WITH TIME ZONE NOT NULL,
+		ts_date_sortie TIMESTAMP WITH TIME ZONE NULL DEFAULT NULL,
+		ts_date_revision_loyer TIMESTAMP WITH TIME ZONE NULL DEFAULT NULL,
+		ts_date_reference_irl TIMESTAMP WITH TIME ZONE NULL DEFAULT NULL,
+		ts_duree_initiale_en_annee TIMESTAMP WITH TIME ZONE NULL DEFAULT NULL,
+		paiement_loyer_avant_le SMALLINT CHECK( paiement_loyer_avant_le <= 15 ) DEFAULT 12,
+		montant_loyer_initial_ttc money NOT NULL,
+		montant_charges_ttc money NOT NULL,
+		montant_total_ttc money NOT NULL GENERATED ALWAYS AS ( montant_loyer_initial_ttc + montant_charges_ttc ) STORED,
+		montant_garantie money NOT NULL, -- doublon - à conserver ?
+		reliquat_garantie money NOT NULL DEFAULT 0,
+		reliquat_loyer money NOT NULL DEFAULT 0,
+		type_charge location.type_charge NOT NULL DEFAULT 'Provision', 
+		est_bail_notarie BOOLEAN NOT NULL DEFAULT FALSE,  
+		est_loyer_plafonne BOOLEAN NOT NULL DEFAULT FALSE,  
+		est_garantie_versee_integralement BOOLEAN NOT NULL DEFAULT FALSE, -- reliquat_caution ( si <> 0 impayé )
+		est_loyer_a_jour BOOLEAN NOT NULL DEFAULT FALSE, -- reliquat_loyer ( si <> 0 impayé )
+		est_charges_a_jour BOOLEAN NOT NULL DEFAULT FALSE, -- reliquat_charges ( si <> 0 impayé )
+		est_dossier_a_jour BOOLEAN NOT NULL DEFAULT FALSE,
+		est_en_litige BOOLEAN NOT NULL DEFAULT FALSE,  
+		est_bail_sous_location BOOLEAN NOT NULL DEFAULT FALSE,  -- le sous loueur dispose à nouveau d'un actif et d''un locataire // question, un sous loueur peut il utiliser l''appli ? Oui
+		est_bail_glissant BOOLEAN NOT NULL DEFAULT FALSE,  
+		est_bail_mobilite BOOLEAN NOT NULL DEFAULT FALSE,
+		est_bail_rehabilitation BOOLEAN NOT NULL DEFAULT FALSE,
+		est_bail_emphytheotique BOOLEAN NOT NULL DEFAULT FALSE,
+		est_titulaire_contrat_eau BOOLEAN NOT NULL DEFAULT FALSE,
+		est_titulaire_contrat_elec BOOLEAN NOT NULL DEFAULT FALSE,
+		est_titulaire_contrat_gaz BOOLEAN NOT NULL DEFAULT FALSE,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE location.locatation IS 'USER DATA. Cette table liste les locations.';
+
+	\echo '\t\t table location.type_paiement :'
+	
+	CREATE TABLE IF NOT EXISTS location.type_paiement (
+		id_type_paiement SMALLSERIAL NOT NULL PRIMARY KEY,
+		label text NOT NULL,
+		description text NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE location.type_paiement IS 'MASTER DATA. Cette table liste les types de paiement.';
+	INSERT INTO location.type_paiement ( label, description ) VALUES ( 'Réservation', '' ), ( 'Garantie', '' ), ( 'Loyer', '' ), ( 'Charges', '' ), ( 'Retraité', '' );
+
+	\echo '\t\t table location.paiement :'
+
+	CREATE TABLE IF NOT EXISTS location.paiement (
+		id_paiement char( 26 ) NOT NULL DEFAULT generate_ulid() PRIMARY KEY,
+		--fk_type_paiement char( 26 ) REFERENCES location.type_paiement ON DELETE NO ACTION ON UPDATE CASCADE,
+		montant_verse money NULL DEFAULT NULL,
+		ts_date_paiement TIMESTAMP WITH TIME ZONE NULL DEFAULT NULL, 
+		origine_paiement location.origine_paiement_enum NOT NULL DEFAULT NULL, 
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE location.paiement IS 'USER DATA. Cette table liste les paiements. Elle démarre un système d''héritage de tables qui comprend ( réservation, loyer, charges, caution, regularisation ).';
+
+/*
+	\echo '\t\t table location.ligne_paiement :'
+	
+	CREATE TABLE IF NOT EXISTS location.ligne_paiement (
+		id_ligne_paiement char( 26 ) NOT NULL DEFAULT generate_ulid() PRIMARY KEY,
+		fk_paiement char( 26 ) REFERENCES location.paiement ON DELETE NO ACTION ON UPDATE CASCADE,
+		montant_paiement money NOT NULL,
+		reliquat money NOT NULL DEFAULT 0,
+		ts_date_paiement TIMESTAMP WITH TIME ZONE NULL DEFAULT NULL DEFAULT now(),
+		est_paiement_complet BOOLEAN NOT NULL DEFAULT FALSE,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE location.ligne_paiement IS 'USER DATA. Cette table est la table mère des lignes de paiements ( réservation, loyer, charge, facture, clôture de charge ).';
 */
+	\echo '\t\t table location.ligne_paiement_reservation :'
 
-/* Table LOCATION / BAIL
- * id_location bigserial
- * fk_id_locataire
- * fk_id_actif
- * fk_type_exploitation SMALLINT REFERENCES patrimoine.type_exploitation ON DELETE NO ACTION ON UPDATE CASCADE,
- * ts_date_signature_bail ts
- * ts_date_entrée ts
- * ts_date_sortie ts
- * ts_date_revision_loyer ts
- * ts_date_reference_irl ts
- * ts_duree_en_annee_initiale ts
- * montant_loyer_initial int
- * montant_charges int
- * montant_total int
- * montant_garantie int
- * paiement_loyer_avant_le interval 0-31
- * type_charge ( forfait ou provision )
- * est_bail_notarie boolean not null default false  
- * est_loyer_plafonne boolean not null default false 
- * est_garantie_versee_integralement boolean not null default false  // reliquat_caution ( si <> 0 impayé )
- * est_loyer_a_jour boolean // reliquat_loyer ( si <> 0 impayé )
- * est_charges_a_jour boolean // reliquat_charges ( si <> 0 impayé )
- * est_dossier_a_jour boolean //
- * est_en_litige boolean not null default false
- * est_bail_sous_location // le sous loueur dispose à nouveau d'un actif et d''un locataire // question, un sous loueur peut il utiliser l''appli ? Oui
- * est_bail_glissant boolean not null default false  
- * est_bail_mobilite boolean not null default false
- * est_bail_rehabilitation boolean not null default false
- * est_bail_emphytheotique boolean not null default false
- * est_titulaire_contrat_eau boolean not null default false
- * est_titulaire_contrat_elec boolean not null default true
- * est_titulaire_contrat_gaz boolean not null default false
- * documents ( bail, edl, règlement, contrat VISALE )
- * note text NULL,
- * xtra_data jsonb NULL,
- * libre_1 text NULL,
- * libre_2 text NULL,
- * libre_3 text NULL
- */
+	CREATE TABLE IF NOT EXISTS location.ligne_paiement_reservation (
+		id_reservation  char( 26 ) NOT NULL DEFAULT generate_ulid(),
+		fk_actif char( 26 ) REFERENCES patrimoine.actif ON DELETE NO ACTION ON UPDATE CASCADE,
+		ts_date_creation TIMESTAMP WITH TIME ZONE NULL DEFAULT now(),
+		ts_date_validite TIMESTAMP WITH TIME ZONE NULL DEFAULT now() + INTERVAL '1 month',
+		montant_prevu money NOT NULL,
+		reliquat money NOT NULL DEFAULT 0,
+		traitement location.traitement_arrhes_reservation_enum NOT NULL DEFAULT 'Déduit',
+		origine_paiement location.origine_paiement_enum NOT NULL DEFAULT 'Locataire',
+		est_validee BOOLEAN NOT NULL DEFAULT FALSE,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	) INHERITS ( location.paiement );
+	COMMENT ON TABLE location.ligne_paiement_reservation IS 'USER DATA. INHERITS paiement. Cette table liste les paiements liés à la réservation d''un actif'.;
 
-/* Table DEPOTS_GARANTIE
- * id_depot_garantie
- * fk_id_location
- * numero_paiement
- * montant_attendu
- * montant_paiement
- * ts_date_paiement
- * est_a_jour -- virtuel ( montant attendu - montant verse )
- * reliquat -- si est_a_jour = false
- + champs libres
- *
- *
- *  * TRIGGER on insert : 
- * 		delta = montant_attendu - montant_verse
- * 		si delta = 0 est_a_jour = true
- * 		else 
- * 			est_a_jour = false
- * 			reliquat = delta
- */
+	\echo '\t\t table location.ligne_paiement_caution :'
+
+	CREATE TABLE IF NOT EXISTS location.ligne_paiement_caution (
+		id_paiement_caution  char( 26 ) NOT NULL DEFAULT generate_ulid(),
+		fk_location char( 26 ) REFERENCES location.location ON DELETE NO ACTION ON UPDATE CASCADE,
+		reliquat money NOT NULL DEFAULT 0,
+		origine_paiement location.origine_paiement_enum NOT NULL DEFAULT 'Locataire',
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	) INHERITS ( location.paiement );
+	COMMENT ON TABLE location.ligne_paiement_caution IS 'USER DATA. INHERITS paiement. Cette table liste les paiements effectifs liés au(x) versement(s) de la caution ... et de son remboursement.';
+
+
+	\echo '\t\t table location.ligne_paiement_loyer :'
+
+	CREATE TABLE IF NOT EXISTS location.ligne_paiement_loyer (
+		id_paiement_loyer  char( 26 ) NOT NULL DEFAULT generate_ulid(),
+		fk_location char( 26 ) REFERENCES location.location ON DELETE NO ACTION ON UPDATE CASCADE,
+		periode_couverte tsrange NOT NULL,
+		mensualite money NOT NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	) INHERITS ( location.paiement );
+	COMMENT ON TABLE location.charge IS 'USER DATA. INHERITS paiement. Cette table liste les paiements effectifs liés au loyer. Un paiement peu couvrir moins qu'' un loyer complet. Et également plus dans le cas d''un rattrapage / décalage de paiement'.;
+
+	\echo '\t\t table location.ligne_paiement_charges :'
+	
+	CREATE TABLE IF NOT EXISTS location.ligne_paiement_charges (
+		id_paiement_charge  char( 26 ) NOT NULL DEFAULT generate_ulid(),
+		fk_location char( 26 ) REFERENCES location.location ON DELETE NO ACTION ON UPDATE CASCADE,
+		periode_couverte tsrange NOT NULL,
+		mensualite money NOT NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	) INHERITS ( location.paiement );
+	COMMENT ON TABLE location.charge IS 'USER DATA. INHERITS paiement. Cette table liste les paiements effectifs liés aux charges.';
+
+	\echo '\t\t table location.ligne_paiement_regularisation  :'
+	
+	CREATE TABLE IF NOT EXISTS location.ligne_paiement_regularisation (
+		id_paiement_regularisation  char( 26 ) NOT NULL DEFAULT generate_ulid(),
+		fk_location char( 26 ) REFERENCES location.location ON DELETE NO ACTION ON UPDATE CASCADE,
+		origine_paiement location.origine_paiement_enum NOT NULL DEFAULT 'Locataire',
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	) INHERITS ( location.paiement );
+	COMMENT ON TABLE location.ligne_paiement_garantie IS 'USER DATA. INHERITS paiement. Cette table liste les paiements liés à la fin du bail. Dédiées aux régularisation des charges provisionnées.';
+
+	\echo '\t\t FUNCTION location.update_depot_de_garantie :'
+	
+	CREATE OR REPLACE FUNCTION update_depot_de_garantie()
+	RETURNS TRIGGER AS $$
+	BEGIN
+		-- s = select sum of montant paiement where id_depot_de_garantie_ligne_paiement 
+		-- if s = montant_garantie
+		-- update table location set est_garantie_versee_integralement is true
+		-- else 
+		-- update montant restant
+		RAISE NOTICE '1: %', 'Update Table Location ( est_garantie_versee_integralement )';
+		RAISE NOTICE '1: %', 'Update Table Location ( est_garantie_versee_integralement )';
+		
+		RETURN NEW;
+	END
+	$$ LANGUAGE plpgsql;
+
+	CREATE TRIGGER trigger_insert_depot_de_garantie_paiement AFTER INSERT
+	ON location.depot_de_garantie_ligne_paiement
+	FOR EACH ROW
+	EXECUTE FUNCTION update_depot_de_garantie();
+	
+	
+ 
 
 
 /* Table PAIEMENT_LOYERS_HC
@@ -1098,8 +1302,9 @@ CREATE SCHEMA document;
 
 	\echo 'table document.type_document :'
 	CREATE TABLE IF NOT EXISTS document.types_document (
-		id_types_document SMALLSERIAL NOT NULL PRIMARY KEY,
+		id_type_document SMALLSERIAL NOT NULL PRIMARY KEY,
 		label text NOT NULL,
+		fk_domaine SMALLINT NULL DEFAULT NULL REFERENCES public.domaine ON UPDATE CASCADE ON DELETE NO ACTION,
 		description text NULL,
 		note text NULL,
 		xtra_data jsonb NULL,
@@ -1108,8 +1313,28 @@ CREATE SCHEMA document;
 		libre_3 text NULL
 	);
 	COMMENT ON TABLE document.types_document IS 'MASTER DATA. Cette table liste les types de documents.';
-	INSERT INTO document.types_document ( id_types_document, label, description ) VALUES ( 1, 'Facture', '' ), ( 2, 'Devis', '' ), ( 3, 'Audio', '' )( 4, 'Image', '' ), ( 5, 'Vidéo', '' ), ( 6, 'Bancaire', '' ), 
-	( 7, 'Technique', 'Notice, Diagnostique ...' ), ( 8, 'Justificatif Identité', '' ), ( 9, 'Justificatif Domicile', '' ), ( 10, 'Justificatif Bancaire', '' ), ( 11, 'Justificatif Revenu', '' ), ( 12, 'Autre', '' );
+	COMMENT ON COLUMN document.types_document.fk_domaine IS 'Cette colonne permet de spécifier des type de document propres à un objet métier. NULL précisant des types commun à tous les objet métiers ';
+	-- valeurs communes ( début )
+	INSERT INTO document.types_document ( label, fk_domaine, description ) VALUES ( 'Image', NULL, '' ), ( 'Vidéo', NULL, '' ), ( 'Audio', NULL, '' ) ;
+	-- objet métier : ACTIF ( 3 )
+	INSERT INTO document.types_document ( label, fk_domaine, description ) VALUES ( 'Diagnostique', 3, '' ), ( 'Bancaire', 3, '' ), ( 'Administratif', 3, '' ), ( 'Authentique', 3, '' );
+	-- objet métier : LOCATAIRE ( 4 )
+	INSERT INTO document.types_document ( label, fk_domaine, description ) VALUES ( 'Carte Identité', 4, '' ), ( 'Passeport', 4, '' ), ( 'Permis de conduire', 4, '' ), ( 'Titre de Séjour', 4, '' ), ( 'Justificatif Domicile', 4, '' ), ( 'Justificatif Revenu', 4, 'BS / Contrat Travail / Retraite / Attestation Assedic' ), 
+	( 'Justificatif Bancaire', 4, '' ), ( 'Justificatif Administratif', 4, 'CAF / Avis Imposition ...' ), ( 'Assurance', 4, '' ), ( 'Facture', 4, '' ), ( 'Bail', 4, '' ), ( 'EDL E', 4, '' ), ( 'EDL S', 4, '' ), 
+	( 'Réglement Intérieur', 4, '' ), ( 'Quittance', 4, '' );
+	-- objet métier : EQUIPEMENT ( 5 )
+	INSERT INTO document.types_document ( label, fk_domaine, description ) VALUES ( 'Notice', 5, '' ), ( 'Plan', 5, '' ), ( 'Garantie', 5, '' ), ( 'Assurance', 5, '' ), ( 'Facture', 5, '' ), ( 'Devis', 5, '' );
+	-- objet métier : BAIL ( 6 )
+	INSERT INTO document.types_document ( label, fk_domaine, description ) VALUES ( 'Règlement', 6, '' ), ( 'Congé origine bailleur', 6, '' ), ( 'Congé origine locataire', 6, '' ), ( 'Quittance', 6, '' );;
+	-- objet métier : BAIL ( 7 )
+	-- objet métier : BAIL ( 8 )
+	-- objet métier : BAIL ( 9 )
+	-- objet métier : BAIL ( 10 )
+	-- objet métier : BAIL ( 11 )
+	-- objet métier : BAIL ( 12 )
+	-- valeurs communes ( début )
+	INSERT INTO document.types_document ( label, fk_domaine, description ) VALUES ( 'Autre', NULL, '' );
+
 
 /*
 Justificatifs :
@@ -1153,13 +1378,13 @@ Technique :
 
 	-- Partition ? Sub-Partition
 	-- Partition Key Candidates :	
-		-- fk_objet_metier
+		-- fk_domaine
 		-- fk_type_document
 		-- extension
 
 	\echo '\t\t PARTITION TABLES \n
 		CASCADING & BUILDING THE TABLE TREE \n
-		main key partition : public.objet_metier list ( to avoid skew and equal repartition of data )
+		main key partition : public.domaine list ( to avoid skew and equal repartition of data )
 		secondary : ts_date_creation : allow to define a stale state... this allow to change the storage support ( and performance ) for old documents \n 
 		tertiary : file extension : jus to split the data one more time and make tables smaller'
 	
@@ -1167,7 +1392,7 @@ Technique :
 	CREATE TABLE IF NOT EXISTS document.document (
 		id_document char(26) NOT NULL DEFAULT generate_ulid(),
 		label text NOT NULL,
-		fk_objet_metier SMALLINT NOT NULL DEFAULT 1 REFERENCES public.objet_metier ON UPDATE CASCADE ON DELETE NO ACTION,
+		fk_domaine SMALLINT NOT NULL DEFAULT 1 REFERENCES public.domaine ON UPDATE CASCADE ON DELETE NO ACTION,
 		fk_type_document SMALLINT NOT NULL DEFAULT 11 REFERENCES document.types_document ON UPDATE CASCADE ON DELETE NO ACTION,
 		fk_renouvelle char(26) NULL DEFAULT NULL ,
 		chemin text NOT NULL,
@@ -1181,15 +1406,16 @@ Technique :
 		est_officiel BOOLEAN DEFAULT FALSE, 
 		est_authentique BOOLEAN DEFAULT FALSE, 
 		est_a_renouveller BOOLEAN DEFAULT FALSE,
+		est_a_classer BOOLEAN DEFAULT FALSE,
 		description text NULL,
 		note text NULL,
 		xtra_data jsonb NULL,
 		libre_1 text NULL,
 		libre_2 text NULL,
 		libre_3 text NULL,
-		PRIMARY KEY( id_document, fk_objet_metier, ts_date_creation ),
-		FOREIGN KEY( fk_renouvelle, fk_objet_metier, ts_date_creation ) REFERENCES document.document (id_document, fk_objet_metier, ts_date_creation ) ON UPDATE CASCADE ON DELETE NO ACTION
-	) PARTITION BY LIST ( fk_objet_metier );
+		PRIMARY KEY( id_document, fk_domaine, ts_date_creation ),
+		FOREIGN KEY( fk_renouvelle, fk_domaine, ts_date_creation ) REFERENCES document.document (id_document, fk_domaine, ts_date_creation ) ON UPDATE CASCADE ON DELETE NO ACTION
+	) PARTITION BY LIST ( fk_domaine );
 	-- rules pour est_officiel ( automatique pour certains types de documents ( pi, passeport ... )
 	COMMENT ON TABLE document.document IS 'USER DATA. Cette table liste les documents, et les associe à un objet du domaine métier.';
 	COMMENT ON COLUMN document.document.est_officiel IS 'Cette colonne précise si un document est officiel / institutionnel.';
@@ -1197,120 +1423,92 @@ Technique :
 	COMMENT ON COLUMN document.document.fk_renouvelle IS 'Cette colonne indique, so le document est ''a_renouveller'', quel document est renouvellé.';
 
 	\echo '\t\t : premier niveau de partitionnement : ( par objet métier )'
-	\echo 'Groupe Physique'
-	CREATE TABLE document.document_groupe_physique PARTITION OF document.document FOR VALUES IN ( 1 )
-	PARTITION BY RANGE ( ts_date_creation );
-	\echo 'Groupe Logique'
-	CREATE TABLE document.document_groupe_logique PARTITION OF document.document FOR VALUES IN ( 2 )
-	PARTITION BY RANGE ( ts_date_creation );
-	\echo 'Actif'
-	CREATE TABLE document.document_actif PARTITION OF document.document FOR VALUES IN ( 3 )
-	PARTITION BY RANGE ( ts_date_creation );
-	\echo 'Locataire'
-	CREATE TABLE document.document_locataire PARTITION OF document.document FOR VALUES IN ( 4 )
-	PARTITION BY RANGE ( ts_date_creation );
-
-		\echo '\t\t : second niveau de partitionnement : ( par date ) // nécessite une maintenance régulière ... annuelle ?'
-		\echo 'Groupe Physique'
-		CREATE TABLE document.document_groupe_physique_ancien PARTITION OF document.document_groupe_physique FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_groupe_physique_recent PARTITION OF document.document_groupe_physique DEFAULT;
-	
-		\echo 'Groupe Logique'
-		CREATE TABLE document.document_groupe_logique_ancien PARTITION OF document.document_groupe_logique FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_groupe_logique_recent PARTITION OF document.document_groupe_logique DEFAULT;
-	
-		\echo 'Actif'
-		CREATE TABLE document.document_actif_ancien PARTITION OF document.document_actif FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_actif_recent PARTITION OF document.document_actif DEFAULT;
-	
-		\echo 'Locataire'
-		CREATE TABLE document.document_locataire_ancien PARTITION OF document.document_locataire FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_locataire_recent PARTITION OF document.document_locataire DEFAULT;
-		-- PARTITION BY RANGE ( ts_date_creation );
-=======
-	COMMENT ON COLUMN document.document.fk_renouvelle IS 'Cette colonne indique, so le document est ''a_renouveller'', quel document est renouvellé.';
-
-	\echo '\t\t : premier niveau de partitionnement : ( par objet métier )'
 	\echo 'Objet Metier 1 : Groupe Physique'
-	CREATE TABLE document.document_objet_metier_1 PARTITION OF document.document FOR VALUES IN ( 1 )
+	CREATE TABLE document.document_domaine_1 PARTITION OF document.document FOR VALUES IN ( 1 )
 	PARTITION BY RANGE ( ts_date_creation );
 	\echo 'Objet Metier 2 : Groupe Logique'
-	
-	CREATE TABLE document.document_objet_metier_2 PARTITION OF document.document FOR VALUES IN ( 2 )
+	CREATE TABLE document.document_domaine_2 PARTITION OF document.document FOR VALUES IN ( 2 )
 	PARTITION BY RANGE ( ts_date_creation );
 	\echo 'Objet Metier 3 : Actif'
-	CREATE TABLE document.document_objet_metier_3 PARTITION OF document.document FOR VALUES IN ( 3 )
+	CREATE TABLE document.document_domaine_3 PARTITION OF document.document FOR VALUES IN ( 3 )
 	PARTITION BY RANGE ( ts_date_creation );
 	\echo 'Objet Metier 4 : Locataire'
-	CREATE TABLE document.document_objet_metier_4 PARTITION OF document.document FOR VALUES IN ( 4 )
+	CREATE TABLE document.document_domaine_4 PARTITION OF document.document FOR VALUES IN ( 4 )
 	PARTITION BY RANGE ( ts_date_creation );
 	\echo 'Objet Metier 5 : Equipement'
-	CREATE TABLE document.document_objet_metier_5 PARTITION OF document.document FOR VALUES IN ( 5 )
+	CREATE TABLE document.document_domaine_5 PARTITION OF document.document FOR VALUES IN ( 5 )
 	PARTITION BY RANGE ( ts_date_creation );
 	\echo 'Objet Metier 6 : Etat Des Lieux'
-	CREATE TABLE document.document_objet_metier_6 PARTITION OF document.document FOR VALUES IN ( 6 )
+	CREATE TABLE document.document_domaine_6 PARTITION OF document.document FOR VALUES IN ( 6 )
 	PARTITION BY RANGE ( ts_date_creation );
 	\echo 'Objet Metier 7 : Inventaire'
-	CREATE TABLE document.document_objet_metier_7 PARTITION OF document.document FOR VALUES IN ( 7 )
+	CREATE TABLE document.document_domaine_7 PARTITION OF document.document FOR VALUES IN ( 7 )
 	PARTITION BY RANGE ( ts_date_creation );
 	\echo 'Objet Metier 8 : Banette'
-	CREATE TABLE document.document_objet_metier_8 PARTITION OF document.document FOR VALUES IN ( 8 )
+	CREATE TABLE document.document_domaine_8 PARTITION OF document.document FOR VALUES IN ( 8 )
 	PARTITION BY RANGE ( ts_date_creation );
 	\echo 'Objet Metier 9 : Services'
-	CREATE TABLE document.document_objet_metier_9 PARTITION OF document.document FOR VALUES IN ( 9 )
+	CREATE TABLE document.document_domaine_9 PARTITION OF document.document FOR VALUES IN ( 9 )
 	PARTITION BY RANGE ( ts_date_creation );
 	\echo 'Objet Metier 10 : Assurances'
-	CREATE TABLE document.document_objet_metier_10 PARTITION OF document.document FOR VALUES IN ( 10 )
+	CREATE TABLE document.document_domaine_10 PARTITION OF document.document FOR VALUES IN ( 10 )
 	PARTITION BY RANGE ( ts_date_creation );
 	\echo 'Objet Metier 11 : Autres'
-	CREATE TABLE document.document_objet_metier_11 PARTITION OF document.document FOR VALUES IN ( 11 )
+	CREATE TABLE document.document_domaine_11 PARTITION OF document.document FOR VALUES IN ( 11 )
 	PARTITION BY RANGE ( ts_date_creation );	
 
 		\echo '\t\t : second niveau de partitionnement : ( par date ) // nécessite une maintenance régulière ... annuelle ?'
 		\echo 'Groupe Physique'
-		CREATE TABLE document.document_objet_metier_1_ancien PARTITION OF document.document_objet_metier_1 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_objet_metier_1_recent PARTITION OF document.document_objet_metier_1 DEFAULT;
+		CREATE TABLE document.document_domaine_1_ancien PARTITION OF document.document_domaine_1 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_domaine_1_recent PARTITION OF document.document_domaine_1 DEFAULT;
 	
 		\echo 'Groupe Logique'
-		CREATE TABLE document.document_objet_metier_2_ancien PARTITION OF document.document_objet_metier_2 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_objet_metier_2_recent PARTITION OF document.document_objet_metier_2 DEFAULT;
+		CREATE TABLE document.document_domaine_2_ancien PARTITION OF document.document_domaine_2 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_domaine_2_recent PARTITION OF document.document_domaine_2 DEFAULT;
 	
 		\echo 'Actif'
-		CREATE TABLE document.document_objet_metier_3_ancien PARTITION OF document.document_objet_metier_3 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_objet_metier_3_recent PARTITION OF document.document_objet_metier_3 DEFAULT;
+		CREATE TABLE document.document_domaine_3_ancien PARTITION OF document.document_domaine_3 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_domaine_3_recent PARTITION OF document.document_domaine_3 DEFAULT;
 	
 		\echo 'Locataire'
-		CREATE TABLE document.document_objet_metier_4_ancien PARTITION OF document.document_objet_metier_4 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_objet_metier_4_recent PARTITION OF document.document_objet_metier_4 DEFAULT;
+		CREATE TABLE document.document_domaine_4_ancien PARTITION OF document.document_domaine_4 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_domaine_4_recent PARTITION OF document.document_domaine_4 DEFAULT;
 	
 		\echo 'Equipement'
-		CREATE TABLE document.document_objet_metier_5_ancien PARTITION OF document.document_objet_metier_5 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_objet_metier_5_recent PARTITION OF document.document_objet_metier_5 DEFAULT;
+		CREATE TABLE document.document_domaine_5_ancien PARTITION OF document.document_domaine_5 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_domaine_5_recent PARTITION OF document.document_domaine_5 DEFAULT;
+	
+		\echo 'Bail'
+		CREATE TABLE document.document_domaine_6_ancien PARTITION OF document.document_domaine_6 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_domaine_6_recent PARTITION OF document.document_domaine_6 DEFAULT;
 	
 		\echo 'Etat Des Lieux'
-		CREATE TABLE document.document_objet_metier_6_ancien PARTITION OF document.document_objet_metier_6 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_objet_metier_6_recent PARTITION OF document.document_objet_metier_6 DEFAULT;
+		CREATE TABLE document.document_domaine_7_ancien PARTITION OF document.document_domaine_7 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_domaine_7_recent PARTITION OF document.document_domaine_7 DEFAULT;
 	
 		\echo 'Inventaire'
-		CREATE TABLE document.document_objet_metier_7_ancien PARTITION OF document.document_objet_metier_7 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_objet_metier_7_recent PARTITION OF document.document_objet_metier_7 DEFAULT;
-	
-		\echo 'Banette'
-		CREATE TABLE document.document_objet_metier_8_ancien PARTITION OF document.document_objet_metier_8 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_objet_metier_8_recent PARTITION OF document.document_objet_metier_8 DEFAULT;
+		CREATE TABLE document.document_domaine_8_ancien PARTITION OF document.document_domaine_8 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_domaine_8_recent PARTITION OF document.document_domaine_8 DEFAULT;
 		
+		\echo 'Banette'
+		CREATE TABLE document.document_domaine_9_ancien PARTITION OF document.document_domaine_9 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_domaine_9_recent PARTITION OF document.document_domaine_9 DEFAULT;
+	
 		\echo 'Services'
-		CREATE TABLE document.document_objet_metier_9_ancien PARTITION OF document.document_objet_metier_9 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_objet_metier_9_recent PARTITION OF document.document_objet_metier_9 DEFAULT;
+		CREATE TABLE document.document_domaine_10_ancien PARTITION OF document.document_domaine_10 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_domaine_10_recent PARTITION OF document.document_domaine_10 DEFAULT;
 	
-		\echo 'Assurances'
-		CREATE TABLE document.document_objet_metier_10_ancien PARTITION OF document.document_objet_metier_10 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_objet_metier_10_recent PARTITION OF document.document_objet_metier_10 DEFAULT;
-	
+		/echo 'Assurances'
+		CREATE TABLE document.document_domaine_11_ancien PARTITION OF document.document_domaine_11 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_domaine_11_recent PARTITION OF document.document_domaine_11 DEFAULT;
+
+		/echo 'Paiement'
+		CREATE TABLE document.document_domaine_12_ancien PARTITION OF document.document_domaine_12 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_domaine_12_recent PARTITION OF document.document_domaine_12 DEFAULT;
+
 		/echo 'Autres'
-		CREATE TABLE document.document_objet_metier_11_ancien PARTITION OF document.document_objet_metier_11 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
-		CREATE TABLE document.document_objet_metier_11_recent PARTITION OF document.document_objet_metier_11 DEFAULT;
->>>>>>> document_module
+		CREATE TABLE document.document_domaine_13_ancien PARTITION OF document.document_domaine_13 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_domaine_13_recent PARTITION OF document.document_domaine_13 DEFAULT;
 
 \echo '\t SCHEMA CONFIGURATION : ( empty for now )'
 CREATE SCHEMA configuration;

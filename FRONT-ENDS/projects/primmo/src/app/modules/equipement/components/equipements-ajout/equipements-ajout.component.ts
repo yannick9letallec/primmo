@@ -9,7 +9,6 @@ import { PatrimoineService } from '../../../../services/patrimoine.service';
 
 import { PartageComponent } from '../../../document/components/partage/partage.component';
 
-
 @Component({
   selector: 'app-equipements-ajout',
   templateUrl: './equipements-ajout.component.html',
@@ -21,7 +20,7 @@ export class EquipementsAjoutComponent {
 
 	@ViewChild(PartageComponent) partageDocument!: PartageComponent;
 
-	objet_metier: number = 5 // equipement
+	domaine: number = 5 // equipement
 	associer: boolean = false
 	associerIsUntouched: boolean = true
 	associerActif: boolean = false
@@ -43,6 +42,7 @@ export class EquipementsAjoutComponent {
 	listeEtatsEquipement: any[] = []
 	listePeriodesEntretientEquipement: any[] = []
 	listeActifs: Actif[] = []
+	listeTypesDocument: any[] = []
 	listeGroupesPhysiques: any[] = []
 
 	listeActifsEmptyMessage = "Aucun actif enregistré pour le moment. Commencez par créer un actif."
@@ -50,6 +50,8 @@ export class EquipementsAjoutComponent {
 
 	associerActifAide = "Associer un équipement à un actif ( un seul uniquement ) est possible, dans ce cas, l'équipement sera exclusivement associé à l'actif."
 	associerGroupePhysiqueAide = "Associer un actif à un ( ou des ) groupe physique est possible, dans ce cas, l'équipement est partagé par défaut avec tous les actifs composant le / les groupe physique."
+
+	mapDocumentToTypeDocument: Map<string, string> = new Map()
 
 	equipementAjoutForm = new FormGroup({
 		associer: new FormControl( false, [] ),
@@ -70,6 +72,7 @@ export class EquipementsAjoutComponent {
 		date_achat: new FormControl( "", []),
 		date_mise_en_service: new FormControl( "", []),
 		reference: new FormControl( "", []),
+		note: new FormControl( "", []),
 		est_entretient_obligatoire: new FormControl( false, []),
 		fk_periodicite_entretient: new FormControl( 1, [Validators.required]),
 		fk_categorie_equipement: new FormControl( 1, []),
@@ -83,6 +86,7 @@ export class EquipementsAjoutComponent {
 		this.listeCategoriesEquipement = this.route.snapshot.data['listeCategoriesEquipement']['rows']
 		this.listeEtatsEquipement = this.route.snapshot.data['listeEtatsEquipement']['rows']
 		this.listePeriodesEntretientEquipement = this.route.snapshot.data['listePeriodesEntretientEquipement']['rows']
+		this.listeTypesDocument = this.route.snapshot.data['listeTypesDocument']['rows']
 	}
 
 	switchAssocier(){
@@ -101,16 +105,15 @@ export class EquipementsAjoutComponent {
 		Object.defineProperty( form, 'associer', {
 		       value: this.associer,
 		       writable: false,
-		       configurable: true,
-		       enumerable: true
+		       enumerable: true,
+		       configurable: false,
 		})
-		Object.defineProperty( form, 'objet_metier', {
-		       value: this.objet_metier,
+		Object.defineProperty( form, 'domaine', {
+		       value: this.domaine,
 		       writable: false,
-		       configurable: true,
-		       enumerable: true
+		       enumerable: true,
+		       configurable: false,
 		})
-		debugger
 
 		let c =  JSON.parse( `${ localStorage.getItem( 'user' ) }` )
 		console.log( c )
@@ -118,9 +121,19 @@ export class EquipementsAjoutComponent {
 		Object.defineProperty( form, 'COMPTE', {
 		       value: c.user.compte,
 		       writable: false,
-		       configurable: true,
-		       enumerable: true
+		       enumerable: true,
+		       configurable: false,
 		})
+
+		this.mapDocumentToTypeDocument.forEach( (e, i ) => {
+			Object.defineProperty( form, i, { // e = document name
+				value: e, // value - id_type_document
+				writable: false,
+				enumerable: true,
+				configurable: true
+			})
+		})
+
 		console.log( "form" )
 		console.dir( form )
 
@@ -135,8 +148,9 @@ export class EquipementsAjoutComponent {
 
 		// Ajout des documents au formulaire
 		if( this.documents?.length ){
-			this.documents.forEach( (d,i ) => {
+			this.documents.forEach( ( d,i ) => {
 				f.append( "file_" + i, d, d.name )
+				console.dir( d )
 			})
 		}
 	       
@@ -214,5 +228,12 @@ export class EquipementsAjoutComponent {
 		console.dir( this.documents )	       
 	}
 	
+	handleTypeDocument( e: any ){
+		console.log( "EQUIPEMENT : MAP TYPE DOCUMENTS TO DOCUMENT" )
+		console.dir( e )	       
 
+		this.mapDocumentToTypeDocument.set( e.document_name, e.id_type_document )
+
+		console.dir( this.mapDocumentToTypeDocument )	       
+	}
 }

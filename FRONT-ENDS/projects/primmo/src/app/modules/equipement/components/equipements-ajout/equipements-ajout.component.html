@@ -88,10 +88,6 @@
     
 <!--     <h4> Règles spécifiques pour les équipements ?</h4> -->
 
-<!--     <label for="note"> Note : </label> -->
-<!--     <textarea p-inputTextArea id="note" formControlName="note" placeholder=""></textarea> -->
-<!--     <br /> -->
-
     <label for="categories_equipement"> Catégories Equipement* : </label>
         <p-dropdown
 	id="categorie_equipement" 
@@ -110,10 +106,6 @@
 
     <br />
     <br />
-<!--     <br /> -->
-<!--     <br /> -->
-<!--     <br /> -->
-<!--     <br /> -->
 <!--     <label for="type_detention"> Type Détention Initiale: </label> -->
 <!-- 	    <p-dropdown -->  
 <!-- 	    	id="type_detention" --> 
@@ -148,8 +140,18 @@
 -->
     
 
-<label for="associer"> Associer à un groupe physique ou à un actif ( dans le cas d'un groupe physique, vous pourrez, si besoin, spécifier les actifs concernés ( VMC partagées par exemple ) : </label>
 
+<br />
+<label for="note"> Note : </label>
+    <textarea id="note" rows="5" cols="30" placeholder=""
+        formControlName="note"></textarea>
+
+<br />
+<br />
+<br />
+<br />
+
+<label for="associer"> Associer à un groupe physique ou à un actif ( dans le cas d'un groupe physique, vous pourrez, si besoin, spécifier les actifs concernés ( VMC partagées par exemple ) : </label>
 <br />
 <label for="a_associer"> Associer ? : </label>
 
@@ -207,7 +209,7 @@
     <br />
     <br />
 
-	<app-document-partage (documentsEmitter)="handleDocuments( $event )"></app-document-partage>
+	<app-document-partage [listeTypesDocument]="listeTypesDocument" (documentsEmitter)="handleDocuments( $event )" (typeDocumentEmitter)="handleTypeDocument( $event )"></app-document-partage>
      
 	<button pButton class="resetForm" type="reset" value="Reset"> ANNULER </button>
 	<button pButton class="submitForm" type="submit" value="OK"> VALIDER </button>

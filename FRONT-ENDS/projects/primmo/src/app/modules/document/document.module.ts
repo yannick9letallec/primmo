@@ -2,6 +2,8 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { FileUploadModule } from 'primeng/fileupload';
+import { SelectButtonModule } from 'primeng/selectbutton';
+import { DropdownModule } from 'primeng/dropdown';
 
 import { DocumentRoutingModule } from './document-routing.module';
 import { PrincipalComponent } from './components/principal/principal.component';
@@ -16,7 +18,9 @@ import { PartageComponent } from './components/partage/partage.component';
   imports: [
     CommonModule,
     DocumentRoutingModule,
-    FileUploadModule
+    FileUploadModule,
+    SelectButtonModule,
+    DropdownModule 
   ],
   exports: [
     PrincipalComponent,
