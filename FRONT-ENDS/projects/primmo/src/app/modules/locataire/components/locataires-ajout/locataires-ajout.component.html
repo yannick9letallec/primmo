@@ -1,1 +1,105 @@
 <p>locataires-ajout works!</p>
+
+
+<h4> ACTIONS PAR LOCATAIRE : </h4>
+<ul>
+	<li> Associer un actif ? </li>
+	<li> Associer une réservation ( montant / date début / date échéance ) </li>
+	<li> Associer un entretient </li>
+	<li> Voir les entretients ( si entretient il y a ) </li>
+	<li> ... </li>
+</ul>
+
+<h4> REGLES METIER PAR LOCATAIRE : </h4>
+<ul>
+	<li> Par défault un équipement n'est pas affecté. </li>
+	<li> Un équipement s'associe indifférament à un actif ou à un groupe physique. </li>
+	<li> Il ne peut être associé qu'une seule fois sur une période donnée. </li>
+	<li> Une association est temporaire et correspond à une période. </li>
+	<li> ... </li>
+</ul>
+
+<h4> TODOS  : </h4>
+<ul>
+	<li> Construire l'objet des 'associable' </li>
+	<li> ... </li>
+</ul>
+
+<form id="locataireAjoutForm" [formGroup]="locataireAjoutForm"  (ngSubmit)="submitLocataireAjoutForm()">
+
+    <label for="nom">Nom : </label>
+    <input id="nom" formControlName="nom" type="text" pInputText placeholder="" />
+    <br />
+
+    <label for="prenom">Prénom : </label>
+    <input id="marque" formControlName="prenom" type="text" pInputText placeholder="" />
+    <br />
+
+    <label for="date_naissance"> Date de Naissance : </label>
+    <p-calendar  id="date_naissance" formControlName="date_naissance" dateFormat="yy-mm-dd"/>
+    <br />
+
+    <label for="visa_visale"> Visa VISALE : </label>
+    <input id="visa_visale" formControlName="visa_visale" type="text" pInputText placeholder="" />
+    <br />
+
+    <label for="numero_caf"> Numéro de CAF : </label>
+    <input id="numero_caf" formControlName="numero_caf" type="string" pInputText placeholder="" />
+    <br />
+
+    <label for="a_tutelle"> Tutelle : </label>
+    <p-inputSwitch id="a_tutelle" formControlName="a_tutelle" />
+    <br />
+
+    <label for="a_curatelle"> Curatelle : </label>
+    <p-inputSwitch id="a_curatelle" formControlName="a_curatelle" />
+    <br />
+
+    <label for="a_caution_personnelle"> Caution Personnelle : </label>
+    <p-inputSwitch id="a_caution_personnelle" formControlName="a_caution_personnelle" />
+    <br />
+
+
+    <label for="situation_pro"> Situation Professionnelle du Locataire* : </label>
+        <p-dropdown
+	id="situation_pro" 
+        formControlName="situation_pro"
+        [options]="listeLocataireSituationPro"
+	optionValue="id_locataire_situation_pro"
+        optionLabel="label"
+	[showClear]="true"
+	[selectOnFocus]="true"
+        placeholder="Selectionnez la situation professionnelle du locataire ..." />
+    <br />
+
+    <label for="statut_interne"> Statut Interne : </label>
+        <p-dropdown
+	id="statut_interne" 
+        formControlName="statut_interne"
+	optionValue="id_locataire_statut_interne"
+        optionLabel="label"
+        [options]="listeLocataireStatutInterne"
+	[showClear]="true"
+	[selectOnFocus]="true"
+        placeholder="Selectionnez le statut interne du locataire ..." />
+    <br />
+    
+    <br />
+    <br />
+
+<br />
+<label for="note"> Note : </label>
+    <textarea id="note" rows="5" cols="30" placeholder=""
+        formControlName="note"></textarea>
+
+
+    <br />
+    <br />
+    <br />
+
+	<app-document-partage [listeTypesDocument]="listeTypesDocument" (documentsEmitter)="handleDocuments( $event )" (typeDocumentEmitter)="handleTypeDocument( $event )"></app-document-partage>
+
+	<button pButton class="resetForm" type="reset" value="Reset"> ANNULER </button>
+	<button pButton class="submitForm" type="submit" value="OK"> VALIDER </button>
+
+</form>

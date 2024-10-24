@@ -20,7 +20,7 @@ export class PatrimoineService {
    * 
    */
   listerGroupesLogiques(): Observable<GroupeLogique[]> {
-	  console.log( 'SERVICE PATRIMOINE : lister Groupes Logiques' );
+	console.log( 'SERVICE PATRIMOINE : lister Groupes Logiques' );
 
 	return this.http.get<GroupeLogique[]>( baseURL + 'groupe-logique/lister' )
   }
@@ -32,7 +32,7 @@ export class PatrimoineService {
   }
 
   modifierGroupeLogique( data: GroupeLogique ): Observable<string> {
-	  console.log( 'SERVICE PATRIMOINE : modifier Groupe Logique' );
+	console.log( 'SERVICE PATRIMOINE : modifier Groupe Logique' );
 
 	return this.http.post( baseURL + 'groupe-logique/modifier', data, { responseType: 'text' } )
   }

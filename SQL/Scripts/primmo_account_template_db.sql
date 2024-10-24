@@ -825,10 +825,10 @@ CREATE SCHEMA location;
 	\echo '\t\t ENUM location.origine_paiement_enum :'
 	CREATE TYPE location.origine_paiement_enum AS ENUM ( 'Locataire', 'Bailleur', 'Tiers' );
 
-	\echo '\t\t table location.type_locataire :'
+	\echo '\t\t table location.locataire_situation_pro :'
 	
-	CREATE TABLE IF NOT EXISTS location.type_locataire (
-		id_type_locataire SMALLSERIAL NOT NULL PRIMARY KEY,
+	CREATE TABLE IF NOT EXISTS location.locataire_situation_pro (
+		id_locataire_situation_pro SMALLSERIAL NOT NULL PRIMARY KEY,
 		label text NOT NULL,
 		description text NULL,
 		note text NULL,
@@ -837,14 +837,14 @@ CREATE SCHEMA location;
 		libre_2 text NULL,
 		libre_3 text NULL
 	);
-	COMMENT ON TABLE location.type_locataire IS 'MASTER DATA. Cette table liste les types de locataires.';
-	INSERT INTO location.profil_locataire ( label, description ) VALUES ( 'Etudiant', '' ), ( 'Actif', '' ), ( 'Chômage', '' ), ( 'Indépendant', '' ), ( 'Retraité', '' ), ( 'RSA', '' ), ( 'Adulte Handicapé', '' );
+	COMMENT ON TABLE location.locataire_situation_pro IS 'MASTER DATA. Cette table liste les types de locataires.';
+	INSERT INTO location.locataire_situation_pro ( label, description ) VALUES ( 'Etudiant', '' ), ( 'Actif', '' ), ( 'Chômage', '' ), ( 'Indépendant', '' ), ( 'Retraité', '' ), ( 'RSA', '' ), ( 'Adulte Handicapé', '' );
 
 
 	\echo '\t\t table location.statut_locataire :'
 	
-	CREATE TABLE IF NOT EXISTS location.statut_locataire (
-		id_statut_locataire SMALLSERIAL NOT NULL PRIMARY KEY,
+	CREATE TABLE IF NOT EXISTS location.locataire_statut_interne (
+		id_locataire_statut_interne SMALLSERIAL NOT NULL PRIMARY KEY,
 		label text NOT NULL,
 		description text NULL,
 		note text NULL,
@@ -853,15 +853,15 @@ CREATE SCHEMA location;
 		libre_2 text NULL,
 		libre_3 text NULL
 	);
-	COMMENT ON TABLE location.statut_locataire IS 'MASTER DATA. Cette table liste les statuts possibles d''un locataire, au cours de son cycle de vie.';
-	INSERT INTO location.statut_locataire ( label, description ) VALUES ( 'Ouverture Dossier', '' ), ( 'Réservation', '' ), ( 'Actif', '' ), ( 'Litige', '.' ), ( 'Passif', '' );
+	COMMENT ON TABLE location.locataire_statut_interne IS 'MASTER DATA. Cette table liste les statuts possibles d''un locataire, au cours de son cycle de vie.';
+	INSERT INTO location.locataire_statut_interne ( label, description ) VALUES ( 'Ouverture Dossier', '' ), ( 'Réservation', '' ), ( 'Actif', '' ), ( 'Litige', '.' ), ( 'Passif', '' );
 
 	\echo '\t\t table location.locataire :'
 	
 	CREATE TABLE IF NOT EXISTS location.locataire (
 		id_locataire char( 26 ) NOT NULL DEFAULT generate_ulid() PRIMARY KEY,
-		fk_type_locataire SMALLSERIAL NOT NULL REFERENCES location.type_locataire ON DELETE NO ACTION ON UPDATE CASCADE, 
-		fk_statut_locataire SMALLSERIAL NOT NULL REFERENCES location.statut_locataire ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_locataire_situation_pro SMALLSERIAL NOT NULL REFERENCES location.locataire_situation_pro ON DELETE NO ACTION ON UPDATE CASCADE DEFAULT 1, 
+		fk_locataire_statut_interne SMALLSERIAL NOT NULL REFERENCES location.locataire_statut_interne ON DELETE NO ACTION ON UPDATE CASCADE,
 		nom text NOT NULL,
 		prenom text NOT NULL,
 		date_naissance TIMESTAMP WITH TIME ZONE NULL,

@@ -504,6 +504,26 @@ router
 
 
 /*
+ * MODULE LOCATAIRE
+ *
+ *
+ */
+	.get( '/locataire/lister-situation-pro', async ( context ) => {
+		console.log( 'Route : Locataire Lister Situation Pro' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM LOCATION.LOCATAIRE_SITUATION_PRO" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+	.get( '/locataire/lister-statut-interne', async ( context ) => {
+		console.log( 'Route : Locataire Lister Statut Interne' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM LOCATION.LOCATAIRE_STATUT_INTERNE" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+/*
  * Schema SE ( Services & Equipement )
  * EQUIPEMENT 
  *
