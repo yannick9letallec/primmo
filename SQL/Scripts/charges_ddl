@@ -1,0 +1,86 @@
+/*
+In Neon, databases are stored on branches. By default, a project has one branch and one database.
+You can select the branch and database to use from the drop-down menus above.
+
+Try generating sample data and querying it by running the example statements below, or click
+New Query to clear the editor.
+*/
+drop table if exists colocataire cascade;
+drop table if exists type_charge cascade;
+drop table if exists charges cascade;
+drop table if exists regularisation cascade;
+drop table if exists ligne_regularisation cascade;
+
+--CREATE EXTENSION btree_gist;
+
+CREATE TABLE IF NOT EXISTS colocataire(
+  id SERIAL unique,
+  prenom TEXT NOT NULL,
+  nom TEXT NOT NULL,
+  numero_chambre int NOT NULL,
+  periode_occupation daterange NOT NULL,
+  --ts_date_entree TIMESTAMP WITH TIME ZONE NOT NULL,
+  --ts_date_sortie TIMESTAMP WITH TIME ZONE NULL,
+  loyer_mensuel_hc money NOT NULL,
+  provision_charge_mensuelle money NOT NULL,
+  loyer_total money GENERATED ALWAYS AS( loyer_mensuel_hc + provision_charge_mensuelle ) STORED,
+  note text NULL,
+  EXCLUDE USING gist (
+    numero_chambre WITH =,
+    periode_occupation WITH &&
+  ),
+  PRIMARY KEY( id, prenom, nom )
+);
+
+
+CREATE TABLE IF NOT EXISTS type_charge(
+  id SMALLSERIAL PRIMARY KEY,
+  label text not null,
+  -- est_standart boolean not null default true,
+  note text null
+);
+-- TYPE CHARGE :: MASTER DATA
+INSERT INTO type_charge ( label ) VALUES ( 'eau' ), ( 'gaz' ), ( 'elec' ), ( 'exception' );
+
+
+
+CREATE TABLE IF NOT EXISTS charges(
+  id serial primary key,
+  fk_type_charge smallserial not null references type_charge on update cascade on delete no action,
+  date_emission timestamp with time zone not null,
+  periode daterange not null,
+  montant money not null,
+  nb_jours smallint GENERATED ALWAYS AS ( upper( periode ) - lower( periode ) ) STORED,
+  montant_journalier money GENERATED ALWAYS AS ( montant / ( upper( periode ) - lower( periode ) ) ) STORED,
+  note text null,
+  exclude using gist(
+    fk_type_charge with =,
+    periode with &&
+  )
+);
+
+
+CREATE TABLE IF NOT EXISTS regularisation(
+  id serial primary key,
+  fk_colocataire serial REFERENCES colocataire ( id )  on update cascade on delete no action,
+  ts_date_regularisation timestamp with time zone not null,
+  periode_couverte daterange not null,
+  montant_regularisation money not null,
+  total_charges_provisionnees money not null,
+  total_charges_reelles money not null,
+  est_finale boolean not null default false,
+  note text null
+  );
+
+/*
+INSERT INTO regularisation ( fk_colocataire, ts_date_regularisation, periode_couverte, montant_regularisation, total_charges_provisionnees, total_charges_reelles, est_finale, '' ) VALUES 
+  ( 1, now(), '[2023-10-07, 2023-12-06]', 100.00, 30.00, 120.00, true, '' );
+*/
+
+CREATE TABLE IF NOT EXISTS ligne_regularisation(
+  id serial primary key,
+  fk_regularisation serial REFERENCES regularisation ( id )  on update cascade on delete no action,
+  fk_type_charge serial REFERENCES type_charge ( id )  on update cascade on delete no action,
+  montant money not null,
+  note text null
+  );
