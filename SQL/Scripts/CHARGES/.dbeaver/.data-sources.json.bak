@@ -1,0 +1,48 @@
+{
+	"folders": {},
+	"connections": {
+		"postgres-jdbc-193305eee39-5913108f12a66882": {
+			"provider": "postgresql",
+			"driver": "postgres-jdbc",
+			"name": "test_0",
+			"save-password": true,
+			"virtual-model-id": "postgres-jdbc-193305e58b7-29e4e9cbafc50143",
+			"configuration": {
+				"host": "localhost",
+				"port": "5432",
+				"database": "test_0",
+				"url": "jdbc:postgresql://localhost:5432/test_0",
+				"configurationType": "MANUAL",
+				"type": "dev",
+				"properties": {
+					"connectTimeout": "20",
+					"loginTimeout": "20"
+				},
+				"provider-properties": {
+					"@dbeaver-show-non-default-db@": "false",
+					"@dbeaver-show-template-db@": "false",
+					"@dbeaver-show-unavailable-db@": "false",
+					"show-database-statistics": "false",
+					"@dbeaver-read-all-data-types-db@": "false",
+					"read-keys-with-columns": "false",
+					"@dbeaver-use-prepared-statements-db@": "false",
+					"postgresql.dd.plain.string": "false",
+					"postgresql.dd.tag.string": "false"
+				},
+				"auth-model": "native",
+				"handlers": {}
+			}
+		}
+	},
+	"connection-types": {
+		"dev": {
+			"name": "Development",
+			"color": "255,255,255",
+			"description": "Regular development database",
+			"auto-commit": true,
+			"confirm-execute": false,
+			"confirm-data-change": false,
+			"auto-close-transactions": false
+		}
+	}
+}
