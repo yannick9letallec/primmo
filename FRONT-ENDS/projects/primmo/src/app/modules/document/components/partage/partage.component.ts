@@ -47,7 +47,7 @@ export class PartageComponent {
 
 		const d = {
 			id_type_document: id_type_document,
-			document_name: file.name
+			document_name: file.name.replace( / /g, '_' )
 		}
 
 		console.log( "Associer Type Document #2: ", this, id_type_document, file, d )

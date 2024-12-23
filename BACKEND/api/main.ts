@@ -1,6 +1,6 @@
 import { Application, Router } from "https://deno.land/x/oak/mod.ts";
 import { oakCors } from "https://deno.land/x/cors/mod.ts";
-import { Client } from "https://deno.land/x/postgres/mod.ts";
+import { Client, Pool } from "https://deno.land/x/postgres/mod.ts";
 import { setCookie, getCookies } from "https://deno.land/std/http/cookie.ts";
 import { multiParser, Form, FormFile } from 'https://deno.land/x/multiparser/mod.ts'
 // import { MultipartReader } from "https://deno.land/std/mime/mod.ts";
@@ -10,6 +10,8 @@ import { createTablespaceOnDisk } from "./tablespace_prepare.ts"
 import { creerCheminPourGED } from "./ged_prepare.ts"
 import { finaliserCreationCompteDB } from "./creationCompteDB.ts";
 import * as env from "./envVars.ts";
+
+import { Equipement } from "./DOMAINES/Equipement.ts";
 
 
 // PG unlogged Client ( shared between unlogged routes / route querying generic DB )
@@ -21,13 +23,15 @@ const unlogged_client = new Client({
 	password: "^X$P4BImz3JZV$#%2yau",
 })
 
-const logged_client = new Client({
+let base_cx_data = {
 	user: "a@gmail.com",
 	database: "primmo_01hwzsyzf8je6v7wqrn6r0qwz7",
 	hostname: "127.0.0.1",
 	port: 5432,
 	password: "azerty",
-})
+}
+const logged_client = new Client( base_cx_data )
+const pooler_client = new Pool( base_cx_data, 10 )
 
 const app = new Application();
 
@@ -523,8 +527,10 @@ router
 		console.log( list_result )
 		context.response.body = { rows: list_result.rows }
 	})
+
+
 /*
- * Schema SE ( Services & Equipement )
+ * Schema Equipement )
  * EQUIPEMENT 
  *
  *
@@ -533,15 +539,47 @@ router
 	.get( '/equipement/lister', async ( context ) => {
 		console.log( 'Route : Equipement Lister' )
 
-		const list_result = await logged_client.queryObject( "SELECT e.*, c.id_categorie, c.label as label_categorie FROM SE.EQUIPEMENT e INNER JOIN se.categories_equipement c ON e.fk_categorie_equipement = c.id_categorie;" );
+		const list_result = await logged_client.queryObject( "SELECT e.*, c.id_categorie, c.label as label_categorie FROM EQUIPEMENT.EQUIPEMENT e INNER JOIN equipement.categories_equipement c ON e.fk_categorie_equipement = c.id_categorie;" );
 		console.log( list_result )
 		context.response.body = { rows: list_result.rows }
+	})
+
+	.get( '/equipement/lister/:id', async ( context ) => {
+		console.log( 'Route : Equipement Lister Détails' )
+
+		let id = await context.params.id
+		console.log( id )
+
+		// multi promise
+		// 1 all from equipement
+		// 2 all from etat ( if any )
+		// 3 all from association actif / groupe physique
+		// 4 all from document
+		
+		let client = await pooler_client.connect()
+
+		// const eq_details = client.queryObject( "SELECT * FROM EQUIPEMENT.EQUIPEMENT where id_equipement=$1", [ id ] )
+		const etats = await client.queryObject( "SELECT s.date_observation, e.label FROM EQUIPEMENT.suivi_equipement_etat S INNER JOIN EQUIPEMENT.ETAT_EQUIPEMENT E ON S.fk_etat_equipement = E.id_etat where fk_id_equipement=$1 order by date_observation DESC", [ id ] )
+		const associations = await client.queryObject( "SELECT * FROM EQUIPEMENT.map_equipement_appartenance  where fk_id_equipement=$1", [ id ] )
+		const documents = await client.queryObject( "SELECT * FROM document.document where fk_libre=$1 and fk_domaine = $2", [ id, 5 ] )
+		
+
+				let aux_data = { 
+					etats : etats.rows.length ? etats.rows : null,
+					associations : associations.rows.length ? associations.rows : null,
+					documents : documents.rows.length ? documents.rows : null 
+				}
+
+				client.release()
+				console.log( "YO Lindo !", aux_data )
+
+				context.response.body = { aux_data }
 	})
 
 	.get( '/equipement/lister-categories', async ( context ) => {
 		console.log( 'Route : Catégories Equipement Lister' )
 
-		const list_result = await logged_client.queryObject( "SELECT * FROM SE.CATEGORIES_EQUIPEMENT" );
+		const list_result = await logged_client.queryObject( "SELECT * FROM EQUIPEMENT.CATEGORIES_EQUIPEMENT" );
 		console.log( list_result )
 		context.response.body = { rows: list_result.rows }
 	})
@@ -549,7 +587,7 @@ router
 	.get( '/equipement/lister-etats', async ( context ) => {
 		console.log( 'Route : Etats Equipement Lister' )
 
-		const list_result = await logged_client.queryObject( "SELECT * FROM SE.ETAT_EQUIPEMENT" );
+		const list_result = await logged_client.queryObject( "SELECT * FROM EQUIPEMENT.ETAT_EQUIPEMENT" );
 		console.log( list_result )
 		context.response.body = { rows: list_result.rows }
 	})
@@ -557,7 +595,7 @@ router
 	.get( '/equipement/lister-periodes-entretient', async ( context ) => {
 		console.log( 'Route : Périodes Entretient Equipement Lister' )
 
-		const list_result = await logged_client.queryObject( "SELECT * FROM SE.PERIODICITE_ENTRETIENT" );
+		const list_result = await logged_client.queryObject( "SELECT * FROM EQUIPEMENT.PERIODICITE_ENTRETIENT" );
 		console.log( list_result )
 		context.response.body = { rows: list_result.rows }
 	})
@@ -573,53 +611,53 @@ router
 
 		const label = b.get( 'label' ) 
 		const COMPTE = b.get( 'COMPTE' ) 
-		const associer = b.get( 'associer' ) 
-		const domaine = b.get( 'domaine' ) || 5 // equipement
-		const marque= b.get( 'marque' ) || null
-		const id_etat = b.get( 'etat' ) || null
-		const reference = b.get( 'reference' ) || null
-		const vendu_par = b.get( 'vendu_par' ) || null
-		const numero_serie = b.get( 'numero_serie' ) || null
-		const prix_achat = b.get( 'prix_achat' ) || null
-		const date_achat = b.get( 'date_achat' ) || null
-		const date_mise_en_service = b.get( 'date_mise_en_service' ) || null
-		const est_entretient_obligatoire = b.get( 'est_entretient_obligatoire' ) ?? false
-		const fk_periodicite_entretient = b.get( 'fk_periodicite_entretient' ) || null
-		const fk_categorie_equipement = b.get( 'fk_categorie_equipement' ) || null
-		const note = b.get( 'note' ) || null
-		const groupes_physiques = b.get( 'groupes_physiques' ) || null
-		const actif = b.get( 'actif' ) || null
 
-		const documents = [ ...b.entries()].filter( k => k[0].startsWith( 'file_' ) )
+		const associer = b.get( 'associer' ) 
+		const choixTypeAssociation = b.get( 'choixTypeAssociation' ) 
+		const domaine = b.get( 'domaine' ) || 5 // equipement
+		const marque= b.get( 'marque' ) 
+
+		const id_etat = !!b.get( 'etat' ) 
+			? b.get( 'etat' )
+			: null
+
+		const reference = b.get( 'reference' )
+		const vendu_par = b.get( 'vendu_par' )
+		const numero_serie = b.get( 'numero_serie' )
+		const prix_achat = !!b.get( 'prix_achat' ) 
+			? b.get( 'prix_achat' ) 
+			: null
+		
+		const date_achat = !!b.get( 'date_achat' ) 
+		       	? new Date( b.get( 'date_achat' ) ).toISOString()
+			: null
+
+		const date_mise_en_service = !!b.get( 'date_mise_en_service' ) 
+			? new Date( b.get( 'date_mise_en_service' )).toISOString()  
+			: null 
+
+		const est_entretient_obligatoire = !!b.get( 'est_entretient_obligatoire' ) 
+			? b.get( 'est_entretient_obligatoire' ) 
+			: false
+
+		const fk_periodicite_entretient = !!b.get( 'fk_periodicite_entretient' ) 
+			? b.get( 'fk_periodicite_entretient' ) 
+			: null
+
+		const fk_categorie_equipement = !!b.get( 'fk_categorie_equipement' ) 
+			? b.get( 'fk_categorie_equipement' ) 
+			: 10 // default / Autres
+
+		const note = b.get( 'note' ) 
+		const groupes_physiques = b.get( 'groupes_physiques' ) 
+		const actif = b.get( 'actif' ) 
 
 		console.log( label )
 
-		if( documents.length ){
-			console.log( documents )
-			// Extraction des types de document ...
-			documents.forEach( ( e, i ) => {
-				console.log( e, i )
-				e.push( b.get( e[ 1 ].name ) )
-			})
-			console.log( documents )
-			//
-			// 1 - ecriture sur disque
-			const docmentsSontEnregistres: boolean = ajouterDocuments( COMPTE, domaine, documents )
-
-		} else {
-			console.log( `Objet métier : ${domaine} : pas de Documents envoyés` )
-		}
-
-		/*
-		const transaction = logged_client.createTransaction("tx_equipement", {
-			isolation_level: "repeatable_read",
-		});
-		await transaction.begin()
-		*/
 
 		try {
 			const insert_equipement = await logged_client.queryArray({
-			       text: `INSERT INTO SE.EQUIPEMENT( label, vendu_par, marque, reference, numero_serie, prix_achat, date_achat, date_mise_en_service, est_entretient_obligatoire, fk_periodicite_entretient, note, fk_categorie_equipement ) VALUES ( $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12 ) RETURNING id_equipement `,
+			       text: `INSERT INTO EQUIPEMENT.EQUIPEMENT( label, vendu_par, marque, reference, numero_serie, prix_achat, date_achat, date_mise_en_service, est_entretient_obligatoire, fk_periodicite_entretient, note, fk_categorie_equipement ) VALUES ( $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12 ) RETURNING id_equipement `,
 			       args: [ label, vendu_par, marque, reference, numero_serie, prix_achat, date_achat, date_mise_en_service, est_entretient_obligatoire, fk_periodicite_entretient, note, fk_categorie_equipement ]
 			});
 
@@ -631,18 +669,62 @@ router
 			if( id_etat ){
 				console.log( "Un état est à associer à l'équipement ... " )
 				try {
-					const insert_etat_suivi = await logged_client.queryArray( `INSERT INTO SE.SUIVI_EQUIPEMENT_ETAT ( fk_id_equipement, fk_etat_equipement ) VALUES ( $1, $2 ) RETURNING id_suivi`, [ last_inserted_equipement, id_etat ] );
+					const insert_etat_suivi = await logged_client.queryArray( `INSERT INTO EQUIPEMENT.SUIVI_EQUIPEMENT_ETAT ( fk_id_equipement, fk_etat_equipement ) VALUES ( $1, $2 ) RETURNING id_suivi`, [ last_inserted_equipement, id_etat ] );
 				} catch( e ){
 					console.error( e )
 				}
 			}
 
 			if( associer === "true" ){
+				let fk_id_appartient_a; 
+				let fk_id_appartient_a_hint;
+
 				console.log( "L'équipement est à associer" )
+				try {
+					switch( choixTypeAssociation ) {
+						case 'Actif' : 
+							console.log( "à un actif" )
+							fk_id_appartient_a = actif.split(',')
+							fk_id_appartient_a_hint = 'patrimoine.actif'
+							break;
+						case 'GP' : 
+							console.log( "à un groupe physique" )
+							fk_id_appartient_a = groupes_physiques.split(',')
+							fk_id_appartient_a_hint = 'patrimone.groupe_physique'
+							break;
+					}
+					console.log( fk_id_appartient_a, fk_id_appartient_a_hint )
+					
+					fk_id_appartient_a.forEach( async ( e, i, a ) => {
+									 
+						await logged_client.queryArray( `INSERT INTO EQUIPEMENT.MAP_EQUIPEMENT_APPARTENANCE ( fk_id_equipement, fk_id_appartient_a, fk_id_appartient_a_hint ) VALUES ( $1, $2, $3 )`, [ last_inserted_equipement, e, fk_id_appartient_a_hint ] );
+
+					console.log( "L'équipement" + i + "( " + e + " )" + "est associé " + "au " + fk_id_appartient_a_hint )
+					} )
+				} catch( e ){
+					console.error( e )
+				}
 			} else {
 				console.log( '! Ne pas Associer' )
 			}
 
+			const documents = [ ...b.entries()].filter( k => k[0].startsWith( 'file_' ) )
+			if( documents.length ){
+				console.log( 'DOCUMENTS : ', documents )
+
+				// Extraction des types de document ...
+				documents.forEach( ( e, i ) => {
+					console.log( "e : ", e, "i : ", i )
+					e.push( b.get( e[ 1 ].name ) )
+				})
+				console.log( documents )
+				//
+				// 1 - ecriture sur disque
+				const docmentsSontEnregistres: boolean = await ajouterDocuments( COMPTE, domaine, documents, last_inserted_equipement )
+
+			} else {
+				console.log( `Objet métier : ${domaine} : pas de Documents envoyés` )
+			}
 			// await transaction.commit()
 		} catch( e ) {
 			console.log( "KO : ajout equipement : " + e )
@@ -662,14 +744,41 @@ router
 	console.log( 'Route : Equipement Suprimmer' )
 
 	let id = await context.request.body.text()
-	console.log( id )
+	console.log( "Equipement ID : ", id )
 
 	try {
-		const sup = await logged_client.queryArray( "DELETE FROM SE.EQUIPEMENT WHERE id_equipement=$1 RETURNING id_equipement, label", [ id ] );
+		const tx = logged_client.createTransaction( "suppression_equipement", {
+			isolation_level: "repeatable_read"
+		})
+		await tx.begin()
 
-	console.log( sup )
-	// returning label field
-	context.response.body = sup.rows[0]
+		const documents = await tx.queryArray( "select chemin from document.document where fk_domaine=$1 and fk_libre=$2", [ 5, id ] );
+		console.log( documents )
+
+		console.log( "Delete from EQUIPEMENT.MAP_EQUIPEMENT_APPARTENANCE ( rattachement de l'équipement )" )
+		const sup_map = await tx.queryArray( "DELETE FROM EQUIPEMENT.MAP_EQUIPEMENT_APPARTENANCE WHERE fk_id_equipement=$1 RETURNING fk_id_equipement", [ id ] );
+
+		console.log( "Delete from EQUIPEMENT.SUIVI_EQUIPEMENT_ETAT ( enregistrement liés à l'état de l'équipement )" )
+		const sup_etat = await tx.queryArray( "DELETE FROM EQUIPEMENT.SUIVI_EQUIPEMENT_ETAT WHERE fk_id_equipement=$1 RETURNING fk_id_equipement", [ id ] );
+
+		console.log( "Delete from DOCUMENT.DOCUMENT( les documents liés à l'équipement )" )
+		const sup_files = await tx.queryArray( "DELETE FROM DOCUMENT.DOCUMENT WHERE fk_domaine = $1 and fk_libre=$2 RETURNING id_document", [ 5, id ] );
+
+		console.log( "Delete from EQUIPEMENT.EQUIPEMENT ( l'équipement en tant que tel )" )
+		const sup = await tx.queryArray( "DELETE FROM EQUIPEMENT.EQUIPEMENT WHERE id_equipement=$1 RETURNING id_equipement", [ id ] );
+
+		console.log( "Delete FILES ... for EQUIPEMENT : ", id, documents )
+		documents.rows.length > 0 ? supprimerDocuments( documents.rows.flat( Infinity ) ) : null
+
+		await tx.commit()
+
+		console.log( sup_map )
+		console.log( sup_etat )
+		console.log( sup_files )
+		console.log( sup )
+
+		// returning label field
+		context.response.body = sup.rows[0]
 
 	} catch( e ){
 		console.log( e )
@@ -816,7 +925,7 @@ router
  * HELPERS
  *
  * */
-async function ajouterDocuments( compte, domaine, documents ): boolean {
+async function ajouterDocuments( compte, domaine, documents, id_domaine ): boolean {
 	console.log( "FUNCTION : Debut : Ajouter Documents" )
 	console.dir( compte, documents )
 	
@@ -836,17 +945,39 @@ async function ajouterDocuments( compte, domaine, documents ): boolean {
 					args.push( [ domaine, e[1].name ] )
 
 					try {
-						let chemin = env.path_ged + '/' + compte + '/' + domaine + '/' + e[1].name
+						// on supprime les espaces dans le nom
+						let filename = e[1].name,
+							poid = e[1].size,
+							basename = e[1].name.split( '.' ) [ 0 ],
+							extension = e[1].name.split( '.' )[ 1 ]
+						
+						// à un moment de la chaîne de traitement, les outils 'quotent' le fichier ...
+						// pb si le nom fichier contient nativement une quote ... 
+						filename.startsWith( "'" ) 
+					       		? filename = filename.slice( 1 ) 
+							: null
 
-						console.log( "1 - FS Ops : Copie du fichier : " + chemin )
+						filename.endsWith( "'" ) 
+					       		? filename = filename.slice( -1 ) 
+							: null
+
+						// on supprime les caractères problématiques( ' " ( ) \ espace )
+						filename = filename.replace( /[\\'"\(\)]/g, '' )
+
+						let path_compte = env.path_ged + '/' + compte 
+						let chemin = path_compte + '/' + domaine + '/' + filename
+
+						console.log( "1.1 - FS Ops : Copie du fichier : " + chemin )
 						const data = await new Uint8Array ( evt.target.result )
 						await Deno.writeFile( chemin, data ) ;
 
+						console.log( "1.2 - FS Ops : Nettoyage des noms : " + chemin )
+						epurerNomDocument( path_compte, domaine )
 
 						console.log( "2 - DB Ops : Enregistrement du fichier : " + chemin )
 						const insert_documents = await logged_client.queryArray({
-							text: `INSERT INTO DOCUMENT.DOCUMENT ( fk_domaine, fk_type_document, label, chemin ) VALUES ( $1, $2, $3, $4 )`,
-							args: [ domaine, e[2], documents[0][1].name, chemin ]
+							text: `INSERT INTO DOCUMENT.DOCUMENT ( fk_domaine, fk_libre, fk_type_document, label, chemin, basename, extension, poid ) VALUES ( $1, $2, $3, $4, $5, $6, $7, $8 )`,
+							args: [ domaine, id_domaine, e[2], filename, chemin, basename, extension, poid ]
 						})
 
 					} catch ( e ){
@@ -863,9 +994,35 @@ async function ajouterDocuments( compte, domaine, documents ): boolean {
 			return false
 		}
 
-
 	})
 	console.log( "FUNCTION : Fin : Ajouter Documents" )
+}
+
+function supprimerDocuments( documents ): boolean {
+	console.log( "FUNCTION : Debut : Supprimer Documents" )
+	console.dir( documents )
+
+	documents.forEach( async ( e, i, a ) => {
+		try {
+			console.log( e, i, a )
+			await Deno.remove( e )
+		} catch(e) {
+			console.log( "ERROR REMOVING FILES : ", e )
+		}
+	})
+
+	console.log( "FUNCTION : Fin : Supprimer Documents" )
+}
+
+async function epurerNomDocument( path_compte , domaine ): void {
+	console.log( "FUNCTION : Epurer Nom Document" )
+
+	let p = path_compte + '/' + domaine
+
+	for await ( const dirEntry of Deno.readDir( p ) ){
+		console.log( dirEntry )
+	}
+
 }
 
 app.use( router.routes() )

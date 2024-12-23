@@ -1,1 +1,1 @@
-{"resources":{"Scripts/Essai_function_in_plsh.sql":{"default-datasource":"postgres-jdbc-18d3bcb01f8-658ecc30d5c657db","default-catalog":"primmo_generic_db","default-schema":"public"}}}
+{"resources":{"Scripts/Essai_function_in_plsh.sql":{"default-schema":"public","default-datasource":"postgres-jdbc-18d3bcb01f8-658ecc30d5c657db","default-catalog":"primmo_generic_db"},"Scripts/primmo_account_template_db.sql":{"default-datasource":"postgres-jdbc-193305eee39-5913108f12a66882","default-catalog":"test_0","default-schema":"public"}}}

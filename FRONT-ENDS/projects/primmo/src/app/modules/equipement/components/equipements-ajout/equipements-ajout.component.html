@@ -50,6 +50,14 @@
     <input id="vendu_par" formControlName="vendu_par" type="string" pInputText placeholder="" />
     <br />
 
+    <label for="page_web_vendeur"> Page Web Vendeur : </label>
+    <input id="page_web_vendeur" formControlName="page_web_vendeur" type="string" pInputText placeholder="" />
+    <br />
+
+    <label for="page_web_produit"> Page Web Produit : </label>
+    <input id="page_web_produit" formControlName="page_web_produit" type="string" pInputText placeholder="" />
+    <br />
+
     <label for="date_achat"> Date Achat : </label>
     <p-calendar  id="date_achat" formControlName="date_achat" dateFormat="yy-mm-dd"/>
     <br />
@@ -170,7 +178,7 @@
 	<ng-container *ngIf="associerActif">
 		<label for="listeActif"> Liste des actifs : </label>
 
-		<p-dropdown id="listeActif" 
+		<p-multiSelect id="listeActif" 
 		formControlName="actif"
 		[options]="listeActifs"
 		optionLabel="label"

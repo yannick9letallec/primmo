@@ -1,6 +1,6 @@
 import { Component,  ViewChild } from '@angular/core';
 import { FormGroup, FormArray, FormControl, Validators } from '@angular/forms'
-import { ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 
 import { Actif } from '../../../../domain/actif'
 
@@ -16,7 +16,7 @@ import { PartageComponent } from '../../../document/components/partage/partage.c
 })
 export class EquipementsAjoutComponent {
 
-	constructor( private patrimoineService: PatrimoineService, private equipementService: EquipementService, private route: ActivatedRoute ){}
+	constructor( private router: Router, private patrimoineService: PatrimoineService, private equipementService: EquipementService, private route: ActivatedRoute ){}
 
 	@ViewChild(PartageComponent) partageDocument!: PartageComponent;
 
@@ -64,6 +64,8 @@ export class EquipementsAjoutComponent {
 		]),
 		marque: new FormControl( "", []),
 		vendu_par: new FormControl( "", []),
+		page_web_produit: new FormControl( "", []),
+		page_web_vendeur: new FormControl( "", []),
 		etat: new FormControl( 1, [
 			Validators.required,
 		]),
@@ -146,10 +148,17 @@ export class EquipementsAjoutComponent {
 			f.append( k, v as string )
 		}
 
+
+
 		// Ajout des documents au formulaire
 		if( this.documents?.length ){
 			this.documents.forEach( ( d,i ) => {
-				f.append( "file_" + i, d, d.name )
+				let filename
+				d.name.includes( " " ) 
+					? filename = d.name.replace( / /g, "_" ) 
+					: filename = d.name
+
+				f.append( "file_" + i, d, filename )
 				console.dir( d )
 			})
 		}
@@ -161,7 +170,8 @@ export class EquipementsAjoutComponent {
 			    console.log( f )
 
 			if( !response.includes( "ERROR" )){
-				this.equipementAjoutForm.reset()
+				// this.equipementAjoutForm.reset()
+				this.router.navigate( ['/backoffice/equipements' ] )
 			} else {
 				console.log( "ERROR : Ajout Equipement" + response )
 			}

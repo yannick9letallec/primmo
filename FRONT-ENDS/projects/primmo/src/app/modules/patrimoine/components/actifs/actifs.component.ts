@@ -23,13 +23,16 @@ export class ActifsComponent {
 
 	// groupesLogiquesExiste: boolean = false
 	// groupesPhysiquesExiste: boolean = false
-	actifsExiste: boolean = false
+	actifExiste: boolean = false
 
 	  ngOnInit(): void {
 		  console.log( 'OnInit : Actif Component' )
 		  console.dir( this.route.snapshot )
 
-		  this.actifs= this.route.snapshot.data['listeActifs']['rows']
+		  this.actifs = this.route.snapshot.data['listeActifs']['rows']
+		  
+		  this.actifsSontPresents();
+		  console.log( this.actifExiste );
 		  // this.groupesLogiques = this.route.snapshot.data['listeGroupesLogiques']['rows']
 		  // this.groupesPhysiques = this.route.snapshot.data['listeGroupesPhysiques']['rows']
 	  }
@@ -43,7 +46,7 @@ export class ActifsComponent {
 
 			    this.actifs = this.actifs.filter( ( gl: any ) => gl.id_actif != response[0] )
 			  
-			    this.estActifExistant() 
+			    this.actifsSontPresents() 
 		    }, 
 		    ( error: any ) => {
 			    console.log( 'ERROR : ' + error )
@@ -51,7 +54,7 @@ export class ActifsComponent {
 		)
 	  }
 
-	estActifExistant(){
-		this.actifsExiste = this.actifs.length > 0 ? true : false 
+	actifsSontPresents(): void{
+		this.actifExiste = this.actifs.length > 0 ? true : false 
 	}
 }

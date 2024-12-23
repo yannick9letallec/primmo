@@ -1,2 +1,101 @@
 <p>equipement works!</p>
 <a routerLink='./ajouter-equipement' > Ajouter un Equipement </a>
+
+<div *ngIf="!equipementExiste; else listing">
+	<h2> Vous n'avez crée aucun equipement pour le moment ! </h2>
+</div>
+
+<ng-template #listing>
+<p-table [value]="equipements" dataKey="id_equipement"
+	[tableStyle]="{ 'min-width': '50rem' }" editMode="row" 
+	[paginator]="true" [rows]="50" 
+	(onRowExpand)="onRowExpand($event)" (onRowCollapse)="onRowCollapse($event)" [expandedRowKeys]="expandedRows" >
+
+    <ng-template pTemplate="header">
+	<tr>
+	    <th style="width: 5rem"></th>
+            <th> Label </th>
+            <th> Note </th>
+            <th> Date Création </th>
+            <th> Actions </th>
+        </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-equipement let-editing="editing" let-ri="rowIndex" let-expanded="expanded">
+	    <tr [pEditableRow]="equipement">
+		<td>
+                    <p-button type="button" [pRowToggler]="equipement" [text]="true" [rounded]="true" [plain]="true" [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" />
+                </td>
+		 <td>
+			<p-cellEditor>
+			    <ng-template pTemplate="input">
+				<!-- <input pInputText type="text" [(ngModel)]="groupesLogiques.label" /> -->
+			    </ng-template>
+			    <ng-template pTemplate="output">
+				{{equipement.label}}
+			    </ng-template>
+                	</p-cellEditor>
+		    </td>
+		    <td >{{ equipement.label }}</td>
+		    <td>{{ equipement.label_categorie }}</td>
+		    <td>{{ equipement.ts_creation }}</td>
+		    <td> <i class='pi pi-trash action_supprimer' (click)='supprimerEquipement( equipement.id_equipement )'></i> </td>
+        </tr>
+    </ng-template>
+    <ng-template pTemplate="rowexpansion" let-equipement>  
+	    <tr>
+		    <td> 
+			    <!-- <span> {{ equipement | json }} </span> -->
+		    </td>
+		    <td colspan="4"> 
+			    <div>
+				    <span>ASSOCIATIONS : </span>
+				    <div *ngIf="equipement.associations; else emptyAssociation">
+					    <ng-container *ngFor="let a of equipement.associations; index as i">
+						    <span> Label : {{ a.label }} </span>
+						    <span> Date Dépôt : {{ a.ts_date_creation }} </span>
+					    </ng-container>
+				    </div>
+			    </div> 
+
+			    <div>
+				    <span> ETATS : </span>
+				    <div *ngIf="equipement.etats; else emptyEtat">
+					    <ng-container *ngFor="let e of equipement.etats; ">
+						    <span> Label : {{ e.label }} </span>
+						    <span> Date Observation : {{ e.date_observation }} </span>
+					    </ng-container>
+				    </div>
+			   </div>
+
+			   <div>
+				   <span> DOCUMENTS : </span>
+				   <div *ngIf="equipement.documents; else emptyDocument">
+					   <ng-container *ngFor="let doc of equipement.documents">
+						   <span> Label : {{ doc.label }} </span>
+						   <span> Date Dépôt : {{ doc.ts_date_creation }} </span>
+					   </ng-container>
+				    </div>
+			    </div>
+
+			    <ng-template #emptyDocument>
+				    <div>
+					Aucun document présent pour cet équipement.
+				    </div>
+			    </ng-template>
+			    <ng-template #emptyEtat>
+				    <div>
+					Aucun état associé pour cet équipement.
+				    </div>
+			    </ng-template>
+			    <ng-template #emptyAssociation>
+				    <div>
+					Aucune association pour cet équipement.
+				    </div>
+			    </ng-template>
+		    </td>
+		    <td> </td>
+	    </tr>
+    </ng-template>
+</p-table>
+</ng-template>
+

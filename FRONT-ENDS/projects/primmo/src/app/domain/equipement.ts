@@ -1,4 +1,5 @@
 export interface Equipement {
+	id_equipement: string,
 	label: string,
 	reference?: string,
 	prix_achat?: number,
@@ -8,4 +9,7 @@ export interface Equipement {
 	numero_serie?: string,
 	note?: string,
 	est_entretient_obligatoire: string 
+	documents?: [ object ],
+	etats?: [ object ],
+	associations?: [ object ]
 }

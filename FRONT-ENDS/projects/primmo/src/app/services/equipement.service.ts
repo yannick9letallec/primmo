@@ -19,6 +19,12 @@ export class EquipementService {
 	return this.http.get<Equipement[]>( baseURL + 'equipement/lister' )
   }
 
+  listerEquipementDetails( data: string ): Observable<Equipement> {
+	  console.log( 'SERVICE EQUIPEMENT : lister Equipement Détails', data );
+
+	return this.http.get<Equipement>( baseURL + 'equipement/lister/' + data )
+  }
+
   listerEtatsEquipement(): Observable<any[]> {
 	  console.log( 'SERVICE EQUIPEMENT : lister Etats Equipements' );
 

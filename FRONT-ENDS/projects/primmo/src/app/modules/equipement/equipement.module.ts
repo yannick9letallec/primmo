@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms'
 import { Routes, RouterModule } from '@angular/router';
 
+import { TableModule } from 'primeng/table';
 import { InputTextareaModule } from 'primeng/inputtextarea';
 import { DropdownModule } from 'primeng/dropdown';
 import { CalendarModule } from 'primeng/calendar';
@@ -28,6 +29,7 @@ import { DocumentModule } from '../document/document.module';
     EquipementsAjoutComponent
   ],
   imports: [
+    TableModule,
     CommonModule,
     ReactiveFormsModule, 
     EquipementRoutingModule,
