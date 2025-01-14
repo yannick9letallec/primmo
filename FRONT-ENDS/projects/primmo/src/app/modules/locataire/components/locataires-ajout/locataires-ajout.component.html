@@ -27,15 +27,15 @@
 
 <form id="locataireAjoutForm" [formGroup]="locataireAjoutForm"  (ngSubmit)="submitLocataireAjoutForm()">
 
-    <label for="nom">Nom : </label>
+    <label for="nom"> *Nom : </label>
     <input id="nom" formControlName="nom" type="text" pInputText placeholder="" />
     <br />
 
-    <label for="prenom">Prénom : </label>
+    <label for="prenom"> *Prénom : </label>
     <input id="marque" formControlName="prenom" type="text" pInputText placeholder="" />
     <br />
 
-    <label for="date_naissance"> Date de Naissance : </label>
+    <label for="date_naissance"> *Date de Naissance : </label>
     <p-calendar  id="date_naissance" formControlName="date_naissance" dateFormat="yy-mm-dd"/>
     <br />
 
@@ -43,9 +43,28 @@
     <input id="visa_visale" formControlName="visa_visale" type="text" pInputText placeholder="" />
     <br />
 
-    <label for="numero_caf"> Numéro de CAF : </label>
-    <input id="numero_caf" formControlName="numero_caf" type="string" pInputText placeholder="" />
+    <label for="identifiant_caf"> Identifiant CAF : </label>
+    <input id="identifiant_caf" formControlName="identifiant_caf" type="string" pInputText placeholder="" />
     <br />
+
+    <label for="reservation"> Réservation : </label>
+    <p-inputSwitch id="reservation" formControlName="est_reservataire" (onChange)="updateReservationStatut()" />
+    <br />
+
+    <ng-container *ngIf="reservation">
+	    <div>
+		    <label for="montant_reservation"> *Montant Réservation : </label>
+		    <input id="montant_reservation" formControlName="montant_reservation" type="string" pInputText placeholder="" />
+	    </div>
+	    <div>
+		    <label for="date_reservation"> *Date Réservation : </label>
+		    <p-calendar  id="date_reservation" formControlName="date_reservation" dateFormat="yy-mm-dd"/>
+	    </div>
+	    <div>
+		    <label for="duree_reservation"> *Durée Réservation : </label>
+		    <input id="duree_reservation" formControlName="duree_reservation" type="string" pInputText placeholder="" />
+	    </div>
+    </ng-container>
 
     <label for="a_tutelle"> Tutelle : </label>
     <p-inputSwitch id="a_tutelle" formControlName="a_tutelle" />
@@ -92,6 +111,7 @@
     <textarea id="note" rows="5" cols="30" placeholder=""
         formControlName="note"></textarea>
 
+    <label for="associer_a"> Associer à : </label>
 
     <br />
     <br />

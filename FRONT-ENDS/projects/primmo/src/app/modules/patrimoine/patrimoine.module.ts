@@ -65,7 +65,6 @@ import { PatrimoineService } from '../../services/patrimoine.service'
     CalendarModule
   ],
   exports: [
-
   ],
   providers: [
   	PatrimoineService 

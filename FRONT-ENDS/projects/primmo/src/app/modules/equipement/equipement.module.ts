@@ -11,6 +11,8 @@ import { InputSwitchModule } from 'primeng/inputswitch';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { FileUploadModule } from 'primeng/fileupload';
 import { MultiSelectModule } from 'primeng/multiselect';
+import { IconFieldModule } from 'primeng/iconfield';
+import { InputIconModule } from 'primeng/inputicon';
 
 // Objets connexes
 import { EquipementRoutingModule } from './equipement-routing.module';
@@ -39,7 +41,11 @@ import { DocumentModule } from '../document/document.module';
     SelectButtonModule,
     FileUploadModule, 
     MultiSelectModule,
+    IconFieldModule,
+    InputIconModule, 
     DocumentModule 
+  ],
+  exports: [
   ],
   providers: [
     EquipementService

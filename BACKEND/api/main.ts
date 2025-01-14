@@ -29,6 +29,9 @@ let base_cx_data = {
 	hostname: "127.0.0.1",
 	port: 5432,
 	password: "azerty",
+	connection: {
+    		attempts: 3,
+  	}
 }
 const logged_client = new Client( base_cx_data )
 const pooler_client = new Pool( base_cx_data, 10 )
@@ -512,6 +515,23 @@ router
  *
  *
  */
+router
+	.get( '/locataire/lister', async ( context ) => {
+		console.log( 'Route : Locataire Lister' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM LOCATION.LOCATAIRE" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+	.get( '/locataire/lister-details', async ( context ) => {
+		console.log( 'Route : Locataire Lister Détails' )
+
+		// const list_result = await logged_client.queryObject( "SELECT * FROM LOCATION.LOCATAIRE" );
+		// console.log( list_result )
+		context.response.body = {}
+	})
+
 	.get( '/locataire/lister-situation-pro', async ( context ) => {
 		console.log( 'Route : Locataire Lister Situation Pro' )
 
@@ -526,6 +546,105 @@ router
 		const list_result = await logged_client.queryObject( "SELECT * FROM LOCATION.LOCATAIRE_STATUT_INTERNE" );
 		console.log( list_result )
 		context.response.body = { rows: list_result.rows }
+	})
+
+	.post( '/locataire/ajouter', async ( context ) => {
+		console.log( 'Route : Locataire Ajouter' )
+		let b = await context.request.body.formData()
+		console.log( b )
+
+		const situation_pro = b.get( 'situation_pro' ) 
+		const statut_interne= b.get( 'statut_interne' ) 
+		const nom = b.get( 'nom' ) 
+		const prenom = b.get( 'prenom' ) 
+		const date_naissance = new Date( b.get( 'date_naissance' ) ).toISOString().split( "T" )[0] 
+		const visa_visale = b.get( 'visa_visale' ) 
+		const identifiant_caf = b.get( 'identifiant_caf' ) 
+		const a_tutelle = b.get( 'a_tutelle' ) 
+		const a_curatelle = b.get( 'a_curatelle' ) 
+		const a_caution_personnelle = b.get( 'a_caution_personnelle' ) 
+		const est_reservataire = b.get( 'est_reservataire' ) 
+		const montant_reservation = b.get( 'montant_reservation' ) 
+		const date_reservation = b.get( 'date_reservation' ) 
+		const duree_reservation = b.get( 'duree_reservation' ) 
+		const label = b.get( 'label' ) 
+		const note = b.get( 'note' ) 
+		const domaine = b.get( 'domaine' ) ?? 4
+		const COMPTE = b.get( 'COMPTE' )
+
+		console.log(  domaine )
+
+		// 1 - ajouter le locataire ( SQL )
+		// 2 - ajouter les documents ( SQL + FS OPs )
+
+		let client = await pooler_client.connect()
+		const loc_ins = await client.queryObject( "INSERT INTO LOCATION.LOCATAIRE ( fk_locataire_situation_pro, fk_locataire_statut_interne, nom, prenom, date_naissance, visa_visale, identifiant_caf, a_tutelle, a_curatelle, a_caution_personnelle, est_reservataire, montant_reservation, date_reservation, duree_reservation, label, note ) VALUES ( $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16  ) RETURNING id_locataire", [ situation_pro, statut_interne, nom, prenom, date_naissance, visa_visale, identifiant_caf, a_tutelle, a_curatelle, a_caution_personnelle, est_reservataire, montant_reservation, date_reservation, duree_reservation, label, note ] )
+		
+		const last_inserted_locataire = loc_ins.rows[0][0]
+
+		const documents = [ ...b.entries()].filter( k => k[0].startsWith( 'file_' ) )
+		console.log( documents )
+
+		if( documents.length ){
+			console.log( 'DOCUMENTS : ', documents )
+
+			// Extraction des types de document ...
+			documents.forEach( ( e, i ) => {
+				console.log( "e : ", e, "i : ", i )
+				e.push( b.get( e[ 1 ].name ) )
+			})
+			console.log( documents )
+			//
+			// 1 - ecriture sur disque
+			const docmentsSontEnregistres: boolean = await ajouterDocuments( COMPTE, domaine, documents, last_inserted_locataire )
+
+		} else {
+			console.log( `Objet métier : ${domaine} : pas de Documents envoyés` )
+		}
+
+		context.response.body = "Locataire Ajout OK"
+	})
+
+	.post( '/locataire/modifier', async ( context ) => {
+		console.log( 'Route : Locataire Modifier' )
+
+		let id = await context.request.body.text()
+	})
+
+	.post( '/locataire/supprimer', async ( context ) => {
+		console.log( 'Route : Locataire Supprimer' )
+
+		let id = await context.request.body.text()
+
+
+		try {
+			const tx = logged_client.createTransaction( "suppression_locataire", {
+				isolation_level: "repeatable_read"
+			})
+			await tx.begin()
+
+			const documents = await tx.queryArray( "select chemin from document.document where fk_domaine=$1 and fk_libre=$2", [ 4, id ] );
+			console.dir( documents )
+
+
+			console.log( "Delete from LOCATION.LOCATAIRE" )
+			const sup = await tx.queryArray( "DELETE FROM LOCATION.LOCATAIRE WHERE id_locataire=$1 RETURNING id_locataire", [ id ] );
+			console.log( sup )
+
+			console.log( "Delete from DOCUMENT.DOCUMENT( les documents du locataire )" )
+			const sup_files = await tx.queryArray( "DELETE FROM DOCUMENT.DOCUMENT WHERE fk_domaine = $1 and fk_libre=$2 RETURNING id_document", [ 4, id ] );
+
+			console.log( "Delete FILES ... for LOCATAIRE : ", id, documents )
+			documents.rows.length > 0 ? supprimerDocuments( documents.rows.flat( Infinity ) ) : null
+
+			await tx.commit()
+
+			context.response.body = sup.rows[0]
+		} catch( e ){
+			console.log( e )
+			context.response.body = "ERROR - Suppression Locataire KO"
+		}
+
 	})
 
 
@@ -550,25 +669,61 @@ router
 		let id = await context.params.id
 		console.log( id )
 
-		// multi promise
-		// 1 all from equipement
-		// 2 all from etat ( if any )
-		// 3 all from association actif / groupe physique
-		// 4 all from document
-		
 		let client = await pooler_client.connect()
 
 		// const eq_details = client.queryObject( "SELECT * FROM EQUIPEMENT.EQUIPEMENT where id_equipement=$1", [ id ] )
-		const etats = await client.queryObject( "SELECT s.date_observation, e.label FROM EQUIPEMENT.suivi_equipement_etat S INNER JOIN EQUIPEMENT.ETAT_EQUIPEMENT E ON S.fk_etat_equipement = E.id_etat where fk_id_equipement=$1 order by date_observation DESC", [ id ] )
-		const associations = await client.queryObject( "SELECT * FROM EQUIPEMENT.map_equipement_appartenance  where fk_id_equipement=$1", [ id ] )
-		const documents = await client.queryObject( "SELECT * FROM document.document where fk_libre=$1 and fk_domaine = $2", [ id, 5 ] )
+		const etats = client.queryObject( "SELECT date( s.date_observation::timestamp ) as d, e.label FROM EQUIPEMENT.suivi_equipement_etat s INNER JOIN EQUIPEMENT.ETAT_EQUIPEMENT E ON S.fk_etat_equipement = E.id_etat where fk_id_equipement=$1 order by date_observation DESC", [ id ] )
+
+		const associations = client.queryObject( `SELECT 
+			case 
+				when m.fk_id_appartient_a_hint = 'patrimoine.actif'
+				then 'Actif'
+				when  m.fk_id_appartient_a_hint = 'patrimoine.groupe_physique'
+				then 'Groupe Physique'
+				when  m.fk_id_appartient_a_hint = 'patrimoine.logique'
+				then 'Groupe Logique'
+			end as type_appartenance,
+			case 
+				when m.fk_id_appartient_a_hint = 'patrimoine.actif'
+				then ( select label from patrimoine.actif t where t.id_actif = m.fk_id_appartient_a ) 
+				when  m.fk_id_appartient_a_hint = 'patrimoine.groupe_physique'
+				then ( select label from patrimoine.groupe_physique t where t.id_groupe_physique = m.fk_id_appartient_a ) 
+				when  m.fk_id_appartient_a_hint = 'patrimoine.logique'
+				then ( select label from patrimoine.groupe_logique t where t.id_groupe_logique = m.fk_id_appartient_a ) 
+			end as label,
+		        date( m.ts_date_debut )
+		       	FROM EQUIPEMENT.map_equipement_appartenance m where fk_id_equipement=$1`, 
+			[ id ] )
+
+		const documents = client.queryObject( "SELECT * FROM document.document where fk_libre=$1 and fk_domaine = $2", [ id, 5 ] )
 		
 
-				let aux_data = { 
-					etats : etats.rows.length ? etats.rows : null,
-					associations : associations.rows.length ? associations.rows : null,
-					documents : documents.rows.length ? documents.rows : null 
-				}
+			let aux_data = await Promise.all( [ etats, associations, documents ] )
+				.then( ( value ) => { 
+					let val = {}
+
+					value.forEach( e => {
+						console.log( !!e.rows.length )
+
+						e.query.text.includes ( "suivi_equipement_etat" ) && e.rowCount > 0 
+						? val.etats = e.rows 
+						: null   
+
+						e.query.text.includes ( "appartient_a" ) && e.rowCount > 0
+						? val.associations = e.rows 
+						: null   
+						
+						e.query.text.includes ( "document" ) && e.rowCount > 0 
+						? val.documents = e.rows 
+						: null   
+ 
+					})
+					return val
+
+					// etats : etats.rows.length ? etats.rows : null,
+					// associations : associations.rows.length ? associations.rows : null,
+					// documents : documents.rows.length ? documents.rows : null 
+				})
 
 				client.release()
 				console.log( "YO Lindo !", aux_data )
@@ -752,8 +907,275 @@ router
 		})
 		await tx.begin()
 
+		// !! : first to store documents ID ...
 		const documents = await tx.queryArray( "select chemin from document.document where fk_domaine=$1 and fk_libre=$2", [ 5, id ] );
-		console.log( documents )
+		console.dir( documents )
+
+			console.log( "Delete from LOCATION.LOCATAIRE" )
+			const sup = await tx.queryArray( "DELETE FROM LOCATION.LOCATAIRE WHERE id_locataire=$1 RETURNING id_locataire", [ id ] );
+
+			console.log( "Delete from DOCUMENT.DOCUMENT( les documents du locataire )" )
+			const sup_files = await tx.queryArray( "DELETE FROM DOCUMENT.DOCUMENT WHERE fk_domaine = $1 and fk_libre=$2 RETURNING id_document", [ 4, id ] );
+
+			console.log( "Delete FILES ... for EQUIPEMENT : ", id, documents )
+			documents.rows.length > 0 ? supprimerDocuments( documents.rows.flat( Infinity ) ) : null
+
+			await tx.commit()
+		} catch( e ){
+			console.log( e )
+			context.response.body = "ERROR - Suppression Equipement impossible"
+		}
+
+		context.response.body = {}
+	})
+
+
+/*
+ * Schema Equipement )
+ * EQUIPEMENT 
+ *
+ *
+ */
+router
+	.get( '/equipement/lister', async ( context ) => {
+		console.log( 'Route : Equipement Lister' )
+
+		const list_result = await logged_client.queryObject( "SELECT e.*, c.id_categorie, c.label as label_categorie FROM EQUIPEMENT.EQUIPEMENT e INNER JOIN equipement.categories_equipement c ON e.fk_categorie_equipement = c.id_categorie;" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+	.get( '/equipement/lister/:id', async ( context ) => {
+		console.log( 'Route : Equipement Lister Détails' )
+
+		let id = await context.params.id
+		console.log( id )
+
+		let client = await pooler_client.connect()
+
+		// const eq_details = client.queryObject( "SELECT * FROM EQUIPEMENT.EQUIPEMENT where id_equipement=$1", [ id ] )
+		const etats = client.queryObject( "SELECT date( s.date_observation::timestamp ) as d, e.label FROM EQUIPEMENT.suivi_equipement_etat s INNER JOIN EQUIPEMENT.ETAT_EQUIPEMENT E ON S.fk_etat_equipement = E.id_etat where fk_id_equipement=$1 order by date_observation DESC", [ id ] )
+
+		const associations = client.queryObject( `SELECT 
+			case 
+				when m.fk_id_appartient_a_hint = 'patrimoine.actif'
+				then 'Actif'
+				when  m.fk_id_appartient_a_hint = 'patrimoine.groupe_physique'
+				then 'Groupe Physique'
+				when  m.fk_id_appartient_a_hint = 'patrimoine.logique'
+				then 'Groupe Logique'
+			end as type_appartenance,
+			case 
+				when m.fk_id_appartient_a_hint = 'patrimoine.actif'
+				then ( select label from patrimoine.actif t where t.id_actif = m.fk_id_appartient_a ) 
+				when  m.fk_id_appartient_a_hint = 'patrimoine.groupe_physique'
+				then ( select label from patrimoine.groupe_physique t where t.id_groupe_physique = m.fk_id_appartient_a ) 
+				when  m.fk_id_appartient_a_hint = 'patrimoine.logique'
+				then ( select label from patrimoine.groupe_logique t where t.id_groupe_logique = m.fk_id_appartient_a ) 
+			end as label,
+		        date( m.ts_date_debut )
+		       	FROM EQUIPEMENT.map_equipement_appartenance m where fk_id_equipement=$1`, 
+			[ id ] )
+
+		const documents = client.queryObject( "SELECT * FROM document.document where fk_libre=$1 and fk_domaine = $2", [ id, 5 ] )
+		
+
+			let aux_data = await Promise.all( [ etats, associations, documents ] )
+				.then( ( value ) => { 
+					let val = {}
+
+					value.forEach( e => {
+						console.log( !!e.rows.length )
+
+						e.query.text.includes ( "suivi_equipement_etat" ) && e.rowCount > 0 
+						? val.etats = e.rows 
+						: null   
+
+						e.query.text.includes ( "appartient_a" ) && e.rowCount > 0
+						? val.associations = e.rows 
+						: null   
+						
+						e.query.text.includes ( "document" ) && e.rowCount > 0 
+						? val.documents = e.rows 
+						: null   
+ 
+					})
+					return val
+
+					// etats : etats.rows.length ? etats.rows : null,
+					// associations : associations.rows.length ? associations.rows : null,
+					// documents : documents.rows.length ? documents.rows : null 
+				})
+
+				client.release()
+				console.log( "YO Lindo !", aux_data )
+
+				context.response.body = { aux_data }
+	})
+
+	.get( '/equipement/lister-categories', async ( context ) => {
+		console.log( 'Route : Catégories Equipement Lister' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM EQUIPEMENT.CATEGORIES_EQUIPEMENT" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+	.get( '/equipement/lister-etats', async ( context ) => {
+		console.log( 'Route : Etats Equipement Lister' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM EQUIPEMENT.ETAT_EQUIPEMENT" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+	.get( '/equipement/lister-periodes-entretient', async ( context ) => {
+		console.log( 'Route : Périodes Entretient Equipement Lister' )
+
+		const list_result = await logged_client.queryObject( "SELECT * FROM EQUIPEMENT.PERIODICITE_ENTRETIENT" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+	.post( '/equipement/ajouter', async ( context ) => {
+		console.log( 'Route : Equipement Ajouter, plus Ajout Etat Equipement' )
+		// 3 STEPS :
+		// 	1 - insert into equipement
+		// 	2 - insert into etat
+		// 	3 - insert association ( actif ou groupe physique ( partitionner sur acctifs ))
+		let b = await context.request.body.formData()
+		console.log( b )
+
+		const label = b.get( 'label' ) 
+		const COMPTE = b.get( 'COMPTE' ) 
+
+		const associer = b.get( 'associer' ) 
+		const choixTypeAssociation = b.get( 'choixTypeAssociation' ) 
+		const domaine = b.get( 'domaine' ) || 5 // equipement
+		const marque= b.get( 'marque' ) 
+
+		const id_etat = !!b.get( 'etat' ) 
+			? b.get( 'etat' )
+			: null
+
+		const reference = b.get( 'reference' )
+		const vendu_par = b.get( 'vendu_par' )
+		const numero_serie = b.get( 'numero_serie' )
+		const prix_achat = !!b.get( 'prix_achat' ) 
+			? b.get( 'prix_achat' ) 
+			: null
+		
+		const date_achat = !!b.get( 'date_achat' ) 
+		       	? new Date( b.get( 'date_achat' ) ).toISOString()
+			: null
+
+		const date_mise_en_service = !!b.get( 'date_mise_en_service' ) 
+			? new Date( b.get( 'date_mise_en_service' )).toISOString()  
+			: null 
+
+		const est_entretient_obligatoire = !!b.get( 'est_entretient_obligatoire' ) 
+			? b.get( 'est_entretient_obligatoire' ) 
+			: false
+
+		const fk_periodicite_entretient = !!b.get( 'fk_periodicite_entretient' ) 
+			? b.get( 'fk_periodicite_entretient' ) 
+			: null
+
+		const fk_categorie_equipement = !!b.get( 'fk_categorie_equipement' ) 
+			? b.get( 'fk_categorie_equipement' ) 
+			: 10 // default / Autres
+
+		const note = b.get( 'note' ) 
+		const groupes_physiques = b.get( 'groupes_physiques' ) 
+		const actif = b.get( 'actif' ) 
+
+		console.log( label )
+
+
+		try {
+			const insert_equipement = await logged_client.queryArray({
+			       text: `INSERT INTO EQUIPEMENT.EQUIPEMENT( label, vendu_par, marque, reference, numero_serie, prix_achat, date_achat, date_mise_en_service, est_entretient_obligatoire, fk_periodicite_entretient, note, fk_categorie_equipement ) VALUES ( $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12 ) RETURNING id_equipement `,
+			       args: [ label, vendu_par, marque, reference, numero_serie, prix_achat, date_achat, date_mise_en_service, est_entretient_obligatoire, fk_periodicite_entretient, note, fk_categorie_equipement ]
+			});
+
+			const last_inserted_equipement = insert_equipement.rows[0][0]
+			console.log( 'Equipement : Dernier insert : ' + last_inserted_equipement )
+
+			const equipementEstEnregistre: boolean = true
+
+			if( id_etat ){
+				console.log( "Un état est à associer à l'équipement ... " )
+				try {
+					const insert_etat_suivi = await logged_client.queryArray( `INSERT INTO EQUIPEMENT.SUIVI_EQUIPEMENT_ETAT ( fk_id_equipement, fk_etat_equipement ) VALUES ( $1, $2 ) RETURNING id_suivi`, [ last_inserted_equipement, id_etat ] );
+				} catch( e ){
+					console.error( e )
+				}
+			}
+
+			if( associer === "true" ){
+				let fk_id_appartient_a; 
+				let fk_id_appartient_a_hint;
+
+				console.log( "L'équipement est à associer" )
+				try {
+					switch( choixTypeAssociation ) {
+						case 'Actif' : 
+							console.log( "à un actif" )
+							fk_id_appartient_a = actif.split(',')
+							fk_id_appartient_a_hint = 'patrimoine.actif'
+							break;
+						case 'GP' : 
+							console.log( "à un groupe physique" )
+							fk_id_appartient_a = groupes_physiques.split(',')
+							fk_id_appartient_a_hint = 'patrimone.groupe_physique'
+							break;
+					}
+					console.log( fk_id_appartient_a, fk_id_appartient_a_hint )
+					
+					fk_id_appartient_a.forEach( async ( e, i, a ) => {
+									 
+						await logged_client.queryArray( `INSERT INTO EQUIPEMENT.MAP_EQUIPEMENT_APPARTENANCE ( fk_id_equipement, fk_id_appartient_a, fk_id_appartient_a_hint ) VALUES ( $1, $2, $3 )`, [ last_inserted_equipement, e, fk_id_appartient_a_hint ] );
+
+					console.log( "L'équipement" + i + "( " + e + " )" + "est associé " + "au " + fk_id_appartient_a_hint )
+					} )
+				} catch( e ){
+					console.error( e )
+				}
+			} else {
+				console.log( '! Ne pas Associer' )
+			}
+
+			const documents = [ ...b.entries()].filter( k => k[0].startsWith( 'file_' ) )
+			// await transaction.commit()
+		} catch( e ) {
+			console.log( "KO : ajout equipement : " + e )
+			const equipementEstEnregistre: boolean = false
+
+
+			// await transaction.rollback()
+		} finally {
+		}
+
+		context.response.body = "FIN - Equipement Ajout"
+	})
+	.post( '/equipement/modifier', async ( context ) => {
+		console.log( 'Route : Equipement Modifier' )
+	})
+	.post( '/equipement/supprimer', async ( context ) => {
+	console.log( 'Route : Equipement Suprimmer' )
+
+	let id = await context.request.body.text()
+	console.log( "Equipement ID : ", id )
+
+	try {
+		const tx = logged_client.createTransaction( "suppression_equipement", {
+			isolation_level: "repeatable_read"
+		})
+		await tx.begin()
+
+		// !! : first to store documents ID ...
+		const documents = await tx.queryArray( "select chemin from document.document where fk_domaine=$1 and fk_libre=$2", [ 5, id ] );
+		console.dir( documents )
 
 		console.log( "Delete from EQUIPEMENT.MAP_EQUIPEMENT_APPARTENANCE ( rattachement de l'équipement )" )
 		const sup_map = await tx.queryArray( "DELETE FROM EQUIPEMENT.MAP_EQUIPEMENT_APPARTENANCE WHERE fk_id_equipement=$1 RETURNING fk_id_equipement", [ id ] );
@@ -761,11 +1183,11 @@ router
 		console.log( "Delete from EQUIPEMENT.SUIVI_EQUIPEMENT_ETAT ( enregistrement liés à l'état de l'équipement )" )
 		const sup_etat = await tx.queryArray( "DELETE FROM EQUIPEMENT.SUIVI_EQUIPEMENT_ETAT WHERE fk_id_equipement=$1 RETURNING fk_id_equipement", [ id ] );
 
-		console.log( "Delete from DOCUMENT.DOCUMENT( les documents liés à l'équipement )" )
-		const sup_files = await tx.queryArray( "DELETE FROM DOCUMENT.DOCUMENT WHERE fk_domaine = $1 and fk_libre=$2 RETURNING id_document", [ 5, id ] );
-
 		console.log( "Delete from EQUIPEMENT.EQUIPEMENT ( l'équipement en tant que tel )" )
 		const sup = await tx.queryArray( "DELETE FROM EQUIPEMENT.EQUIPEMENT WHERE id_equipement=$1 RETURNING id_equipement", [ id ] );
+
+		console.log( "Delete from DOCUMENT.DOCUMENT( les documents liés à l'équipement )" )
+		const sup_files = await tx.queryArray( "DELETE FROM DOCUMENT.DOCUMENT WHERE fk_domaine = $1 and fk_libre=$2 RETURNING id_document", [ 5, id ] );
 
 		console.log( "Delete FILES ... for EQUIPEMENT : ", id, documents )
 		documents.rows.length > 0 ? supprimerDocuments( documents.rows.flat( Infinity ) ) : null

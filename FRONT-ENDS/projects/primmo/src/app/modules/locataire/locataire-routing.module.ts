@@ -4,6 +4,7 @@ import { RouterModule, Routes } from '@angular/router';
 // RESOLVERS
 import { ListerTypesDocumentResolver } from "../../resolvers/lister-types-document.resolver"
 
+import { ListerLocatairesResolver} from "../../resolvers/lister-locataires.resolver"
 import { ListerLocataireSituationProResolver } from "../../resolvers/lister-locataire-situation-pro.resolver"
 import { ListerLocataireStatutInterneResolver } from "../../resolvers/lister-locataire-statut-interne.resolver"
 
@@ -16,7 +17,10 @@ const routes: Routes = [
 	    path: '', component: LocatairesComponent,
 	    children: [
 		{ path: "**", redirectTo: "./backoffice" },
-	    ]
+	    ],
+	    resolve: { 
+		"listeLocataires": ListerLocatairesResolver, 
+	    }
     },{ 
 		path: "ajouter-locataire", 
 		component: LocatairesAjoutComponent, 

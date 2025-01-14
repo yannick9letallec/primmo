@@ -1,16 +1,14 @@
-<p>partage document works!!!  </p>
-
-
 <label for="documents"> Documents : </label>
-<p-fileUpload
+<p-fileUpload #documents
     name="documents"
     (onUpload)="onUpload($event)"
-    (onSelect)="onFileSelect($event)"
+    (onSelect)="onFileSelect($event.currentFiles )"
     [showUploadButton]="true"
     [multiple]="true"
     [disabled]="false"
     accept="image/*, .pdf, .txt"
     [maxFileSize]="10000000">
+	<!--
         <ng-template pTemplate="content" let-files >
 		<ng-container *ngIf="uploadedFiles.length">
 			<ng-container *ngFor="let file of uploadedFiles">
@@ -21,27 +19,21 @@
 			</ng-container>
 		</ng-container>
         </ng-template>
-	<ng-template pTemplate="file" let-file> 
+	-->
+	<ng-template pTemplate="file" let-file #file> 
 		<div>
 			<img [src]="file.objectURL" [width]="50" />
 			{{ file.name }}  {{ file.size }}
 
-	<p-dropdown
-	 	formControlName="choixTypeDocument"
-		[options]="listeTypesDocument"
-		optionLabel="label"
-		optionValue="id_type_document"
-		(onChange)="associerTypeDocument( $event.value, file )"
-	/>
+			<p-dropdown formControlName="choixTypeDocument"
+				[options]="listeTypesDocument"
+				optionLabel="label"
+				optionValue="id_type_document"
+				(onChange)="associerTypeDocument( $event.value, file )" />
 
-			      <button type="button" pButton class="p-button-icon-only" > X
-                                    <!-- <TimesIcon *ngIf="!cancelIconTemplate" /> -->
-                                    <!-- <ng-template *ngTemplateOutlet="cancelIconTemplate"></ng-template> -->
-                    </button>
+	       		<button type="button" pButton class="p-button-icon-only" (click)='removeDocument( file )'> X </button>
 		</div>
-		
 	</ng-template>
-		
 	<!--
         <ng-template pTemplate="file" let-files >
 		<ng-container *ngFor="let file of uploadedFiles">

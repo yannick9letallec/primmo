@@ -24,5 +24,5 @@ INSERT INTO validation_email ( email, uuid, is_valid ) VALUES (
 	true
 );
 
-
+I
 01hwzsyzf8je6v7wqrn6r0qwz7

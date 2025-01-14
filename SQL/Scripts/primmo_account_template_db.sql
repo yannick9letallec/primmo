@@ -823,8 +823,6 @@ CREATE SCHEMA service;
 	
 \echo '\t SCHEMA LOCATAIRE :'
 CREATE SCHEMA location;
-	\echo '\t\t table location.type_locataire :'
-
 	\echo '\t\t ENUM type charge :'
 	CREATE TYPE location.type_charge AS ENUM( 'Provision', 'Forfait' );
 
@@ -863,25 +861,27 @@ CREATE SCHEMA location;
 		libre_3 text NULL
 	);
 	COMMENT ON TABLE location.locataire_statut_interne IS 'MASTER DATA. Cette table liste les statuts possibles d''un locataire, au cours de son cycle de vie.';
-	INSERT INTO location.locataire_statut_interne ( label, description ) VALUES ( 'Ouverture Dossier', '' ), ( 'Réservation', '' ), ( 'Actif', '' ), ( 'Litige', '.' ), ( 'Passif', '' );
+	INSERT INTO location.locataire_statut_interne ( label, description ) VALUES ( 'Ouverture Dossier', '' ), ( 'Réservataire', '' ), ( 'Actif', '' ), ( 'Litige', '.' ), 
+	( 'Passif', '' );
 
 	\echo '\t\t table location.locataire :'
 	
 	CREATE TABLE IF NOT EXISTS location.locataire (
 		id_locataire char( 26 ) NOT NULL DEFAULT generate_ulid() PRIMARY KEY,
-		fk_locataire_situation_pro SMALLSERIAL NOT NULL REFERENCES location.locataire_situation_pro ON DELETE NO ACTION ON UPDATE CASCADE DEFAULT 1, 
+		fk_locataire_situation_pro SMALLSERIAL NOT NULL REFERENCES location.locataire_situation_pro ON DELETE NO ACTION ON UPDATE CASCADE, 
 		fk_locataire_statut_interne SMALLSERIAL NOT NULL REFERENCES location.locataire_statut_interne ON DELETE NO ACTION ON UPDATE CASCADE,
 		nom text NOT NULL,
 		prenom text NOT NULL,
 		date_naissance TIMESTAMP WITH TIME ZONE NULL,
 		visa_visale text NULL DEFAULT NULL,
-		numero_caf text NULL DEFAULT NULL,
+		identifiant_caf text NULL DEFAULT NULL,
 		a_tutelle BOOLEAN DEFAULT FALSE,
 		a_curatelle BOOLEAN DEFAULT FALSE,
 		a_caution_personnelle BOOLEAN DEFAULT FALSE,
-		a_reserve BOOLEAN DEFAULT FALSE,
+		est_reservataire BOOLEAN DEFAULT FALSE,
 		montant_reservation float NULL DEFAULT NULL,
 		date_reservation TIMESTAMP WITH TIME ZONE NULL DEFAULT NULL,
+		duree_reservation SMALLINT NULL,
 		label text NULL DEFAULT NULL,
 		description text NULL DEFAULT NULL,
 		note text NULL DEFAULT NULL,
@@ -899,6 +899,7 @@ CREATE SCHEMA location;
 		)
 	);
 	COMMENT ON TABLE location.locataire IS 'USER DATA. Cette table liste les locataires.';
+	COMMENT ON COLUMN location.locataire.duree_reservation IS '... en jours';
 
 -- statut ( prospect, ras, pb_paiement, dossier incomplet, document à renouveller, inactif )
 -- a_une_aide_speciale boolean default false // FSL / Action Logement / ... )
@@ -1409,7 +1410,7 @@ Technique :
 		basename text NOT NULL DEFAULT 'basename',
 		extension text NOT NULL DEFAULT 'ext', 
 		poid INT NULL DEFAULT NULL, 
-		ts_date_creation DATE WITH time ZONE NOT NULL DEFAULT current_date, 
+		ts_date_creation timestamp WITH time ZONE NOT NULL DEFAULT current_date, 
 		ts_date_emission timestamp WITH time ZONE NULL DEFAULT NULL, 
 		ts_date_debut_validite timestamp WITH time ZONE NULL DEFAULT NULL, 
 		ts_date_fin_validite timestamp WITH time ZONE NULL DEFAULT NULL, 

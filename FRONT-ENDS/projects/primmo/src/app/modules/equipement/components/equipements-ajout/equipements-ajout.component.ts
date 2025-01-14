@@ -195,7 +195,6 @@ export class EquipementsAjoutComponent {
 		console.dir( e )
 		console.log( e.option )
 		console.dir( this.equipementAjoutForm )
-		
 		if( this.associerIsUntouched ) {
 			console.log( 1 )
 			if( e.index === 0 ){

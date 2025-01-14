@@ -30,6 +30,8 @@ import { ListerGroupesPhysiquesResolver } from './resolvers/lister-groupes-physi
 import { ListerActifsResolver } from './resolvers/lister-actifs.resolver';
 
 // PRIME NG
+import { IconFieldModule } from 'primeng/iconfield';
+import { InputIconModule } from 'primeng/inputicon';
 import { ButtonModule } from 'primeng/button'
 import { DialogModule } from 'primeng/dialog'
 import { InputTextModule } from 'primeng/inputtext'

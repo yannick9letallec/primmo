@@ -1,7 +1,10 @@
 import { NgModule } from "@angular/core"
+import { CommonModule } from '@angular/common';
+
 import { ReactiveFormsModule } from '@angular/forms'
 import { RouterModule, Routes } from '@angular/router'
 
+import { TableModule } from 'primeng/table';
 import { DropdownModule } from 'primeng/dropdown';
 import { InputTextareaModule } from 'primeng/inputtextarea';
 import { CalendarModule } from 'primeng/calendar';
@@ -22,14 +25,16 @@ import { DocumentModule } from '../document/document.module';
 	LocatairesComponent 
   ],
     imports: [
+	CommonModule,
 	ReactiveFormsModule,
 	DropdownModule,	    
 	InputTextareaModule ,
 	CalendarModule,
 	InputSwitchModule,
 	FileUploadModule,
-	DocumentModule, 
-	LocataireRoutingModule
+	LocataireRoutingModule,
+	DocumentModule,
+	TableModule
     ],
     exports: []
 })

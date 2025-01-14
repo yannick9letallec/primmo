@@ -1,4 +1,5 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ViewChild, ContentChild, ContentChildren, ElementRef, TemplateRef } from '@angular/core';
+import { FileUploadModule } from 'primeng/fileupload';
 
 @Component({
   selector: 'app-document-partage',
@@ -6,28 +7,33 @@ import { Component, Input, Output, EventEmitter } from '@angular/core';
   styleUrl: './partage.component.sass'
 })
 export class PartageComponent {
+	@ViewChild('documents', { static: false }) fileUpload!: FileUploadModule;
+
 	@Output() documentsEmitter = new EventEmitter<File[]>()
 	@Output() typeDocumentEmitter = new EventEmitter<any>()
 	@Input() listeTypesDocument: any = []
 
 	constructor(){}
 
-	uploadedFiles: any = ''
+	uploadedFiles!: any 
 	associerTypesDocument: any
 
 	onFileSelect( e: any ){
 		console.log( "DOCUMENTS : " )
-		console.dir( e.currentFiles )
+		console.dir( e )
 		console.dir( this.listeTypesDocument )
 
 		// on associe a chaque File le plus petit id de type document
 		// !! cette valeur sera supprimée lors de l'envoi via FormData
-		e.currentFiles.forEach( ( file: any, a: any ) => {
+		e.forEach( ( file: any, a: any ) => {
 			this.associerTypeDocument( this.listeTypesDocument[0].id_type_document, file )
 		})
 
 		console.dir( this.listeTypesDocument )
-		this.documentsEmitter.emit( e.currentFiles )
+		console.log( "--", this.fileUpload )
+
+		this.uploadedFiles = e
+		this.documentsEmitter.emit( e )
 	}
 
 	onUpload( e: any ){
@@ -36,7 +42,24 @@ export class PartageComponent {
 		console.dir( e.currentFiles )
 	}
 
-        remove(event: Event, index: number) {
+        removeDocument( file_to_suppress: any ) {
+		console.log( "ON REMOVE DOCUMENT FUNCTION" )
+		console.log( typeof this.fileUpload )
+		console.dir(this.fileUpload )
+
+		let k = [] 
+		k = this.uploadedFiles.filter( ( f: any ) => {
+			console.log( f )
+			return f.name !== file_to_suppress.name	
+		})
+		console.dir( k )
+
+		// @ts-ignore
+		this.fileUpload._files = k
+
+		this.uploadedFiles = k
+		// this.fileUpload._files = k
+		this.documentsEmitter.emit( k )
 	        // this.onRemove.emit({ originalEvent: event, file: this.files[index] });
 	        // this.files.splice(index, 1);
 	        // this.checkFileLimit(this.files);

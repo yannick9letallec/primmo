@@ -6,9 +6,27 @@
 </div>
 
 <ng-template #listing>
-<p-table [value]="equipements" dataKey="id_equipement"
+
+   <!--              <p-inputicon> -->
+   <!--                  <i class="pi pi-search"></i> -->
+   <!--              </p-inputicon> -->
+   <!-- <ng-template #caption> -->
+   <!--      <div class="flex"> -->
+   <!--          <p-iconfield iconPosition="left" class="ml-auto"> -->
+   <!--              <input -->
+   <!--                  pInputText -->
+   <!--                  type="text" -->
+   <!--                  (input)="dt.filterGlobal($event.target.value, 'contains')" -->
+   <!--                  placeholder="Search keyword" -->
+   <!--              /> -->
+   <!--          </p-iconfield> -->
+   <!--      </div> -->
+   <!--  </ng-template> -->
+
+<p-table #dt [value]="equipements" dataKey="id_equipement"
 	[tableStyle]="{ 'min-width': '50rem' }" editMode="row" 
 	[paginator]="true" [rows]="50" 
+	[globalFilterFields]="['label']"
 	(onRowExpand)="onRowExpand($event)" (onRowCollapse)="onRowCollapse($event)" [expandedRowKeys]="expandedRows" >
 
     <ng-template pTemplate="header">
@@ -51,8 +69,10 @@
 				    <span>ASSOCIATIONS : </span>
 				    <div *ngIf="equipement.associations; else emptyAssociation">
 					    <ng-container *ngFor="let a of equipement.associations; index as i">
+						    <!-- TODO : HINT : ONBORDING : Préciser le type d'appartenance -->
+						    <span> Type Appartenance : {{ a.type_appartenance }} </span>
 						    <span> Label : {{ a.label }} </span>
-						    <span> Date Dépôt : {{ a.ts_date_creation }} </span>
+						    <span> Date Début : {{ a.ts_date_debut }} </span>
 					    </ng-container>
 				    </div>
 			    </div> 

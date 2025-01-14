@@ -1,4 +1,4 @@
-<p>Locataires works!</p>
+<p>Locataires works !</p>
 <a routerLink="./ajouter-locataire"> Ajouter Locataire </a>
 
 Actions :
@@ -7,3 +7,69 @@ Actions :
     <li>Display an 'add actif ' button</li>
     <li> gérer documents ( ajout, modification, suppression ) </li>
 </ul>
+
+<div *ngIf="!locataires.length; else listing">
+	<h2> Aucun locataire pour le moment ! </h2>
+</div>
+
+<ng-template #listing>
+	<p-table [value]="locataires" dataKey="id_locataire"
+		[tableStyle]="{ 'min-width': '50rem' }" editMode="row" 
+		[paginator]="true" [rows]="50" 
+		(onRowExpand)="onRowExpand($event)" (onRowCollapse)="onRowCollapse($event)" [expandedRowKeys]="expandedRows" >
+
+	    <ng-template pTemplate="header">
+		<tr>
+		    <th style="width: 5rem"></th>
+		    <th> Nom </th>
+		    <th> Prenom </th>
+		    <th> Date Naissance </th>
+		</tr>
+	    </ng-template>
+	    <ng-template pTemplate="body" let-locataire let-editing="editing" let-ri="rowIndex" let-expanded="expanded">
+		    <tr [pEditableRow]="locataire">
+			<td>
+			    <p-button type="button" [pRowToggler]="locataire" [text]="true" [rounded]="true" [plain]="true" [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" />
+			</td>
+			 <td>
+				<p-cellEditor>
+				    <ng-template pTemplate="input">
+				    </ng-template>
+				    <ng-template pTemplate="output">
+					{{locataire.label}}
+				    </ng-template>
+				</p-cellEditor>
+			    </td>
+			    <td >{{ locataire.nom }}</td>
+			    <td>{{ locataire.prenom }}</td>
+			    <td>{{ locataire.date_naissance }}</td>
+			    <td> <i class='pi pi-trash action_supprimer' (click)='supprimerLocataire( locataire.id_locataire )'></i> </td>
+		</tr>
+	    </ng-template>
+	    <ng-template pTemplate="rowexpansion" let-locataire>  
+		    <tr>
+			    <td> 
+			    </td>
+			    <td colspan="4"> 
+
+				   <div>
+					   <span> DOCUMENTS : </span>
+					   <div *ngIf="locataire.documents; else emptyDocument">
+						   <ng-container *ngFor="let doc of locataire.documents">
+							   <span> Label : {{ doc.label }} </span>
+							   <span> Date Dépôt : {{ doc.ts_date_creation }} </span>
+						   </ng-container>
+					    </div>
+				    </div>
+
+				    <ng-template #emptyDocument>
+					    <div>
+						Aucun document présent pour ce locataire.
+					    </div>
+				    </ng-template>
+			    </td>
+			    <td> </td>
+		    </tr>
+	    </ng-template>
+	</p-table>
+</ng-template>

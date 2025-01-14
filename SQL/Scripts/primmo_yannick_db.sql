@@ -51,7 +51,8 @@ INSERT INTO se.suivi_equipement_etat ( id_suivi, id_equipement, etat_equipement,
 
 
 -- SCHEMA LOCATION DATA
-INSERT INTO  location.locataire ( fk_type_locataire, fk_statut_locataire, nom, prenom ) VALUES (1,1,"Abessolo", "Gaetan");
+INSERT INTO  location.locataire ( fk_locataire_situation_pro, fk_locataire_statut_interne, nom, prenom ) 
+	VALUES ( 1, 1, 'Abessolo', 'Gaetan' );
 INSERT INTO location.location( fk_id_locataire, fk_id_actif, fk_type_exploitation, ts_date_signature_bail, ts_date_entrée, montant_loyer_initial_ttc, montant_charges_ttc, montant_garantie ) 
 	VALUES ( '01JABC8CB5X6KGB0HJYKHZJ9PH', '01J6T4SKDMCVC8XAB9EHE9HGBX', 1, '2024/05/24', '2024/05/29', 350.00, 50.00, 700.00 );
 	
