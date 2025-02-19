@@ -19,6 +19,35 @@
 	<li> ... </li>
 </ul>
 
+<h4> PROCESS LOCATAIRE : </h4>
+<ol>
+	<li> D'abord, le locataire est crée. Avec un statut en ouverture de dossier. </li>
+	<li> Ensuite, on crée une action ... </li>
+	<ol>
+		<li> ajout de documents </li>
+		<li> enregistrement d'une réservation </li>
+		<ol>
+			<li> enregistrement d'une reservation </li>
+			<li> demande une analyse approfondie :) </li>
+			<p>
+				Si réservation, 
+				Si réservation, la réservation aboutit t-elle ?
+				Oui, l'actif est occupé, et les arrhes à déduire des frais d'entrée
+				Non, l'actif est libéré, et les arrhes conservées.
+			</p>
+		</ol>
+		<li> enregistrement d'une location </li>
+		<ol>
+			<li> après une réervation </li>
+			<li> directement </li>
+		</ol>
+	</ol>
+	<li> à la date de fin de bail, ajouter une disponibilité réelle </li>
+	<li> ... </li>
+	<li> ... </li>
+</ol>
+
+
 <h4> TODOS  : </h4>
 <ul>
 	<li> Construire l'objet des 'associable' </li>
@@ -26,6 +55,19 @@
 </ul>
 
 <form id="locataireAjoutForm" [formGroup]="locataireAjoutForm"  (ngSubmit)="submitLocataireAjoutForm()">
+    <p> Tout actif est éligible pour enregistrer un locataire ( avec ou sans réservation ). 
+	<br />
+	L'actif final, associé au contrat de location, sera définit lors de l'étape de location.
+    </p>
+    <label for="id_actif_cible"> *Actif Cible : </label>
+    <p-cascadeselect formControlName="id_actif_cible" 
+	options="listeActifDisponible" 
+	optionLabel="label" 
+ 	optionGroupLabel="name" 
+  	optionGroupChildren="[]" 
+	[style]="{ minWidth: '14rem' }" 
+	placeholder="Selectionnez un actif :" />
+    <br />
 
     <label for="nom"> *Nom : </label>
     <input id="nom" formControlName="nom" type="text" pInputText placeholder="" />

@@ -88,6 +88,18 @@ export class PatrimoineService {
 	return this.http.get<Actif[]>( baseURL + 'actif/lister' )
   }
 
+  listerActifDisponible(): Observable<any> {
+	  console.log( 'SERVICE PATRIMOINE : lister Actifs Disponibles' );
+
+	return this.http.get<any[]>( baseURL + 'actif/lister-disponible' )
+  }
+
+  listerActifCible(): Observable<any> {
+	  console.log( 'SERVICE PATRIMOINE : lister Actifs Cibles' );
+
+	return this.http.get<any[]>( baseURL + 'actif/lister-cible' )
+  }
+
   listerTypesActif(): Observable<any[]> {
 	console.log( 'SERVICE PATRIMOINE : lister TYpes Actif' );
 

@@ -1,0 +1,21 @@
+with recursive groupes_physiques as ( 
+	select 
+		id_groupe_physique, 
+		label, 
+		fk_appartient_a, 
+		label as path 
+	from patrimoine.groupe_physique 
+	where fk_appartient_a is null 
+union
+	select 
+		gp.id_groupe_physique, 
+		gp.label, 
+		gp.fk_appartient_a, 
+		groupes_physiques.path ||  ' => ' || gp.label 
+	from patrimoine.groupe_physique gp 
+	inner join groupes_physiques on groupes_physiques.id_groupe_physique = gp.fk_appartient_a 
+), actifs as (
+	select 
+		id_actif, label 
+	from patrimoine.actif 
+) select id_groupe_physique, label, fk_appartient_a, path from groupes_physiques group by fk_appartient_a, label, id_groupe_physique, path;

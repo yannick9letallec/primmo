@@ -21,6 +21,7 @@ export class LocatairesAjoutComponent {
 	reservation: boolean = false
 
 	listeTypesDocument: any[] = []
+	listeActifDisponible: any[] = []
 	listeLocataireStatutInterne: any[] = []
 	listeLocataireSituationPro: any[] = []
 
@@ -28,6 +29,7 @@ export class LocatairesAjoutComponent {
 	mapDocumentToTypeDocument: Map<string, string> = new Map()
 
 	locataireAjoutForm = new FormGroup({
+		id_actif: new FormControl( null, [Validators.required] ),
 		situation_pro: new FormControl( 1, [] ),
 		statut_interne: new FormControl( 1, [] ),
 		nom: new FormControl( "", [] ),
@@ -50,6 +52,7 @@ export class LocatairesAjoutComponent {
 		console.log( "AJOUT LOCATAIRE ( OnInit ) : SNAPSHOT DATA" )
 		console.dir( this.route.snapshot.data )
 
+		this.listeActifDisponible = this.route.snapshot.data['listeActifDisponible']['rows']
 		this.listeTypesDocument = this.route.snapshot.data['listeTypesDocument']['rows']
 		this.listeLocataireSituationPro = this.route.snapshot.data['listeLocataireSituationPro']['rows']
 		this.listeLocataireStatutInterne = this.route.snapshot.data['listeLocataireStatutInterne']['rows']

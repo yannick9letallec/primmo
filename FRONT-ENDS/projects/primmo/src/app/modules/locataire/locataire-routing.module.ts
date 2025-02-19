@@ -4,6 +4,7 @@ import { RouterModule, Routes } from '@angular/router';
 // RESOLVERS
 import { ListerTypesDocumentResolver } from "../../resolvers/lister-types-document.resolver"
 
+import { ListerActifsCiblesResolver} from "../../resolvers/lister-actifs-cibles.resolver"
 import { ListerLocatairesResolver} from "../../resolvers/lister-locataires.resolver"
 import { ListerLocataireSituationProResolver } from "../../resolvers/lister-locataire-situation-pro.resolver"
 import { ListerLocataireStatutInterneResolver } from "../../resolvers/lister-locataire-statut-interne.resolver"
@@ -25,6 +26,7 @@ const routes: Routes = [
 		path: "ajouter-locataire", 
 		component: LocatairesAjoutComponent, 
 		resolve: { 
+			"listeActifDisponible": ListerActifsCiblesResolver, 
 			"listeLocataireSituationPro": ListerLocataireSituationProResolver, 
 			"listeLocataireStatutInterne": ListerLocataireStatutInterneResolver, 
 			"listeTypesDocument": ListerTypesDocumentResolver, 

@@ -427,6 +427,63 @@ router
 		context.response.body = { rows: list_result.rows }
 	})
 
+	.get( '/actif/lister-disponible', async ( context ) => {
+		console.log( 'Route : Actif Lister Disponible' )
+
+		const list_result = await logged_client.queryObject( "SELECT PATRIMOINE.ACTIF_LISTER_DISPONIBLE()" );
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+	.get( '/actif/lister-cible', async ( context ) => {
+		console.log( 'Route : Actif Lister Cible' )
+
+		const list_result = await logged_client.queryObject( `
+	    with recursive groupes_physiques as ( 
+			select 
+				id_groupe_physique, 
+			label, 
+			fk_appartient_a, 
+			label as path,
+		       	0 as depth	
+		from patrimoine.groupe_physique 
+		where fk_appartient_a is null 
+		union
+		select 
+			gp.id_groupe_physique, 
+			gp.label, 
+			gp.fk_appartient_a, 
+			groupes_physiques.path ||  ' => ' || gp.label,
+			depth + 1
+		from patrimoine.groupe_physique gp 
+		inner join groupes_physiques on groupes_physiques.id_groupe_physique = gp.fk_appartient_a 
+	), actifs as (
+	select 
+		id_actif, label 
+	from patrimoine.actif 
+	), base_hierarchy as (  
+	select 
+		gp.id_groupe_physique, 
+		gp.label as gp_label,
+		gp.path,
+		gp.depth,
+		a.id_actif,
+		a.label as a_label
+	from groupes_physiques gp
+	full outer join patrimoine.actif a on gp.id_groupe_physique = a.fk_groupe_physique
+	order by gp.path asc, gp.depth desc ) 
+	select 
+		gp_label, 
+		json_object_agg( coalesce( id_actif, 'null' ), a_label ) as liste_actifs
+	from base_hierarchy 
+	group by gp_label `);
+	// where ( a.est_disponible OR a.est_disponible is null )
+	
+		console.log( list_result )
+		context.response.body = { rows: list_result.rows }
+	})
+
+
 	await router.post( '/actif/ajouter', async ( context ) => {
 		console.log( 'Route : Actif Ajouter' )
 		const b = await context.request.body.json()

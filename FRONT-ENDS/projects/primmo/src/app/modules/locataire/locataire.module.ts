@@ -10,6 +10,7 @@ import { InputTextareaModule } from 'primeng/inputtextarea';
 import { CalendarModule } from 'primeng/calendar';
 import { InputSwitchModule } from 'primeng/inputswitch';
 import { FileUploadModule } from 'primeng/fileupload';
+import { CascadeSelectModule } from 'primeng/cascadeselect';
 
 import { LocatairesComponent } from './components/locataires.component'
 
@@ -34,7 +35,8 @@ import { DocumentModule } from '../document/document.module';
 	FileUploadModule,
 	LocataireRoutingModule,
 	DocumentModule,
-	TableModule
+	TableModule,
+	CascadeSelectModule 
     ],
     exports: []
 })
