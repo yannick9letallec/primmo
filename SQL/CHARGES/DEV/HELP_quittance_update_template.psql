@@ -1,0 +1,11 @@
+\set work_schema test
+
+\set quittance_tpl `cat ./quittance.md`
+\set quittance_email_tpl `cat ./quittance_email.md`
+
+
+UPDATE 
+	:work_schema.bien 
+SET 
+	config = config || hstore( 'quittance_tpl', :'quittance_tpl' ) || hstore( 'quittance_email_tpl', :'quittance_email_tpl' )
+WHERE id IN ( 1, 2, 3 );
