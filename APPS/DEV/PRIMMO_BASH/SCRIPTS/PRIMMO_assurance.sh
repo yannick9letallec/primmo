@@ -28,7 +28,7 @@ assurance () {
 			3)
 				export loc_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( nom, ' | ', statut, ' | ', statut_relance, ' | ', type_relance, ':', loc_id ) from ${SCHEMA}.assurance_habitation_situation() where statut ~ 'KO'" | gum choose --header="Rappel attestation d'Assurance :" --label-delimiter=":" --no-limit --output-delimiter=" " )
 
-				gum spin --title "[ En Cours ] Envoi email, Relance Attestation Assurance " -- bash -c './PRIMMO_envoyer_email_relance_attestation_assurance.sh 2>&1 | tee out.txt'
+				gum spin --title "[ En Cours ] Envoi email, Relance Attestation Assurance " -- bash -c './PRIMMO_envoyer_email_relance_attestation_assurance.sh 2>&1' # | tee out.txt'
 
 				if [ $? -eq 0 ] 
 				then

@@ -13,7 +13,7 @@ quittance () {
 
 
 	echo "- SECTION QUITTANCES -"
-	export quittance_dest_repo="./Files/QUITTANCES"
+	export quittance_dest_repo="../Files/QUITTANCES"
 
 	# A=$(gum choose --label-delimiter=":" "EDITER:1" "Lister Présents:2" "Lister Anciens:3" "Lister Congés:4" "Demander Congé:5" "Annuler Demande Congé:6" "Retour:8" )
 

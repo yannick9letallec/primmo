@@ -9,6 +9,14 @@
 . ./PRIMMO_utils.sh
 . PRIMMO_propriete.sh
 
+if [[ $ENV = 'prod' ]]; then
+	echo -e "ENVIRONNEMENT : PRODUCTION"
+elif [[ $ENV = 'dev' ]]; then
+	echo -e "ENVIRONNEMENT : DEV"
+elif [[ $ENV = 're7' ]]; then
+	echo -e "ENVIRONNEMENT : RE7"
+fi
+
 # ############### TMP WORK ZONE
 #############################
 

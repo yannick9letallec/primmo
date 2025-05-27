@@ -1,0 +1,76 @@
++ for id in ${loc_id}
+++ psql -U yannick -d test_0 --csv -t -c 'call primmo_bash_dev.assurance_habitation_generer_relance( 39 )'
+NOTICE:  EMAIL FMT: Bonjour **Mme Seve de Jardin Erika**,  
+
+
+pour information, l'attestation d'assurance habitation que vous nous avez fourni le : **2023-11-20**, par  **MMA**.  
+est arriveé à son terme depuis le **2024-06-02**.  
+
+
+Pour éviter toute situation délicate, je compte sur vous pour mettre à jour votre situation rapidement et me transmettre votre attestation actualisée.   
+
+
+Pour votre demande, merci de bien indiquer l'adresse suivante :  
+
+**38 rue Grande, Apt 1, 36 800 Saint Gaultier**  
+
+  
+
+En vous souhaitant une bonne réception   
+Cordialement   
+Mr Yannick Le Tallec  
+NOTICE:  Assurance Email TPL: Bonjour **{{ locataire_denomination }}**,  
+
+
+pour information, l'attestation d'assurance habitation que vous nous avez fourni le : **{{ date_emission }}**, par  **{{ assurance_emetteur }}**.  
+est arriveé à son terme depuis le **{{ date_expiration }}**.  
+
+
+Pour éviter toute situation délicate, je compte sur vous pour mettre à jour votre situation rapidement et me transmettre votre attestation actualisée.   
+
+
+Pour votre demande, merci de bien indiquer l'adresse suivante :  
+
+**{{ actif_adresse }}**  
+
+  
+
+En vous souhaitant une bonne réception   
+Cordialement   
+{{ bailleur_denomination }}  
+NOTICE:  	locataire_denomination : Mme Seve de Jardin Erika. assurance_emetteur : MMA. date_emisison : 2023-11-20.
++ relance=CALL
++ [[ dev = \p\r\o\d ]]
++ echo -e 454654646654
+454654646654
++ email_dest=yannick9letallec@gmail.com
+++ psql -U yannick -d test_0 -P format=unaligned -t -c 'select email_corps from primmo_bash_dev.assurance_resp_civ_relance order by id desc limit 1'
+++ pandoc -f markdown -t html
++ msg='<p>Bonjour <strong>Mme Seve de Jardin Erika</strong>,</p>
+<p>pour information, l’attestation d’assurance habitation que vous nous
+avez fourni le : <strong>2023-11-20</strong>, par
+<strong>MMA</strong>.<br />
+est arriveé à son terme depuis le <strong>2024-06-02</strong>.</p>
+<p>Pour éviter toute situation délicate, je compte sur vous pour mettre
+à jour votre situation rapidement et me transmettre votre attestation
+actualisée.</p>
+<p>Pour votre demande, merci de bien indiquer l’adresse suivante :</p>
+<p><strong>38 rue Grande, Apt 1, 36 800 Saint Gaultier</strong></p>
+<p>En vous souhaitant une bonne réception<br />
+Cordialement<br />
+Mr Yannick Le Tallec</p>'
++ mutt -d 5 -e 'set content_type=text/html' -s '[IMPORTANT] : Rappel Attestation Assurance Habitation' yannick9letallec@gmail.com
+++ echo '<p>Bonjour <strong>Mme Seve de Jardin Erika</strong>,</p>
+<p>pour information, l’attestation d’assurance habitation que vous nous
+avez fourni le : <strong>2023-11-20</strong>, par
+<strong>MMA</strong>.<br />
+est arriveé à son terme depuis le <strong>2024-06-02</strong>.</p>
+<p>Pour éviter toute situation délicate, je compte sur vous pour mettre
+à jour votre situation rapidement et me transmettre votre attestation
+actualisée.</p>
+<p>Pour votre demande, merci de bien indiquer l’adresse suivante :</p>
+<p><strong>38 rue Grande, Apt 1, 36 800 Saint Gaultier</strong></p>
+<p>En vous souhaitant une bonne réception<br />
+Cordialement<br />
+Mr Yannick Le Tallec</p>'
+Débuggage au niveau 5.
