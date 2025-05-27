@@ -6,14 +6,14 @@
 #	Charges / Régularisation : par (co)locataire ... filtrage par bien inutile
 
 # import des constantes et fonctions
-. ./COLOCATION_utils.sh
-. COLOCATION_propriete.sh
+. ./PRIMMO_utils.sh
+. PRIMMO_propriete.sh
 
 # ############### TMP WORK ZONE
 #############################
 
 ACTION_phrase="Que souhaitez vous faire ?"
-DOMAINE=$(gum choose --label-delimiter=':' --header="Quel domaine métier souhaitez-vous travailler ?" "Propriétés:1" "Colocataires:2" "Charges Collectives:3" "Régularisation:4"  "Quittances:5" "Assurances:6" "Reporting:7" "Quitter:8" )
+DOMAINE=$(gum choose --label-delimiter=':' --header="Quel domaine métier souhaitez-vous travailler ?" "Propriétés:1" "Locataires:2" "Charges Collectives:3" "Régularisation:4"  "Quittances:5" "Assurances:6" "Reporting:7" "Quitter:8" )
 QUITTER=false
 
 welcome () {
@@ -26,33 +26,33 @@ welcome () {
 
 		2)
 			echo "Dans : LOCATAIRES"
-			. COLOCATION_locataire.sh
+			. PRIMMO_locataire.sh
 			locataire
 			;;
 		3)
 			echo "Dans : CHARGES COLLECTIVES"
-			. ./COLOCATION_charge.sh
+			. ./PRIMMO_charge.sh
 			charge
 			;;
 
 		4)
 			echo "Dans : REGULARISATIONS"
-			. ./COLOCATION_regularisation.sh
+			. ./PRIMMO_regularisation.sh
 			regularisation
 			;;
 		5)
 			echo "Dans : QUITTANCES"
-			. ./COLOCATION_quittance.sh
+			. ./PRIMMO_quittance.sh
 			quittance
 			;;
 		6)
 			echo "Dans : ASSURANCES"
-			. ./COLOCATION_assurance.sh
+			. ./PRIMMO_assurance.sh
 			assurance
 			;;
 		7)
 			echo "Dans : REPORTINGS"
-			. ./COLOCATION_reporting.sh
+			. ./PRIMMO_reporting.sh
 			reporting
 			;;
 		8)
