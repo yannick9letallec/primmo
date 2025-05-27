@@ -2,7 +2,7 @@
 
 echo -e "[D] : FUNCTION generer_quittance_io"
 
-psql -U yannick -d test_0 -F'|' -P format=unaligned -tc "$1" | while IFS='|' read -r periode fichier nom_fichier; do
+psql -U ${PG_USER} -d ${DB} -F'|' -P format=unaligned -tc "${1}" | while IFS='|' read -r periode fichier nom_fichier; do
 	# quittance_nom_fichier=quittance_loc_id_${loc_id}${nom_prenom}${periode}.pdf
 
 	# bash adds a space from outer space, what's going on ?

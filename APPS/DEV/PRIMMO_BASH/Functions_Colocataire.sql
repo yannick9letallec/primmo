@@ -29,32 +29,35 @@ $$
 			order by c.id;
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-
+select primmo_bash_dev.lister_locataires( 4 );
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_presents( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_presents ( id_bien int )
 RETURNS table( id int, nom TEXT, prenom TEXT ) AS 
 $$
 select c.id, nom, prenom 
-			from primmo_bash_dev.locataire c 
-			inner join primmo_bash_dev.actif a on c.fk_actif = a.id 
-			inner join primmo_bash_dev.bien b on a.fk_bien = b.id
+			from locataire c 
+			inner join actif a on c.fk_actif = a.id 
+			inner join bien b on a.fk_bien = b.id
 			where b.id = id_bien 
-			and upper( periode_occupation ) is null 
-			or ( upper( periode_occupation ) is not null and periode_occupation @> current_date ) 
+			and ( 
+				upper( periode_occupation ) is null
+				or 
+				( upper( periode_occupation ) is not null and periode_occupation @> current_date )
+			) 
 			order by c.id; 
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-
+select primmo_bash_dev.lister_locataires_presents( 3 );
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_anciens( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_anciens ( id_bien int )
 RETURNS table( id int, nom TEXT, prenom TEXT ) AS 
 $$
 select c.id, nom, prenom 
-			from primmo_bash_dev.locataire c 
-			inner join primmo_bash_dev.actif a on c.fk_actif = a.id 
-			inner join primmo_bash_dev.bien b on a.fk_bien = b.id
+			from locataire c 
+			inner join actif a on c.fk_actif = a.id 
+			inner join bien b on a.fk_bien = b.id
 			where b.id = id_bien 
 			and current_date > upper( periode_occupation )  
 			order by c.id; 
@@ -129,8 +132,8 @@ $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.nb_locataires_present;
-CREATE OR REPLACE FUNCTION nb_locataires_present( d date )
+DROP FUNCTION IF EXISTS primmo_bash_dev.nb_locataires_present( d );
+CREATE OR REPLACE FUNCTION primmo_bash_dev.nb_locataires_present( d date default current_date )
 RETURNS integer AS
 $$
  declare
@@ -146,7 +149,7 @@ $$
    return nb_locataires;
  end
 $$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY definer volatile;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.total_loyer_payes_hc_a_date;
@@ -685,10 +688,291 @@ $$
 $$ LANGUAGE sql SET search_path TO primmo_bash_dev,public security DEFINER;
 COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Renvoi un statut simple des quittances par locataire. Formattage spécialisé pour GUM CHOOSE ';
 
+
+DROP procedure IF EXISTS primmo_bash_dev.assurance_habitation_generer_relance ( integer ) CASCADE;
+CREATE OR REPLACE procedure primmo_bash_dev.assurance_habitation_generer_relance( locataire_id integer default 0 ) 
+AS $$
+ 	declare
+		msg text;
+	begin
+		msg=( select assurance_attestaion_generer_corp_email( locataire_id ) );
+
+		insert into assurance_resp_civ_relance ( fk_locataire, email_corps ) values ( locataire_id, msg );
+	end
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security DEFINER;
+COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Gère l''émission d''une relance d''attestation d''assurance habitation, si besoin. ( Défault, périmée, alerte )';
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.assurance_attestaion_generer_corp_email ( integer ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.assurance_attestaion_generer_corp_email( locataire_id integer default 0 )
+RETURNS text AS
+$$
+ declare
+	assurance_type_relance char;
+	assurance_relance_tpl text;
+	assurance_relance_fmt text;
+	bailleur_denomination text;
+	actif_adresse text;
+	locataire_denomination text;
+	assurance_emetteur text = '';
+	date_emission text = '';
+	date_expiration text = '';
+	statut_text text;
+ begin
+	-- 0 - on recupere le type de relance à effectuer
+	assurance_type_relance=( select type_relance from assurance_habitation_situation() where loc_id = locataire_id );
+
+	case 
+		when assurance_type_relance = 'D' then
+			assurance_relance_tpl='assurance_email_default_tpl';
+		when assurance_type_relance = 'P' then
+			assurance_relance_tpl='assurance_email_perime_tpl';
+		when assurance_type_relance = 'A' then
+			assurance_relance_tpl='assurance_email_alerte_tpl';
+		else
+			assurance_relance_tpl='CAS NON GERE';
+	end case;
+
+	-- 1 - on recupere le tpl
+	select 
+		config -> assurance_relance_tpl,
+		config -> 'bailleur_denomination_sociale'
+	into
+		assurance_relance_tpl,
+		bailleur_denomination
+	from primmo_bash_dev.bien limit 1;
+
+	select 
+		concat_ws( ' ', denomination, nom, prenom ), 
+		a.adresse
+	into 
+		locataire_denomination, 
+		actif_adresse 
+	from locataire l		
+	inner join actif a on l.fk_actif = a.id
+	where l.id = locataire_id;
+	
+
+	-- doit prendre la dernière attestation fournie
+	-- et gérer les cas de reconction tacite ( upper( periode_assure ) is null )
+	select 
+		max( concat( emetteur )),
+		max( ts_date_emission ),
+		case
+			when max( upper( periode_assuree )) is not null then
+				max( upper( periode_assuree ))
+			when max( upper( periode_assuree )) is null then
+				( max( lower( periode_assuree )) + interval '12 month' )::date
+		end as date_expir
+	into assurance_emetteur, date_emission, date_expiration
+	from 
+		primmo_bash_dev.assurance_resp_civ
+	where fk_locataire = locataire_id;
+
+	assurance_relance_fmt = ( select assurance_attestation_email_remplir( 
+		assurance_relance_tpl, bailleur_denomination, locataire_denomination, actif_adresse, 
+		coalesce( assurance_emetteur, '' ), coalesce( date_emission, '' ), coalesce( date_expiration, '' ), 
+		'TMP STATUT TEXT' ) ); 
+
+
+	raise notice 'Assurance Email TPL: %', assurance_relance_tpl;
+	raise notice '	locataire_denomination : %. assurance_emetteur : %. date_emisison : %.', locataire_denomination , assurance_emetteur, date_emission;
+ 	return assurance_relance_fmt;
+end
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security definer volatile;
+COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Attestation Assurance Resp. Civile. Cette fonction génère l''email de relance en cas de defaut / alerte / péremption. Elle gère aussi le template à utiliser.';
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.assurance_habitation_situation( ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.assurance_habitation_situation( )
+RETURNS table( loc_id int, denomination text, nom TEXT, statut text, id_assurance int, statut_relance text, type_relance primmo_bash_dev.type_assurance_relance ) 
+AS $$
+		-- upper( periode_assuree ) is null = reconduction tacite
+		-- todo : add actif assuré ( adresse )?
+		-- cas : assurance sans limite de temps ( reconduction tacite )
+		-- sub query join required for the specific case when a locataire has several contracts, to keep only one ( the most recent )
+		with contrat_reconduction_tacite as (
+			-- returns max( lower ( periode_assuree ) ) pour les contrat d'assurance en reconduction tacite ( soit la derniere attestation )
+			select 
+				l.id,
+				max( lower( a.periode_assuree )::date ) filter ( where upper( a.periode_assuree ) is null ) as periode
+			from primmo_bash_dev.locataire l
+			inner join primmo_bash_dev.assurance_resp_civ a on a.fk_locataire = l.id
+			where upper( a.periode_assuree ) is null
+			group by grouping sets ( l.id ) 
+		), contrat_annuel_classique as (
+			select 
+				max( id ) as id,
+				fk_locataire,
+				-- max( ts_date_emission ) as date_emission,
+				max( upper( periode_assuree ) )::date as periode
+			from primmo_bash_dev.assurance_resp_civ
+			where fk_locataire not in ( select id from contrat_reconduction_tacite )
+			group by grouping sets ( fk_locataire )
+			order by fk_locataire
+		), relances as (
+			select 
+				l.id as loc_id,
+				count( r.id ) as nb_relances,
+				max( ts_date_relance )::date as d
+			from primmo_bash_dev.locataire l
+			left outer join primmo_bash_dev.assurance_resp_civ_relance r on r.fk_locataire = l.id
+			group by l.id
+		) select
+			l.id,
+			l.denomination,
+			l.nom,
+			case 
+				when c.id is null and rt.id is null then
+					'[ KO ] Aucun Document.'
+				-- assurance présente
+				when c.id is not null then
+					case 
+						-- contrat périodique
+						when c.periode is not null then
+							case 
+								-- périme sous 1 mois
+								when ( c.periode > current_date ) and ( c.periode < ( current_date + interval '1 month' ) ) then
+									concat_ws( ' ', '[ KO ] ALERTE. Expir dans',
+										c.periode - current_date,
+										'jour(s)' )
+								-- périme 
+								when c.periode < current_date then
+									'[ KO ] Périmé Depuis le ' || c.periode
+								-- periode couverte
+								when c.periode > current_date then
+									E'\t [ OK ] Expir dans ' || age( c.periode, current_date ) 
+							end
+	
+					end 
+					-- Contrat Reconductions Tacites ( pas de date de fin ) / en absence de date limite, on renvoi la date minimum 
+					when rt.id is not null then
+						 case
+								-- periode couverte 
+								when ( rt.periode + interval '1 years' ) > current_date then
+									concat_ws( ' ', E'\t [ OK ] RT. Jusque', ( rt.periode + interval '1 year' )::date )
+								-- périme sous 1 mois
+								when ( (  ( rt.periode  + interval '1 year' ) < current_date ) and 
+									 ( rt.periode  + interval '1 year' ) > ( current_date - interval '1 month' ) ) then
+										concat_ws( ' ', '[ KO ] RT. Alerte ! Expir dans', 
+											( select ( current_date - ( rt.periode + interval '1 year' )::date ) ),
+											'jour(s)' )
+								-- périme 
+								when  ( rt.periode + interval '1 year' ) < current_date then
+									concat_ws( ' ', '[ KO ] RT. Périmée depuis', rt.periode  ) 
+							end
+				end as statut,
+			c.id,
+			case 
+				when r.nb_relances = 0 then
+					E'\t 0 Relance.'
+				when r.nb_relances > 0 THEN
+					r.nb_relances || ' Relance(s). Dernière le ' || r.d::date
+			end as statut_relance,
+			case 
+				when c.id is null then
+					'D'::type_assurance_relance
+				-- assurance présente
+				when c.id is not null then
+					case 
+						-- contrat périodique
+						when c.periode <> '9999-12-31' then
+							case 
+								-- périme sous 1 mois
+								when ( c.periode > current_date ) and ( c.periode < ( current_date + interval '1 month' ) ) then
+									'A'::type_assurance_relance
+								-- périme 
+								when c.periode < current_date then
+									'P'::type_assurance_relance
+							end
+						-- Reconductions Tacites ( pas de date de fin ) :
+						else
+							case
+								-- périme sous 1 mois
+								when ( ( ( rt.periode + interval '1 year' ) < current_date ) and 
+									( ( rt.periode + interval '1 year' ) > ( current_date - interval '1 month' ) ) ) then
+									'A'::type_assurance_relance
+								-- périme 
+								when  ( rt.periode ) < current_date then
+									'P'::type_assurance_relance
+							end 
+					end 
+				end as type_relance -- D( Défault ) / P( périmé ) / A ( Alerte )
+		from locataire l
+		inner join actif act on act.id = l.fk_actif
+		left outer join relances r on r.loc_id = l.id
+		left outer join contrat_annuel_classique as c on l.id = c.fk_locataire
+		left outer join contrat_reconduction_tacite as rt on l.id = rt.id 
+		where 
+			act.est_a_assurer 
+		and
+		( 
+			upper( l.periode_occupation ) is null 
+			or 
+			current_date < upper( l.periode_occupation )
+		)
+		order by statut, l.id;
+
+		-- where c.id = id_locataire
+$$ 
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY definer volatile;
+COMMENT ON FUNCTION primmo_bash_dev.assurance_habitation_situation IS 'FUNCTION. Par défault filtre sur les locataires présents, et les actifs assurables, Renvoi la situation en regard de l''assurance habitaiton ( multirisque ).';
+
 \q
+				case 
+					when ( count( fk_locataire ) = 1 ) then
+					when ( count( fk_locataire ) > 1 ) then
+						max( upper( periode_assuree ) )::date
+				end as periode
+
 ---------------------
+---------------------
+---------------------
+select * from primmo_bash_dev.assurance_attestaion_generer_corp_email( 23 );
+
+call primmo_bash_dev.assurance_habitation_generer_relance( 23 );
+SELECT * FROM primmo_bash_dev.assurance_resp_civ_relance  WHERE fk_locataire = 18;
+
+select * from primmo_bash_dev.assurance_habitation_situation( ) order by loc_id;
+select type_relance from primmo_bash_dev.assurance_habitation_situation( ) WHERE loc_id = 23;
+
+select concat( nom, ' | ', statut, ' | ', statut_relance, ' | ', type_relance, ':', loc_id ) from ${SCHEMA}.assurance_habitation_situation() where statut ~ '^KO'
 
 
+TABLE primmo_bash_dev.locataire;
+TABLE primmo_bash_dev.actif;
+table primmo_bash_dev.assurance_resp_civ order by fk_locataire; 
+table primmo_bash_dev.assurance_resp_civ_relance order by fk_locataire; 
+
+update primmo_bash_dev.assurance_resp_civ set periode_assuree = daterange( '2024-05-29'::date, '2025-05-29'::date ) where fk_locataire = 9;
+
+delete from  primmo_bash_dev.assurance_resp_civ where id > 16;
+delete from  primmo_bash_dev.assurance_resp_civ_relance;
+
+
+
+select 
+	distinct ( fk_locataire, max( id ), periode_assuree)
+from primmo_bash_dev.assurance_resp_civ
+group by fk_locataire, periode_assuree 
+order by ( fk_locataire, max( id ) );
+
+
+select concat ( max( periode_assuree ) ) from primmo_bash_dev.assurance_resp_civ;
+
+select 
+	max( id ),
+	fk_locataire,
+	count( fk_locataire ),
+	case 
+		when ( count( fk_locataire ) = 1 ) then
+			concat( max( upper( periode_assuree ) ) )
+		when ( count( fk_locataire ) > 1 ) then
+			concat( max( upper( periode_assuree ) ) )
+	end
+from primmo_bash_dev.assurance_resp_civ
+group by grouping sets( fk_locataire )
+order by fk_locataire;
 
 
 
@@ -702,5 +986,6 @@ TABLE primmo_bash_dev.quittance;
 
 DELETE FROM primmo_bash_dev.quittance WHERE id > 7 AND fk_locataire = 5;
 
+select primmo_bash_dev.nb_locataires_present();
 
  select primmo_bash_dev.date_fin_bail ( 10 );

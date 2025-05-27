@@ -186,7 +186,7 @@ DROP FUNCTION IF EXISTS charges_sont_cloturees( int );
 CREATE OR REPLACE FUNCTION charges_sont_cloturees( IN locataire_id integer )
 RETURNS boolean AS
 $$
- 	select EST_CHARGE_CLOTURE from TEST.LOCATAIRE C where id = locataire_id;
+ 	select EST_CHARGE_CLOTURE from primmo_bash_dev.LOCATAIRE C where id = locataire_id;
 $$
 LANGUAGE sql VOLATILE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
 

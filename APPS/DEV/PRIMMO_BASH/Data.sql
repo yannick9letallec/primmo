@@ -10,8 +10,11 @@ TRUNCATE LIGNE_REGULARISATION RESTART identity cascade;
 -- TRUNCATE ligne_regularisation_type RESTART identity CASCADE ;
 
 
-\set quittance_tpl `cat ./quittance.md`
-\set quittance_email_tpl `cat ./quittance_email.md`
+\set quittance_tpl `cat ./Files/templates/quittance_fichier.md`
+\set quittance_email_tpl `cat ./Files/templates/quittance_email.md`
+\set assurance_email_alerte_tpl `cat ./Files/templates/assurance_attestation-relance_email_alerte.md`
+\set assurance_email_perime_tpl `cat ./Files/templates/assurance_attestation-relance_email_perime.md`
+\set assurance_email_default_tpl `cat ./Files/templates/assurance_attestation-relance_email_default.md`
 
 
 -- BIEN
@@ -23,7 +26,10 @@ INSERT INTO bien ( label, surface_totale, mise_en_service, teom, config, note ) 
 			[ 'bailleur_denomination_sociale', 'Mr Yannick Le Tallec' ],
 			[ 'quittance_lieux', 'Montlouis sur Loire' ],
 			[ 'quittance_tpl', :'quittance_tpl' ],
-			[ 'quittance_email_tpl', :'quittance_email_tpl' ]
+			[ 'quittance_email_tpl', :'quittance_email_tpl' ],
+			[ 'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl' ],
+			[ 'assurance_email_perime_tpl', :'assurance_email_perime_tpl' ],
+			[ 'assurance_email_default_tpl', :'assurance_email_default_tpl' ]
 		] ), 
 'Colocation de 7 chambres' ),
 ( 'Montlouis Atelier', 180, '01-07-2022', NULL, hstore( 
@@ -31,7 +37,10 @@ INSERT INTO bien ( label, surface_totale, mise_en_service, teom, config, note ) 
 			[ 'bailleur_adresse', '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire'],
 			[ 'bailleur_denomination_sociale', 'Mr Yannick Le Tallec' ],
 			[ 'quittance_lieux', 'Montlouis sur Loire' ],
-			[ 'quittance_tpl', :'quittance_tpl' ]
+			[ 'quittance_tpl', :'quittance_tpl' ],
+			[ 'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl' ],
+			[ 'assurance_email_perime_tpl', :'assurance_email_perime_tpl' ],
+			[ 'assurance_email_default_tpl', :'assurance_email_default_tpl' ]
 		] ),
 'Ensemble de 6 studios découpés dans ancien atelier' ),
 ( 'Saint Gaultier', 180, '01-07-2022', NULL, hstore( 
@@ -39,9 +48,23 @@ INSERT INTO bien ( label, surface_totale, mise_en_service, teom, config, note ) 
 			[ 'bailleur_adresse', '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire'],
 			[ 'bailleur_denomination_sociale', 'Mr Yannick Le Tallec' ],
 			[ 'quittance_lieux', 'Saint Gaultier' ],
-			[ 'quittance_tpl', :'quittance_tpl' ]
+			[ 'quittance_tpl', :'quittance_tpl' ],
+			[ 'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl' ],
+			[ 'assurance_email_perime_tpl', :'assurance_email_perime_tpl' ],
+			[ 'assurance_email_default_tpl', :'assurance_email_default_tpl' ]
 		] ),
-'Ensemble de logements ( 2 garages, 6 apartements, 2 commerces et réserve de croissance en comble de 125m2 environs.' );
+'Ensemble de logements ( 2 garages, 6 apartements, 2 commerces et réserve de croissance en comble de 125m2 environs.' ),
+( 'Thouars', 180, '01-05-2021', NULL, hstore( 
+	ARRAY[ [ 'propriete_adresse', '25 bis rue de la Porte au µPRévost, 79 100 Thouars' ],
+			[ 'bailleur_adresse', '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire'],
+			[ 'bailleur_denomination_sociale', 'SCI Kolenmen. Gérant : Mr Yannick Le Tallec' ],
+			[ 'quittance_lieux', 'Thouars' ],
+			[ 'quittance_tpl', :'quittance_tpl' ],
+			[ 'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl' ],
+			[ 'assurance_email_perime_tpl', :'assurance_email_perime_tpl' ],
+			[ 'assurance_email_default_tpl', :'assurance_email_default_tpl' ]
+		] ),
+'Ensemble de 2 apartements ( RDC : studio 29 m2, Et : Duplex : 63 m2 ). Cave en sous sol.' );
 
 
 -- ACTIF
@@ -56,34 +79,77 @@ INSERT INTO bien ( label, surface_totale, mise_en_service, teom, config, note ) 
 ( 6, 'Chambre 6', 1, 18, 'Taille moyenne. 2nd Et. Accès partagée avec 3 chambres. Charme : sous rampant partiel, volumes intéressant, rangement, belle vue dégagée en hauteur, Nég : ?'  ),
 ( 7, 'Chambre 7', 1, 19, '' );
 */
-INSERT INTO actif ( label, fk_bien, surface, adresse, note ) VALUES 
-( 'Chambre 1', 1, 20, '30 rue du Maréchal Foch, N°7, Chambre 1, 37 270 Montlouis sur Loire', 'La plus grande ( + confort, - prix ( non bloquant )). Au RDC ( facile d''accès ), proche porte entrée. Atout charme ( sol travertin, grande cheminée ornementale, mobilier qualitatif. Nég : prix, proche PE. ') ,
-( 'Chambre 2', 1, 16, '30 rue du Maréchal Foch, N°7, Chambre 2, 37 270 Montlouis sur Loire', 'Taille moyenne. 1er Et. Accès partagée avec 3 chambres. Charme : sol parquet rustique. Jolie Cheminée. Murs finition vynile. Nég : sous escalier.' ),
-( 'Chambre 3', 1, 14, '30 rue du Maréchal Foch, N°7, Chambre 3, 37 270 Montlouis sur Loire', 'Taille moyenne. 1er Et. Accès partagée avec 3 chambres. Charme : sol parquet rustique. Niche avec bureau intégré. Vue jardin. Nég : Collée SDB + cloison ch4' ),
-( 'Chambre 4', 1, 14, '30 rue du Maréchal Foch, N°7, Chambre 4, 37 270 Montlouis sur Loire', 'Taille moyenne. 1er Et. Accès partagée avec 3 chambres. Charme : sol parquet rustique. Sous bassement mûr en pierre. Vue jardin. Nég : cloison ch3' ) ,
-( 'Chambre 5', 1, 10, '30 rue du Maréchal Foch, N°7, Chambre 5, 37 270 Montlouis sur Loire', 'La plus petite. 2nd Et. Accès partagée avec 3 chambres. Charme : sous rampant. Grand rangement. Idéal petit budget / étudiant ( calme, prix ) / pied à terre. Nég : ?' ),
-( 'Chambre 6', 1, 18, '30 rue du Maréchal Foch, N°7, Chambre 6, 37 270 Montlouis sur Loire', 'Taille moyenne. 2nd Et. Accès partagée avec 3 chambres. Charme : sous rampant partiel, volumes intéressant, rangement, belle vue dégagée en hauteur, Nég : ?'  ),
-( 'Chambre 7', 1, 19, '30 rue du Maréchal Foch, N°7, Chambre 7, 37 270 Montlouis sur Loire', '' ),
-( 'Studio 1', 2, 38, '30 rue du Maréchal Foch, Studio 1, 37 270 Montlouis sur Loire', '' ),
-( 'Studio 2', 2, 30, '30 rue du Maréchal Foch, Studio 2, 37 270 Montlouis sur Loire', '' ),
-( 'Studio 3', 2, 20, '30 rue du Maréchal Foch, Studio 3, 37 270 Montlouis sur Loire', '' ),
-( 'Studio 4', 2, 20, '30 rue du Maréchal Foch, Studio 4, 37 270 Montlouis sur Loire', '' ),
-( 'Studio 5', 2, 28, '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire', '' ),
-( 'Studio 6', 2, 22, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
-( 'Appt 1', 3, 35, '38 rue Grande, Apt 1, 36 800 Saint Gaultier', 'T2 - 1er logement situé sous les combles, côté jardin. Combles ayant servies d''atelier' ),
-( 'Appt 2', 3, 43, '38 rue Grande, Apt 2, 36 800 Saint Gaultier', 'T2 - Dans la tour, au premier palier.' ),
-( 'Appt B', 3, 29, '38 rue Grande, Apt B, 36 800 Saint Gaultier', 'T1 - Ex projet Air B''n''B. Situé au dessus de l''ancienne bouquinerie' ),
-( 'Appt 3', 3, 36, '38 rue Grande, Apt 3, 36 800 Saint Gaultier', 'DUPLEX. Dans la tour, au premier palier.' ),
-( 'Appt 4', 3, 36, '38 rue Grande, Apt 4, 36 800 Saint Gaultier', 'Au RDC, dans le bâtiment côté jardin.' ),
-( 'Appt 6', 3, 40, '38 rue Grande, Apt 6, 36 800 Saint Gaultier', 'T3 - 1er logement situé sous les combles, côté jardin. Combles ayant servies d''atelier' ),
-( 'Commerce 1', 3, 36, '38 rue Grande, MMA, 36 800 Saint Gaultier', 'MMA ...' ),
-( 'Commerce 2', 3, 30, '36 rue Grande 36 800 Saint Gaultier', 'Ex bouquinerie. Située au 36 rue Grande ...' ),
-( 'Garage 1', 3, 20, 'rue du centre, Garage 1, 36 800 Saint Gaultier', '' ),
-( 'Garage 2', 3, 20, 'rue du centre, Garage 2, 36 800 Saint Gaultier', '' );
+INSERT INTO actif ( label, fk_bien, surface, est_a_assurer, adresse, note ) VALUES 
+( 'Chambre 1', 1, 20, TRUE, '30 rue du Maréchal Foch, N°7, Chambre 1, 37 270 Montlouis sur Loire', 'La plus grande ( + confort, - prix ( non bloquant )). Au RDC ( facile d''accès ), proche porte entrée. Atout charme ( sol travertin, grande cheminée ornementale, mobilier qualitatif. Nég : prix, proche PE. ') ,
+( 'Chambre 2', 1, 16, TRUE, '30 rue du Maréchal Foch, N°7, Chambre 2, 37 270 Montlouis sur Loire', 'Taille moyenne. 1er Et. Accès partagée avec 3 chambres. Charme : sol parquet rustique. Jolie Cheminée. Murs finition vynile. Nég : sous escalier.' ),
+( 'Chambre 3', 1, 14, TRUE, '30 rue du Maréchal Foch, N°7, Chambre 3, 37 270 Montlouis sur Loire', 'Taille moyenne. 1er Et. Accès partagée avec 3 chambres. Charme : sol parquet rustique. Niche avec bureau intégré. Vue jardin. Nég : Collée SDB + cloison ch4' ),
+( 'Chambre 4', 1, 14, TRUE, '30 rue du Maréchal Foch, N°7, Chambre 4, 37 270 Montlouis sur Loire', 'Taille moyenne. 1er Et. Accès partagée avec 3 chambres. Charme : sol parquet rustique. Sous bassement mûr en pierre. Vue jardin. Nég : cloison ch3' ) ,
+( 'Chambre 5', 1, 10, TRUE, '30 rue du Maréchal Foch, N°7, Chambre 5, 37 270 Montlouis sur Loire', 'La plus petite. 2nd Et. Accès partagée avec 3 chambres. Charme : sous rampant. Grand rangement. Idéal petit budget / étudiant ( calme, prix ) / pied à terre. Nég : ?' ),
+( 'Chambre 6', 1, 18, TRUE, '30 rue du Maréchal Foch, N°7, Chambre 6, 37 270 Montlouis sur Loire', 'Taille moyenne. 2nd Et. Accès partagée avec 3 chambres. Charme : sous rampant partiel, volumes intéressant, rangement, belle vue dégagée en hauteur, Nég : ?'  ),
+( 'Chambre 7', 1, 19, TRUE, '30 rue du Maréchal Foch, N°7, Chambre 7, 37 270 Montlouis sur Loire', '' ),
+( 'Studio 1', 2, 38, TRUE, '30 rue du Maréchal Foch, Studio 1, 37 270 Montlouis sur Loire', '' ),
+( 'Studio 2', 2, 30, TRUE, '30 rue du Maréchal Foch, Studio 2, 37 270 Montlouis sur Loire', '' ),
+( 'Studio 3', 2, 20, TRUE, '30 rue du Maréchal Foch, Studio 3, 37 270 Montlouis sur Loire', '' ),
+( 'Studio 4', 2, 20, TRUE, '30 rue du Maréchal Foch, Studio 4, 37 270 Montlouis sur Loire', '' ),
+( 'Studio 5', 2, 28, TRUE, '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire', '' ),
+( 'Studio 6', 2, 22, TRUE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' );
+INSERT INTO actif ( label, fk_bien, surface, est_a_assurer, adresse, note ) VALUES 
+( 'Appt 1', 3, 35, TRUE, '38 rue Grande, Apt 1, 36 800 Saint Gaultier', 'T2 - 1er logement situé sous les combles, côté jardin. Combles ayant servies d''atelier' ),
+( 'Appt 2', 3, 43, TRUE, '38 rue Grande, Apt 2, 36 800 Saint Gaultier', 'T2 - Dans la tour, au premier palier.' ),
+( 'Appt B', 3, 29, TRUE, '38 rue Grande, Apt B, 36 800 Saint Gaultier', 'T1 - Ex projet Air B''n''B. Situé au dessus de l''ancienne bouquinerie' ),
+( 'Appt 3', 3, 36, TRUE, '38 rue Grande, Apt 3, 36 800 Saint Gaultier', 'DUPLEX. Dans la tour, au premier palier.' ),
+( 'Appt 4', 3, 36, TRUE, '38 rue Grande, Apt 4, 36 800 Saint Gaultier', 'Au RDC, dans le bâtiment côté jardin.' ),
+( 'Appt 6', 3, 40, TRUE, '38 rue Grande, Apt 6, 36 800 Saint Gaultier', 'T3 - 1er logement situé sous les combles, côté jardin. Combles ayant servies d''atelier' ),
+( 'Commerce 1', 3, 36, TRUE, '38 rue Grande, MMA, 36 800 Saint Gaultier', 'MMA ...' ),
+( 'Commerce 2', 3, 30, TRUE, '36 rue Grande 36 800 Saint Gaultier', 'Ex bouquinerie. Située au 36 rue Grande ...' ),
+( 'Garage 1', 3, 20, FALSE, 'rue du centre, Garage 1, 36 800 Saint Gaultier', '' ),
+( 'Garage 2', 3, 20, FALSE,'rue du centre, Garage 2, 36 800 Saint Gaultier', '' ),
+( 'Grande Comble', 3, 100, FALSE, '', 'Potentiel.' ),
+( 'Petite Comble', 3, 100, FALSE, '', 'Potentiel. Actuellement Atelier.' ),
+( 'Petit Cellier', 3, 30, FALSE, '', 'Potentiel. Sous Appt 6. Réserve locataire Appt 4.' ),
+( 'Grand Cellier', 3, 50, FALSE, '', 'Potentiel. Sous Appt 1. Réserve locataire Appt 4.' );
+INSERT INTO actif ( label, fk_bien, surface, est_a_assurer, adresse, note ) VALUES 
+( 'Studio RDC', 4, 29, TRUE, '', 'RDC.' ),
+( 'Duplex 1er', 4, 60, TRUE, '', 'Duplex...' );
 
 
--- COLOCATAIRES :: REAL DATA
-	INSERT INTO locataire( denomination, prenom, nom, email, fk_actif, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, est_entree_directe, note ) VALUES 
+
+-- LOCATAIRES :: REAL DATA
+INSERT INTO locataire( denomination, prenom, nom, email, fk_actif, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, est_entree_directe, note ) VALUES 
+( 'Melle', 'Celena', 'Silvera', 'soojinren11@gmail.com', 10, '[2025-05-07,]'::daterange, 360, 360, 20, TRUE, ''),
+( 'Mr', 'Jerôme', 'Renard', 'fox037@gmail.com', 13, '[2024-01-11,]'::daterange, 370, 370, 15, TRUE, ''),
+( 'Mr', 'Mathéo', 'Menguy', 'math.menguy49@gmail.com', 11, '[2025-02-26,]'::daterange, 360, 360, 20, TRUE, ''),
+( 'Mr', 'Yohan', 'Dion', 'yohan.dion46@gmail.com', 11, '[2024-03-15,2025-02-18]'::daterange, 355, 355, 15, TRUE, ''),
+( 'Mr', 'Anthonin', 'Pigné', 'pigne.antonin@gmail.com', 8, '[2023-09-16,]'::daterange, 455, 455, 15, TRUE, ''),
+( 'Mr', 'Tavarez', 'El Farisse', 'el.rachid60@hotmail.fr', 11, '[2023-06-03,2024-02-28]'::daterange, 335, 335, 15, TRUE, ''),
+( 'Mr', 'Stéphane', 'Bernardini', 's.bernardini99@gmail.com', 12, '[2021-12-15,2022-03-22]'::daterange, 335, 335, 15, TRUE, ''),
+( 'Mr', 'Aldrick', 'Blot', 'aldrick.blot@hotmail.fr', 8, '[2022-08-20,2023-08-26]'::daterange, 435, 435, 15, TRUE, ''),
+( 'Mr', 'Jessy', 'Vacher-Rouget', 'jessy.vacher@gmail.com', 9, '[2022-05-15,2025-05-31]'::daterange, 385, 385, 15, TRUE, ''),
+( 'Mr', 'Didier', 'Launay', 'didping@orange.fr', 13, '[2021-07-08,2023-12-30]'::daterange, 335, 335, 15, TRUE, ''),
+( 'Mr', 'Johny', 'Gallois', 'pbouchekioua@udaf37.fr', 10, '[2021-07-19,2024-05-31]'::daterange, 310, 310, 15, TRUE, ''),
+( 'Mr', 'Yohan', 'Quantin', 'yohan85.quentin@gmail.com', 9, '[2021-07-10,2022-05-07]'::daterange, 380, 380, 15, TRUE, ''),
+( 'Melle', 'Marie', 'Lucas', '', 8, '[2021-09-03,2022-07-07]'::daterange, 435, 435, 15, TRUE, '');
+
+INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree, adresse_assuree, emetteur, note ) VALUES 
+( 1, '2025-05-09', '[2025-05-09,2025-12-28]', '', 'Crédit Agricole', '' ),
+( 2, '2024-08-01', '[2024-01-13,2025-03-31]', '', 'Macif', '' ),
+( 2, '2025-05-22', '[2025-04-01,]', '', 'Macif', '' ),
+( 3, '2025-05-09', '[2025-05-09,2025-12-28]', '', 'Crédit Agricole', '' ),
+( 4, '2024-03-13', '[2024-03-15,2024-12-31]', '', 'MatMut', '' ),
+( 5, '2023-09-16', '[2023-09-17,2024-09-17]', '', 'Lemonade', '' ),
+( 5, '2025-05-22', '[2024-09-17,2025-09-16]', '', 'Lemonade', '' ),
+( 6, '2023-06-05', '[2023-06-05,2024-06-04]', '', 'Acheel', '' ),
+( 7, '2021-12-18', '[2021-12-15,2022-04-01]', '', 'Macif', '' ),
+( 9, '2022-02-25', '[2022-06-01,2022-12-31]', '', 'MatMut', '' ),
+( 9, '2023-10-22', '[2023-10-22,2023-12-31]', '', 'MatMut', '' ),
+( 10, '2021-07-06', '[2021-07-08,2022-07-01]', '', 'Banque Populaire ( Val de France )', '' ),
+( 11, '2022-12-06', '[2022-07-19,2023-07-19]', '', 'Crédit Mutuel', '' ),
+( 11, '2021-07-13', '[2021-07-19,2022-07-19]', '', 'Crédit Mutuel', '' ),
+( 13, '2021-08-18', '[2021-08-28,2022-08-27]', '', 'Allianz', '' );
+
+
+-- debut à 14
+INSERT INTO locataire( denomination, prenom, nom, email, fk_actif, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, est_entree_directe, note ) VALUES 
 ( 'Melle', 'Lorada', 'Pichon', 'lorada1pichon@gmail.com', 2, '[2023-12-12,2024-02-24]'::daterange, 340, 680, 30, FALSE, ''),
 ( 'Mr', 'Billy', 'Banc', 'darksopra@gmail.com', 1, '[2023-12-11, 2024-03-31]', 450, 900, 30, TRUE, ''),
 ( 'Mr', 'Florentin', 'Hucault', 'florentinhucault95@gmail.com',  4, '[2024-02-03, 2024-06-06]', 340, 680, 50, TRUE, ''),
@@ -96,6 +162,58 @@ INSERT INTO actif ( label, fk_bien, surface, adresse, note ) VALUES
 ( 'Melle', 'Lucie', 'Beya', 'luciebeya.athenza@gmail.com', 1, '[2025-02-01,]'::daterange, 400, 800, 50, TRUE, ''),
 ( 'Mr', 'Chris', 'Boulou', 'wilmailkrisboulou@gmail.com', 5, '[2025-02-14,]'::daterange, 280, 560, 50, FALSE, ''),
 ( 'Melle', 'Noémie', 'Bourdeau-Venault', 'noemiebourdeau.v@gmail.com', 4, '[2025-06-01,]'::daterange, 340, 680, 50, FALSE, '');
+
+INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree, adresse_assuree, emetteur, note ) VALUES 
+( 14, '2023-12-15', '[2023-12-14,2024-12-14]', '', 'CIC', '' ),
+( 15, '2023-12-13', '[2023-12-14,2024-12-14]', '', 'Lemonade', '' ),
+( 16, '2024-02-19', '[2024-02-03,2025-03-02]', '', 'Crédit Mutuel', '' ),
+( 18, '2024-04-03', '[2024-04-06,]', '', 'MAIF', '' ),
+( 18, '2025-05-22', '[2025-01-01,]', '', 'MAIF', '' ),
+( 19, '2024-04-22', '[2024-04-23,2025-04-22]', '', 'Direct Assurance', '' ),
+( 19, '2024-11-26', '[2024-11-26,2025-12-31]', '', 'Banque Populaire', '' ),
+( 20, '2024-10-07', '[2024-10-23,2025-09-10]', '', 'GMF', '' ),
+( 21, '2024-10-07', '[2024-10-28,2025-10-27]', '', 'GMF', '' ),
+( 22, '2024-10-24', '[2024-10-28,2025-10-27]', '', 'Cardiff IARD', '' ),
+( 24, '2025-02-24', '[2025-02-24,2026-02-23]', '', 'Allianz', '' ); -- boulou
+
+
+-- début : 26
+INSERT INTO locataire( denomination, prenom, nom, email, fk_actif, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, est_entree_directe, note ) VALUES 
+( 'Mr', 'Adrien', 'Thomas', 'annunaki49300@free.fr ', 29, '[2019-08-01,2022-06-30]'::daterange, 405, 405, 10, true, ''),
+( 'Mr', 'Etienne', 'Du Fay de Choisinet', 'edufaydechoisinet@gmail.com', 28, '[2021-09-05,2022-07-09]'::daterange, 275, 290, 15, true, ''),
+( 'Melle', 'Chloé', 'Guérin', 'c.guerin338@laposte.net', 28, '[2022-07-19,2024-07-17]'::daterange, 295, 295, 15, true, ''),
+( 'Melle', 'Laurene', 'Devaux', 'marc.devaux0412@orange.fr', 28, '[2020-08-31,2021-09-04]'::daterange, 275, 275, 15, true, ''),
+( 'Mr', 'Johny', 'Dubien', 'dubienjohnny4@gmail.com', 29, '[2023-05-11,]'::daterange, 435, 450, 15, true, ''),
+( 'Melle', 'Mathilde', 'Champagne', 'm.champagne2002@gmail.com', 28, '[2024-09-07,]'::daterange, 335, 335, 15, true, '');
+
+INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree, adresse_assuree, emetteur, note ) VALUES 
+( 27, '2021-09-06', '[2021-09-06,2022-09-04]', '', 'Mutuelle de Poitiers Assurance', '' ),
+( 28, '2022-07-18', '[2022-07-21,2023-07-01]', '', 'AXA', '' ),
+( 29, '2022-07-18', '[2022-07-21,2023-07-01]', '', 'Macif', '' ),
+( 30, '2023-05-10', '[2023-05-10,2024-02-01]', '', 'GMF', '' ),
+( 30, '2025-02-27', '[2025-02-27,2026-03-05]', '', 'Crédit Agricole', '' ),
+( 31, '2024-09-07', '[2024-09-07,]', '', 'MACIF', '' );
+
+
+-- debut 32
+INSERT INTO locataire( denomination, prenom, nom, email, fk_actif, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, est_entree_directe, note ) VALUES 
+( 'Mr', 'Vivien', 'Gaillard', 'vivien.gaillard07@gmail.com', 15, '[2024-07-27,]'::daterange, 360, 360, 30, true, 'Elec Fournie : +50€ ( total : 440 € )'),
+( 'Melle', 'Selma', 'Pirot', 'selmapirot53@gmail.com', 16, '[2025-02-27,]'::daterange, 320, 320, 15, true, 'Elec Fournie : +65€ ( total : 400 € )'),
+( 'Mme', 'Laurence', 'Leva', '', 22, '[2024-12-01,]'::daterange, 41.25, 50, 0, true, ''),
+( 'Mr', 'Bruno', 'Chartier', '', 23, '[2024-11-21,]'::daterange, 41.60, 50, 0, true, ''),
+( 'Sté', '', 'CORTE', 'contact@events37.fr', 23, '[2023-12-01,2024-11-01]'::daterange, 45.80, 50, 0, true, ''),
+( 'Mr', 'Abdelaziz', 'Zimmaro', '', 22, '[2023-11-02,2024-11-20]'::daterange, 45.80, 50, 0, true, ''),
+( 'Mr', 'Gérard', 'Lecroq', '', 18, '[2014-10-08,]'::daterange, 250, 250, 10, true, ''),
+( 'Mme', 'Erika', 'Seve de Jardin', 'boem@live.fr', 14, '[2016-06-01,]'::daterange, 259, 259, 20, true, ''),
+( 'Sté', 'Guy Meunier', 'MMA', 'murielle.marechal@mma.fr', 20, '[1991-12-17,]'::daterange, 250, 250, 17.14, true, '');
+
+INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree, adresse_assuree, emetteur, note ) VALUES 
+( 32, '2025-05-22', '[2024-10-01,2025-09-30]', '', 'AXA', '' ),
+( 33, '2025-02-28', '[2025-02-28,2026-02-01]', '', 'AXA', '' ),
+( 38, '2021-07-06', '[2021-07-06,2022-07-01]', '', 'Filiassur', '' ),
+( 38, '2025-01-03', '[2025-02-01,2026-01-31]', '', 'La Banque Postale Assurance', '' ),
+( 39, '2023-11-20', '[2023-06-01,2024-06-01]', '', 'MMA', '' );
+
 -- DML : SITUATION LOCATIVE A DATE
 	-- selectionner les chambres libres
 	-- selectionner les chambres louées
@@ -112,9 +230,10 @@ ALTER TABLE charges DISABLE TRIGGER ALL;
     -- EAU : pas / peu de variation saisonnière. Linéaire au nombre d''occupant. Fractionnable. Donc moyenne basée sur les factures est OK
 INSERT INTO charges ( fk_type_charge, fk_bien, fk_locataire, date_emission, periode, montant, note, file_name ) VALUES 
 ( 1, 1, null, '2023-11-21', '[2022-10-04, 2023-08-22)', 98.30, 'réelle', NULL ),
-( 1, 1, null, '2024-05-10', '[2023-08-22, 2024-09-16)', 527.80, 'estimative', NULL);
---( 1, 1, null, '2024-11-18', '[2023-08-22, 2024-09-16]', 427.08, 'réelle', NULL );
---( 1, 1,  1,null, '2024-05-10', '[2023-08-22, 2024-03-31)', 100.72, 'estimative', NULL );
+( 1, 1,  1,null, '2024-05-10', '[2023-08-22, 2024-03-31)', 100.72, 'estimative', NULL ),
+( 1, 1, null, '2024-11-18', '[2023-08-22, 2024-09-16]', 427.08, 'réelle', NULL ),
+-- ( 1, 1, null, '2024-05-10', '[2023-08-22, 2024-09-16)', 527.80, 'estimative', NULL);
+( 1, 1, null, '2025-05-09', '[2024-09-16, 2025-03-31]', 155.05, 'estimative', NULL );
    
     
    -- GAZ : pas / Saisonnalité forte. Linéaire au nombre d''occupant. Fractionnable. Donc moyenne basée sur les factures est OK.
@@ -135,7 +254,9 @@ INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, 
 ( 2, 1, '2024-12-15', '[2024-11-04, 2024-12-04)', 426.63, 'Energie - a4JSm000001ECyZ.pdf', '' ),
 ( 2, 1, '2025-01-15', '[2024-12-04, 2025-01-04)', 600.11, 'Energie - a4JSm000001UZpP.pdf', '' ),
 ( 2, 1, '2025-02-15', '[2025-01-04, 2025-02-04)', 731.59, 'Energie - a4JSm000001jNhi.pdf', '' ),
-( 2, 1, '2025-03-15', '[2025-02-04, 2025-03-04)', 557.73, 'Energie - a4JSm000001wlr1.pdf', '' );
+( 2, 1, '2025-03-15', '[2025-02-04, 2025-03-04)', 557.73, 'Energie - a4JSm000001wlr1.pdf', '' ),
+( 2, 1, '2025-04-15', '[2025-03-04, 2025-04-04)', 372.41, 'Energie - a4JSm0000028Phh.pdf', '' ),
+( 2, 1, '2025-05-15', '[2025-04-04, 2025-05-04)', 145.52, 'Energie - a4JSm000002KVJZ.pdf', '' );
 
 /*------------------------   	
    	( 2, '2025-02-15', '[2025-01-04, 2025-02-04)', 731.59, NULL, 'Energie - a4JSm000001jNhi.pdf' ),
@@ -151,7 +272,8 @@ INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, 
 ( 3, 1, '2024-08-07', '[2024-06-06, 2024-08-06)', 199.29, NULL ),
 ( 3, 1, '2024-10-07', '[2024-08-06, 2024-10-06)', 190.94, NULL ),
 ( 3, 1, '2024-12-08', '[2024-10-06, 2024-12-06)', 246.24, NULL ),
-( 3, 1, '2025-02-10', '[2024-12-06, 2025-02-06)', 324.93, NULL );
+( 3, 1, '2025-02-10', '[2024-12-06, 2025-02-06)', 324.93, NULL ),
+( 3, 1, '2025-04-07', '[2025-02-06,2025-04-06)', 228.99, NULL );;
    
    -- TEOM : pas de variation saisonnière. Indépendant du nombre d''occupant ( le plus d'occupants, le moins la charge ). Fractionnable. Donc moyenne basée sur les factures est OK.'
 INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, file_name  ) VALUES 

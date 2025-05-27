@@ -47,6 +47,28 @@ $$
 LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
 
 
+DROP FUNCTION IF EXISTS primmo_bash_dev.assurance_attestation_email_remplir( TEXT, TEXT, TEXT, TEXT, TEXT, text, TEXT, text ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.assurance_attestation_email_remplir( email_fmt TEXT, bailleur_denomination TEXT, locataire_denomination TEXT, actif_adresse text, 
+	assurance_emetteur TEXT DEFAULT '', date_emission TEXT DEFAULT '', date_expiration TEXT DEFAULT '', statut_text TEXT DEFAULT '')
+RETURNS text AS $$
+begin
+		-- substitution des variables et enregistrement
+		select replace( email_fmt, '{{ bailleur_denomination }}', bailleur_denomination ) into email_fmt;
+		select replace( email_fmt, '{{ locataire_denomination }}', locataire_denomination ) into email_fmt;
+		select replace( email_fmt, '{{ actif_adresse }}', actif_adresse ) into email_fmt;
+		select replace( email_fmt, '{{ assurance_emetteur }}', assurance_emetteur ) into email_fmt;
+		
+		select replace( email_fmt, '{{ date_emission }}', date_emission ) into email_fmt;
+		select replace( email_fmt, '{{ date_expiration }}', date_expiration ) into email_fmt;
+		select replace( email_fmt, '{{ statut_text }}', statut_text ) into email_fmt;
+
+		raise notice 'EMAIL FMT: %', email_fmt;
+		return email_fmt;
+	END;
+$$
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
+
+
 DROP FUNCTION IF EXISTS primmo_bash_dev.calcul_nb_jours_prorata( date, date ) CASCADE;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.calcul_nb_jours_prorata( fin date, deb date )
 RETURNS int AS $$

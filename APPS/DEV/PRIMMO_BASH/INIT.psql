@@ -2,6 +2,9 @@
 	--  stdout	: running dba
 	--  file 	: archive / inspect
 	
+	
+\set ON_ERROR_STOP on	
+
 \ir DDL.sql
 
 

@@ -1,21 +1,25 @@
 #!/bin/bash
 #
 # DB Config
-ENV=test
-
-SCHEMA=primmo_bash_dev
-DB=test_0
-USER=yannick
-email_test=yannick9letallec@gmail.com
-file_copy_path=/var/lib/pgsql/data/CHARGES/Scripts/TEST/Files/INDIVIDUELLE
+#
 export PGPASSWORD=Freedom4What
+
+
+export SCHEMA=primmo_bash_${ENV}
+export DB=test_0
+export PG_USER=yannick
+export file_copy_path=/var/lib/pgsql/data/CHARGES/Scripts/TEST/Files/INDIVIDUELLE
+
+export email_test_0=yannick9letallec@gmail.com
+export email_test_1=kolenmen.yannick@gmail.com
+
 
 
 # arg 1 : message informatif
 # arg 2 : astuce ou message complémentaire
 confirm_action(){
 	gum style --foreground 212 --border-foreground 212 \
-		--border double --align center --width 50 \
+		--border double --align center --width 150 \
 		--margin "1 2" --padding "2 4" \
 		$1
 
@@ -34,16 +38,26 @@ export -f confirm_action
 error(){
 	gum log --structured --level error $1
 	gum style --foreground 212 --border-foreground 212 \
-		--border double --align center --width 50 \
+		--border double --align center --width 150 \
 		--margin "1 2" --padding "2 4" \
 		$2
 }
 
-end(){
+terminer(){
 	gum style --foreground 212 --border-foreground 212 \
-		--border double --align center --width 50 \
+		--border double --align center --width 150 \
 		--margin "1 2" --padding "2 4" \
 		$1
+
+# PG/psql 'hack' to avoid interactive pwd prompt
+# needs reset for obvious security reasons
+	if [ -f tmp_result ];
+	then
+		rm tmp_result
+	fi
+
+	unset $PGPASSWORD
+	exit
 }
 
 
@@ -51,7 +65,7 @@ end(){
 generer_quittance_io(){
 	echo -e "[D] : FUNCTION generer_quittance_io"
 
-	psql -U yannick -d test_0 -F'|' -P format=unaligned -tc "$1" | while IFS='|' read -r periode fichier nom_fichier; do
+	psql -U ${PG_USER} -d ${DB} -F'|' -P format=unaligned -tc "$1" | while IFS='|' read -r periode fichier nom_fichier; do
 		# quittance_nom_fichier=quittance_loc_id_${loc_id}${nom_prenom}${periode}.pdf
 
 		# bash adds a space from outer space, what's going on ?

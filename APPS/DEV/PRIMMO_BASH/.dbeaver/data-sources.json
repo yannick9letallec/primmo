@@ -1,0 +1,79 @@
+{
+	"folders": {},
+	"connections": {
+		"postgres-jdbc-196b4da376b-11a0424e42bb685e": {
+			"provider": "postgresql",
+			"driver": "postgres-jdbc",
+			"name": "test_0 : primmo_bash_dev",
+			"save-password": true,
+			"show-system-objects": true,
+			"configuration": {
+				"host": "localhost",
+				"port": "5432",
+				"database": "test_0",
+				"url": "jdbc:postgresql://localhost:5432/test_0",
+				"configurationType": "MANUAL",
+				"home": "/usr",
+				"type": "dev",
+				"closeIdleConnection": true,
+				"properties": {
+					"connectTimeout": "20",
+					"loginTimeout": "20",
+					"escapeSyntaxCallMode": "callIfNoReturn"
+				},
+				"provider-properties": {
+					"@dbeaver-show-non-default-db@": "false",
+					"@dbeaver-chosen-role@": "",
+					"@dbeaver-show-template-db@": "true",
+					"@dbeaver-show-unavailable-db@": "false",
+					"show-database-statistics": "true",
+					"@dbeaver-read-all-data-types-db@": "true",
+					"read-keys-with-columns": "true",
+					"replace-legacy-timezone": "false",
+					"@dbeaver-use-prepared-statements-db@": "true",
+					"postgresql.dd.plain.string": "false",
+					"postgresql.dd.tag.string": "false"
+				},
+				"auth-model": "native",
+				"events": {},
+				"handlers": {
+					"socks_proxy": {
+						"type": "PROXY",
+						"enabled": true,
+						"save-password": true,
+						"properties": {
+							"socks-host": "",
+							"socks-port": 1080
+						}
+					}
+				},
+				"bootstrap": {
+					"txnIsolation": 8,
+					"defaultCatalog": "test_0",
+					"defaultSchema": "public",
+					"query": ["select 3;","select \u0027BIENVENUE\u0027;"]
+				}
+			},
+			"custom-properties": {
+				"database.meta.separate.connection": "ALWAYS",
+				"transaction.auto.close.ttl": "14400"
+			}
+		}
+	},
+	"connection-types": {
+		"dev": {
+			"name": "Development",
+			"color": "255,255,255",
+			"description": "Regular development database",
+			"auto-commit": true,
+			"confirm-execute": false,
+			"confirm-data-change": false,
+			"smart-commit": false,
+			"smart-commit-recover": true,
+			"auto-close-transactions": true,
+			"close-transactions-period": 1800,
+			"auto-close-connections": true,
+			"close-connections-period": 14400
+		}
+	}
+}
