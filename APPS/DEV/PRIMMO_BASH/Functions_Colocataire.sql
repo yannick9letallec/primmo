@@ -1,0 +1,991 @@
+/* FONCTIONS COLOCATAIRES */
+/*
+ * LISTE :
+ * 		lister_locataires
+ * 		lister_locataires_presents
+ * 		lister_locataires_anciens
+ * 		locataire_existe
+ * 		verbose_duration_bail
+ * 		date_fin_bail
+ * 		nb_locataires_present
+ * 		total_loyer_payes_hc_a_date
+ * 		total_provisions_payees_a_date
+ * 		locataire_lire_basique_info
+ * 		bilan_occupation
+ * 		calcul_provisions_payees
+ * 		quittance_generer
+ */
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires ( id_bien int )
+RETURNS table( id int, nom TEXT, prenom TEXT ) AS 
+$$
+	select c.id, nom, prenom 
+			from locataire c 
+			inner join actif a on c.fk_actif = a.id 
+			inner join bien b on a.fk_bien = b.id
+			where b.id = id_bien 
+			order by c.id;
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+select primmo_bash_dev.lister_locataires( 4 );
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_presents( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_presents ( id_bien int )
+RETURNS table( id int, nom TEXT, prenom TEXT ) AS 
+$$
+select c.id, nom, prenom 
+			from locataire c 
+			inner join actif a on c.fk_actif = a.id 
+			inner join bien b on a.fk_bien = b.id
+			where b.id = id_bien 
+			and ( 
+				upper( periode_occupation ) is null
+				or 
+				( upper( periode_occupation ) is not null and periode_occupation @> current_date )
+			) 
+			order by c.id; 
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+select primmo_bash_dev.lister_locataires_presents( 3 );
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_anciens( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_anciens ( id_bien int )
+RETURNS table( id int, nom TEXT, prenom TEXT ) AS 
+$$
+select c.id, nom, prenom 
+			from locataire c 
+			inner join actif a on c.fk_actif = a.id 
+			inner join bien b on a.fk_bien = b.id
+			where b.id = id_bien 
+			and current_date > upper( periode_occupation )  
+			order by c.id; 
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.locataire_existe ( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.locataire_existe ( id_locataire int )
+RETURNS boolean  
+AS 
+$$
+	declare 
+		id_loc int;
+	begin
+		id_loc = ( select id from locataire where id = id_locataire );
+
+		if id_loc is not null then
+			return true;
+		else
+			return false;
+		end if;
+ end
+$$
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.verbose_duration_bail;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.verbose_duration_bail( locataire_id integer )
+RETURNS text AS
+$$
+ declare
+  date_fin_calcul date;
+  prefix text = '';
+  msg text;
+ BEGIN
+	 raise notice 'FONCTION : verbose_duration_bail';
+
+	select upper( periode_occupation ) into date_fin_calcul from primmo_bash_dev.locataire where id = locataire_id;
+
+	if date_fin_calcul is null then
+		 date_fin_calcul = current_date;
+		 prefix = 'BIP : ';
+	end if;
+
+	select 
+		case when extract( years from age ( date_fin_calcul, lower( periode_occupation ) ) ) > 0 then 
+			extract( years from age ( date_fin_calcul, lower( periode_occupation ) ) ) || ' Année(s), '   
+		else '' end
+	    ||
+    	extract( month from age ( date_fin_calcul, lower( periode_occupation ) ) ) || ' Mois, '
+    	||
+   		extract( day from age( date_fin_calcul, lower( periode_occupation ) ) ) || ' Jour( s )'
+	into msg
+	from primmo_bash_dev.locataire  
+	where id = locataire_id;
+
+		--select upper( periode_occupation ) - lower( periode_occupation )as duration from primmo_bash_dev.locataire;
+
+   return prefix || msg;
+ end
+$$
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.date_fin_bail;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.date_fin_bail( locataire_id integer )
+RETURNS date AS
+$$
+   select upper( periode_occupation ) from locataire where id = locataire_id;
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.nb_locataires_present( d );
+CREATE OR REPLACE FUNCTION primmo_bash_dev.nb_locataires_present( d date default current_date )
+RETURNS integer AS
+$$
+ declare
+   nb_locataires integer;
+ begin
+	raise notice 'FONCTION : nb_locataires_present ( % )', d;
+
+    nb_locataires = ( select count(*) from locataire where d::date <@ periode_occupation::daterange );
+   
+  	if nb_locataires = 0 then
+		nb_locataires = 1;
+	end if;
+   return nb_locataires;
+ end
+$$
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY definer volatile;
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.total_loyer_payes_hc_a_date;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.total_loyer_payes_hc_a_date ( locataire_id integer )
+RETURNS numeric AS
+$$
+ declare
+  date_debut_calcul date;
+  date_fin_calcul date;
+  date_fin_bail date;
+  m numeric;
+ BEGIN
+	 raise notice 'FONCTION : calcul du total des loyer hc payésà date';
+
+	select upper( periode_occupation ) into date_fin_calcul from primmo_bash_dev.locataire where id = locataire_id;
+
+	if date_fin_calcul is null then
+		 date_fin_calcul = current_date;
+	end if;
+
+	select loyer_mensuel_hc * ( extract( years from age (date_fin_calcul, lower( periode_occupation )  ) ) * 12 )
+	    +
+    ( loyer_mensuel_hc * extract( month from age ( date_fin_calcul, lower( periode_occupation )  ) ) )
+    	+
+    ( ( loyer_mensuel_hc / 30.5 ) * extract( day from age( date_fin_calcul, lower( periode_occupation )  ) ) )
+		into m
+	from primmo_bash_dev.locataire  
+	where id = locataire_id;
+
+   return m;
+ end
+$$
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.total_provisions_payees_a_date;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.total_provisions_payees_a_date ( locataire_id integer )
+RETURNS numeric AS
+$$
+ declare
+  date_debut_calcul date;
+  date_fin_calcul date;
+  date_fin_bail date;
+  m numeric;
+ BEGIN
+	 raise notice 'FONCTION : calcul du total des charges provisionnées à date';
+
+	select upper( periode_occupation ) into date_fin_calcul from primmo_bash_dev.locataire where id = locataire_id;
+
+	if date_fin_calcul is null then
+		 date_fin_calcul = current_date;
+		raise notice 'Calcul des provisions payées depuis le début du bail jusqu''à : %', date_fin_calcul;
+	else
+		raise notice 'Calcul des provisions payées depuis le début du bail jusqu''à la fin du bail : %', date_fin_calcul;
+	end if;
+
+	select provision_charge_mensuelle * ( extract( years from age (date_fin_calcul, lower( periode_occupation )  ) ) * 12 )
+	    +
+    ( provision_charge_mensuelle * extract( month from age ( date_fin_calcul, lower( periode_occupation )  ) ) )
+    	+
+    ( ( provision_charge_mensuelle / 30.5 ) * extract( day from age( date_fin_calcul, lower( periode_occupation )  ) ) )
+		into m
+	from primmo_bash_dev.locataire  
+	where id = locataire_id;
+
+   return m;
+ end
+$$
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.locataire_lire_basique_info( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.locataire_lire_basique_info( id_locataire int )
+RETURNS table( lieu TEXT, nom TEXT, prenom TEXT, id_actif int, date_entree date, label_actif TEXT, total_provisions_reglees NUMERIC, nb_regul int ) 
+AS $$
+		select
+			b.label as lieu,
+			nom,
+			prenom, 
+			fk_actif as id_actif,
+			lower( periode_occupation ) as date_entree,
+			a.label as label_,
+			primmo_bash_dev.total_provisions_payees_a_date( id_locataire )::numeric( 10, 2 ) as total_provisions_reglees,
+			( select count( id ) from  primmo_bash_dev.regularisation where fk_locataire = id_locataire ) as nb_regul -- avoid the aggregate constraint ( group by all projected columns )
+		from primmo_bash_dev.locataire c
+		inner join primmo_bash_dev.actif a on c.fk_actif = a.id
+		inner join primmo_bash_dev.bien b on b.id = a.fk_bien  
+		where c.id = id_locataire;
+$$ 
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.bilan_occupation( integer );
+CREATE OR REPLACE FUNCTION primmo_bash_dev.bilan_occupation( locataire_id integer )
+RETURNS SETOF record AS 
+$$
+ declare
+  n int = 1;
+  NB_jours_total int;
+  NB_jours_commun int = 0;
+  effectif int = 0;
+  effectif_max int;
+  d_current date;
+  date_fin_calcul date;
+  date_debut_bail date;
+  date_fin_bail date;
+  res record;
+  m numeric;
+ BEGIN
+	 raise notice 'FONCTION : presence_moyenne.';
+
+	if not locataire_existe( locataire_id ) then
+		raise exception 'Aucun locataire trouvé avec l''id fourni : %.', locataire_id;
+	end if;
+
+	effectif_max = ( select count( id ) from actif a where fk_bien = (
+		select fk_bien from actif a inner join locataire c on c.fk_actif = a.id and c.id = locataire_id ) 
+	);
+
+	date_debut_bail = ( select lower( periode_occupation ) from locataire where id = locataire_id );
+
+	date_fin_bail = ( select date_fin_bail( locataire_id ) );
+	if date_fin_bail is not null then
+		date_fin_calcul = date_fin_bail;
+	else
+		date_fin_calcul = current_date;
+	end if;
+
+	NB_jours_total = ( select ( date( date_fin_calcul ) - date( date_debut_bail ) +1 ) );
+ 	-- raise notice 'NB_jours_total : %', NB_jours_total;
+
+	<<actif>>
+	LOOP
+		raise notice '-------------> n : %', n;
+		d_current = date_debut_bail;
+
+		<<periode>>
+		LOOP 
+			raise notice 'Date : %', d_current;
+
+			if( nb_locataires_present( d_current ) = effectif ) then 
+				NB_jours_commun = NB_jours_commun  + 1;
+				raise notice '///////////////////////////////////';		
+				raise notice '///////////////////////////////////';		
+			end if;
+			
+			if d_current = date_fin_calcul then
+				exit periode;
+			end if;
+			d_current = d_current + 1;
+
+		END LOOP;
+
+		raise notice 'NB_jours_total : % --- Effectif : % --- NB_jours_commun : %', NB_jours_total, effectif, NB_jours_commun;
+		
+		res = row( NB_jours_total, effectif, NB_jours_commun );
+		return next res; 
+		-- res.NB_jours_total, n, res.NB_locataires_presents;
+ 
+		if effectif = effectif_max then 
+			exit actif;
+		end if;
+
+		effectif = effectif + 1;
+		NB_jours_commun = 0;
+		raise notice '///////////////////////////////////';		
+	END LOOP;
+
+	return;
+ end
+$$
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
+
+-- PARTITION BY NB_jours_total
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.calcul_provisions_payees( integer, date );
+CREATE OR REPLACE FUNCTION primmo_bash_dev.calcul_provisions_payees ( locataire_id integer, date_nouvelle_regul date DEFAULT now() )
+RETURNS numeric AS
+$$
+ declare
+  date_debut_calcul date;
+  date_fin_calcul date;
+  date_fin_bail date;
+  m numeric;
+ BEGIN
+	 raise notice 'FONCTION : calcul charges provisionnées';
+	 /* REPRISE 
+	  * 
+	  * On cherche les dates limites, les bornes de la période à calculer.... RECHERCHE DE BORNES
+	  *  CAS :
+	  * 	date_debut =
+	  * 		régul absente  : date_debut_bail
+	  * 		regul presente : date_dernière_regul
+	  * 	date_fin =
+	  * 		date_nouvelle_regul : si nouvelle régul et bail en cours
+	  * 		date_fin_bail 		: si nouvelle régul et bail terminé 
+	  * */
+	 
+	 -- date_debut_periode
+	 date_fin_bail = date_fin_bail( locataire_id );
+	
+	 IF regularisation_est_presente( locataire_id ) THEN
+	 	raise notice 'Régularisation présente : date debut = dernière date de regul';
+	 
+	 	IF date_fin_bail IS NULL THEN
+	 		date_debut_calcul = lire_derniere_date_regul( locataire_id ) + 1;
+	 	ELSE	 	
+	 		IF date_nouvelle_regul >= date_fin_bail THEN  
+	 			date_debut_calcul = date_fin_bail;
+	 		ELSE
+	 			date_debut_calcul = lire_derniere_date_regul( locataire_id ) + 1;
+	 		END IF;
+	 	END IF;
+	 ELSE
+	 	raise notice 'Régularisation absente : date debut = date début de bail du (co)locataire';
+	 	date_debut_calcul = ( select lower( periode_occupation ) from locataire where id = locataire_id );
+	 END IF;
+	
+	select upper( periode_occupation ) INTO date_fin_bail from locataire where id = locataire_id;
+	
+	-- date_fin_periode
+	IF date_fin_bail IS NULL THEN
+		raise notice 'Bail en cours : date fin = date nouvelle regul ( default to now() )';
+		date_fin_calcul = date_nouvelle_regul;
+ 	ELSE
+ 		raise notice 'Bail terminé : ';
+/*
+ 		IF date_nouvelle_regul >= date_fin_bail THEN
+	 		raise notice '\t date de régul demandée postérieure à la date de fin du bail : date fin = date fin de bail';
+  			date_fin_calcul = date_fin_bail;
+  		ELSE
+  			date_fin_calcul = date_nouvelle_regul;
+	 	END IF;
+*/
+		date_fin_calcul = date_fin_bail;
+	 END IF;
+     	
+ 	raise notice 'date debut calcul : %, date fin calcul : %', date_debut_calcul, date_fin_calcul;
+ 
+	select provision_charge_mensuelle * ( extract( years from age (date_fin_calcul, date_debut_calcul ) ) * 12 )
+	    +
+    ( provision_charge_mensuelle * extract( month from age ( date_fin_calcul, date_debut_calcul ) ) )
+    	+
+    ( ( provision_charge_mensuelle / 30.5 ) * extract( day from age( date_fin_calcul, date_debut_calcul ) ) ) 
+		into m
+	from locataire  
+	where id = locataire_id;
+       
+   return m;
+ end
+$$
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
+
+
+/*
+ * l'algo choisi présuppose qu'il n'y a pas d'impayé. Donc, pour tout mois écoulé, une quittance est fournissable.
+ * Ce qui est simpliste / Utilisation du Rasoir D'Ockham.
+ * 
+ * TODO : Prorata et debut de bail le 01 du mois ... 
+ */
+DROP FUNCTION IF EXISTS primmo_bash_dev.quittance_generer( integer ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_generer( locataire_id integer )
+RETURNS void AS
+$$
+ declare
+	date_debut_bail date; 
+	date_fin_bail date;
+  	date_derniere_quittance date;
+	date_debut_premiere_quittance date;
+	date_fin_premiere_quittance date;
+	date_debut_quittance date;
+	date_fin_quittance date;
+  	date_debut_generation_quittances date;
+	date_fin_generation_quittances  date;
+	mois_quittance_en_cours date;	
+	annee int;
+	mois int;
+	nb_jours_mois int;
+	prorata_nb_jours int;
+	dernier_jour_du_mois int;
+	date_debut_mois date; 
+	date_emission_quittance date = current_date;
+	date_paiement_quittance date;
+	loyer_hc numeric( 10, 2 );
+	prorata_loyer_hc numeric( 10, 2 );
+	loyer_hc_jour numeric( 10, 2 );
+	provision_charges numeric( 10, 2 );
+	prorata_provision_charges numeric( 10, 2 );
+	prorata_loyer_total numeric( 10, 2 );
+	montant_total numeric( 10, 2 );
+	montant_total_lettre text = '';
+	adresse_bailleur text;
+	bailleur_denomination text;
+	adresse_locataire text;
+	locataire_denomination text;
+	locataire_nom_prenom text;
+	lieux_quittance text;
+	quittance_tpl text;
+	quittance_fmt text;
+	quittance_periode text;
+	quittance_nom_fichier text;
+ BEGIN
+	raise notice 'FONCTION : quittance_generer';
+	
+	if not locataire_existe( locataire_id ) then
+		raise notice 'Aucun locataire trouvé avec l''id : %.', locataire_id;
+		return;
+	end if;
+
+	date_derniere_quittance = ( select concat( periode_couverte, '-01' )::date from quittance where fk_locataire = locataire_id order by id desc limit 1 );
+	
+	-- DATA INIT
+	select loyer_mensuel_hc, provision_charge_mensuelle, loyer_total, 
+		concat( denomination, ' ', nom, ' ', prenom ),
+		concat( '_', nom, '_', prenom, '_'), 
+		adresse
+		into loyer_hc, provision_charges, montant_total, locataire_denomination, locataire_nom_prenom, adresse_locataire
+	from locataire l
+	inner join actif a on l.fk_actif = a.id 
+	where l.id = locataire_id;
+	
+
+	select 	config -> 'bailleur_adresse',
+			config -> 'bailleur_denomination_sociale',
+			config -> 'quittance_lieux',
+			config -> 'quittance_tpl'
+			into adresse_bailleur, bailleur_denomination, lieux_quittance, quittance_tpl
+			from locataire l 
+			inner join actif a on l.fk_actif = a.id 
+		inner join bien b on a.fk_bien = b.id 
+		where l.id = locataire_id;  
+	-- END DATA INIT
+ 
+	-- si le locataire existe, on peut à minima, générer la première quittance
+	if date_derniere_quittance is null then
+		raise notice 'Aucune quittance trouvée.';
+		raise notice 'Génération des quittances depuis le début du bail ...';
+
+		quittance_fmt = quittance_tpl;
+
+		date_debut_bail = ( select lower( periode_occupation ) from locataire where id = locataire_id );
+		-- generer premiere quittance
+		date_debut_premiere_quittance = date_debut_bail; 
+		quittance_periode = TO_CHAR( date_debut_bail, 'YYYY-MM');
+
+		nb_jours_mois = lire_dernier_jour_du_mois( date_debut_bail );
+		date_fin_premiere_quittance = ( select extract( year from date_debut_bail ) || '-' || extract( month from date_debut_bail ) || '-' || nb_jours_mois );
+	
+		-- si entrée le premier jour, mois complet. Pas de prorata.
+		if ( extract( day from date_debut_bail ) = '01' ) then
+			prorata_loyer_hc = loyer_hc;
+			prorata_provision_charges = provision_charges;
+			prorata_loyer_total = montant_total;
+		else 
+			-- calcul pro rata
+			prorata_nb_jours = ( select calcul_nb_jours_prorata( date_fin_premiere_quittance, date_debut_bail ) );
+
+			prorata_loyer_hc = ( loyer_hc / nb_jours_mois ) * prorata_nb_jours;
+			prorata_provision_charges = ( provision_charges / nb_jours_mois ) * prorata_nb_jours;
+			prorata_loyer_total = ( montant_total / nb_jours_mois ) * prorata_nb_jours;
+		end if;
+ 
+		raise notice 'Première Quittance >> Début : %, Fin : %.', date_debut_bail, date_fin_premiere_quittance; 
+
+		montant_total_lettre = ( select concat( num_to_words_lang( prorata_loyer_total, 'fr' ), ' euros' ) );
+		date_paiement_quittance = date_debut_bail;
+		date_debut_generation_quittances = date_debut_bail;
+		quittance_nom_fichier = 'quittance_loc_id_' || locataire_id || locataire_nom_prenom ||quittance_periode || '.pdf';
+	
+		quittance_fmt = ( select quittance_remplir( 
+					quittance_fmt, bailleur_denomination, adresse_bailleur, locataire_denomination, adresse_locataire, 
+					date_debut_premiere_quittance::text, date_fin_premiere_quittance::text,	date_paiement_quittance::text, date_emission_quittance::text, lieux_quittance, 
+					prorata_loyer_hc::text, prorata_provision_charges::text, prorata_loyer_total::text, montant_total_lettre, quittance_periode ) );
+
+		raise notice 'Quittance TPL >> %.', quittance_fmt;
+
+		insert into quittance ( fk_locataire, ts_date_emission, periode_couverte, contenu, nom_fichier ) values 
+		( locataire_id, date_emission_quittance, quittance_periode, quittance_fmt, quittance_nom_fichier );
+	
+		raise notice 'Première Quittance TEXT >>  %', quittance_fmt;
+
+	-- quittance trouvée
+	else
+		raise notice 'Dernière Quittance en date >>  %', date_derniere_quittance;
+
+		if ( current_date > date_derniere_quittance and TO_CHAR( date_derniere_quittance, 'YYYY-MM') >= TO_CHAR( current_date, 'YYYY-MM') ) then   
+			raise notice 'Pas de nouvelle Quittance à générer >> date dernière quittance : %, date d''appel : %.', date_derniere_quittance, current_date;
+			return;
+		else
+			date_debut_generation_quittances = date_derniere_quittance; 
+		end if;
+	end if;
+
+	-- OK : on démarre après :
+		--  soit le mois de début du bail si aucune quittance n'existe au moment t
+		-- soit le mois suivant la dernière date de quittance trouvée
+	if ( current_date > date_debut_generation_quittances and TO_CHAR( date_debut_generation_quittances, 'YYYY-MM') > TO_CHAR( current_date, 'YYYY-MM') ) then   
+		raise notice 'Pas de nouvelle Quittance à générer >> date dernière quittance : %, date d''appel : %.', date_derniere_quittance, current_date;
+		return;
+	end if;
+
+	--	sortie / terminaison spécifique si fin de bil connu ou pas.
+	-- si absent, s'arrete t-on au mois en cours ? ( dépens si payé ou non )  
+
+	mois_quittance_en_cours = date_debut_generation_quittances + interval '1 month';
+
+	-- la fin de bail sert uniquement pour le calcul du prorata final
+	date_fin_bail = ( select date_fin_bail ( locataire_id ));
+	if date_fin_bail is not null then
+		raise notice 'Date fin de bail trouvée : %.', date_fin_bail;
+
+		if ( TO_CHAR( date_fin_bail, 'YYYY-MM') = TO_CHAR( date_derniere_quittance, 'YYYY-MM') ) then   
+			raise notice 'Bail Achevé. Toutes Quittance Générées. ';
+			return;
+		end if;
+
+		date_fin_generation_quittances = date_fin_bail;
+	else
+		date_fin_generation_quittances = current_date;
+	end if;
+
+
+	<<generation_quittances>>
+	loop
+			-- init variable indépendantes de la boucle
+			annee = ( select extract( year from mois_quittance_en_cours ));
+			mois = ( select extract( month from mois_quittance_en_cours ));
+
+			nb_jours_mois = lire_dernier_jour_du_mois( mois_quittance_en_cours );
+			dernier_jour_du_mois = nb_jours_mois;
+
+			date_debut_quittance = ( select date( concat( annee, '-', mois, '-01' ) ) );
+			quittance_fmt = quittance_tpl;
+
+			quittance_periode =  TO_CHAR( mois_quittance_en_cours, 'YYYY-MM');
+
+			-- on primmo_bash_deve si on arrive sur la fin de bail
+			-- dernière quittance
+			raise notice 'Quittance : Traitement >> Mois en cours  : %, Fin Période : %.', mois_quittance_en_cours, date_fin_bail ; 
+			if TO_CHAR( mois_quittance_en_cours, 'YYYY-MM') = TO_CHAR( date_fin_bail, 'YYYY-MM') then
+				raise notice 'Quittance : Traitement >> Fin de bail. Génération de la dernière quittance.';
+	
+				date_debut_mois = ( select date( concat( annee, '-', mois, '-01' ) ) ); -- forcée au 1er jour pour couvrir tous les jours possibles de fin de bail.
+				date_paiement_quittance = date_debut_mois; 
+				date_fin_quittance = date_fin_bail;
+
+				-- calcul pro rata
+				-- si départ le dernier jour, mois complet. Pas de prorata.
+				if ( extract( day from date_debut_bail ) = dernier_jour_du_mois ) then
+					prorata_loyer_hc = loyer_hc;
+					prorata_provision_charges = provision_charges;
+					prorata_loyer_total = montant_total;
+				else 
+					prorata_nb_jours = ( select calcul_nb_jours_prorata( date_fin_bail, date_debut_mois ) );
+
+					prorata_loyer_hc = ( loyer_hc / nb_jours_mois ) * prorata_nb_jours;
+					prorata_provision_charges = ( provision_charges / nb_jours_mois ) * prorata_nb_jours;
+					prorata_loyer_total = ( montant_total / nb_jours_mois ) * prorata_nb_jours;
+				end if;
+		
+				montant_total_lettre = ( select concat( num_to_words_lang( prorata_loyer_total, 'fr' ), ' euros' ) );
+		
+				quittance_fmt = ( select quittance_remplir( quittance_fmt, bailleur_denomination, adresse_bailleur, locataire_denomination, adresse_locataire, 
+					date_debut_quittance::text, date_fin_quittance::text,	date_paiement_quittance::text, date_emission_quittance::text, lieux_quittance, 
+					prorata_loyer_hc::text, prorata_provision_charges::text, prorata_loyer_total::text, montant_total_lettre, quittance_periode ) );
+				
+			-- mois plein
+			else
+
+				date_paiement_quittance = ( select date( concat( annee, '-', mois, '-', FLOOR(RANDOM() * 10 + 1)::int ) ) );
+				date_fin_quittance = ( select date( concat( annee, '-', mois, '-', dernier_jour_du_mois ) ) );
+				montant_total_lettre = ( select concat( num_to_words_lang( montant_total, 'fr' ), ' euros' ) );
+
+				quittance_fmt = ( select quittance_remplir( quittance_fmt, bailleur_denomination, adresse_bailleur, locataire_denomination, adresse_locataire, 
+					date_debut_quittance::text, date_fin_quittance::text, date_paiement_quittance::text, date_emission_quittance::text, lieux_quittance, 
+					loyer_hc::text, provision_charges::text, montant_total::text, montant_total_lettre, quittance_periode ) );
+				
+			end if;
+			
+			-- WRITE
+			quittance_nom_fichier = 'quittance_loc_id_' || locataire_id || locataire_nom_prenom ||quittance_periode || '.pdf';
+
+			insert into quittance ( fk_locataire, ts_date_emission, periode_couverte, contenu, nom_fichier) values 
+			( locataire_id, date_emission_quittance, quittance_periode, quittance_fmt, quittance_nom_fichier );
+  
+		raise notice 'Quittance >> Début période : %, Fin Période : %.', date_debut_quittance , date_fin_quittance ; 
+		raise notice 'Quittance >> Date Paiement : %.', date_paiement_quittance; 
+		raise notice 'Quittance Periode >> %.', quittance_periode; 
+		raise notice 'Quittance >> Loyer HC : %, provision charges : %, Loyer Total : %.',  loyer_hc, provision_charges, montant_total;
+
+		mois_quittance_en_cours = ( select mois_quittance_en_cours + interval '1 month' ); 
+
+		if TO_CHAR( mois_quittance_en_cours, 'YYYY-MM')> TO_CHAR( date_fin_generation_quittances, 'YYYY-MM') then
+			exit generation_quittances;
+		end if;
+
+	end loop;
+ end
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security DEFINER;
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.quittance_statut_from_gum( ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_statut_from_gum( )
+RETURNS TABLE( statut TEXT ) AS
+$$
+ 	 WITH loc AS (
+		select 
+			l.id,
+			nom, 
+			prenom,
+			count( q.id ) nb_quittance,
+			max( q.periode_couverte )  derniere_quittance
+		from primmo_bash_dev.locataire l
+		LEFT OUTER JOIN primmo_bash_dev.quittance q
+		ON q.fk_locataire = l.id
+		GROUP BY l.id
+		order by id
+	) SELECT 
+		concat( 
+			'> ', l.nom, ' ', prenom, '. ',
+			CASE WHEN nb_quittance = 0 THEN 
+				'QUITTANCABLE ! Aucune Quittance trouvée'
+			ELSE 
+				CASE WHEN primmo_bash_dev.quittance_periode_arret( l.id ) = derniere_quittance THEN 
+						concat( 'A jour. ', l.nb_quittance, ' Quittance(s)' )
+					WHEN primmo_bash_dev.quittance_periode_arret( l.id ) > derniere_quittance THEN
+						concat( 'QUITTANCABLE !. ', l.nb_quittance, ' Quittance(s). Dernière ( ', derniere_quittance, ' )' )
+					ELSE
+						'Functionnal Error. Improvable Business Rule  Design'
+					END 
+			END,
+			' ',
+			':', l.id
+		)
+	FROM loc l;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev,public security DEFINER;
+COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Renvoi un statut simple des quittances par locataire. Formattage spécialisé pour GUM CHOOSE ';
+
+
+DROP procedure IF EXISTS primmo_bash_dev.assurance_habitation_generer_relance ( integer ) CASCADE;
+CREATE OR REPLACE procedure primmo_bash_dev.assurance_habitation_generer_relance( locataire_id integer default 0 ) 
+AS $$
+ 	declare
+		msg text;
+	begin
+		msg=( select assurance_attestaion_generer_corp_email( locataire_id ) );
+
+		insert into assurance_resp_civ_relance ( fk_locataire, email_corps ) values ( locataire_id, msg );
+	end
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security DEFINER;
+COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Gère l''émission d''une relance d''attestation d''assurance habitation, si besoin. ( Défault, périmée, alerte )';
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.assurance_attestaion_generer_corp_email ( integer ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.assurance_attestaion_generer_corp_email( locataire_id integer default 0 )
+RETURNS text AS
+$$
+ declare
+	assurance_type_relance char;
+	assurance_relance_tpl text;
+	assurance_relance_fmt text;
+	bailleur_denomination text;
+	actif_adresse text;
+	locataire_denomination text;
+	assurance_emetteur text = '';
+	date_emission text = '';
+	date_expiration text = '';
+	statut_text text;
+ begin
+	-- 0 - on recupere le type de relance à effectuer
+	assurance_type_relance=( select type_relance from assurance_habitation_situation() where loc_id = locataire_id );
+
+	case 
+		when assurance_type_relance = 'D' then
+			assurance_relance_tpl='assurance_email_default_tpl';
+		when assurance_type_relance = 'P' then
+			assurance_relance_tpl='assurance_email_perime_tpl';
+		when assurance_type_relance = 'A' then
+			assurance_relance_tpl='assurance_email_alerte_tpl';
+		else
+			assurance_relance_tpl='CAS NON GERE';
+	end case;
+
+	-- 1 - on recupere le tpl
+	select 
+		config -> assurance_relance_tpl,
+		config -> 'bailleur_denomination_sociale'
+	into
+		assurance_relance_tpl,
+		bailleur_denomination
+	from primmo_bash_dev.bien limit 1;
+
+	select 
+		concat_ws( ' ', denomination, nom, prenom ), 
+		a.adresse
+	into 
+		locataire_denomination, 
+		actif_adresse 
+	from locataire l		
+	inner join actif a on l.fk_actif = a.id
+	where l.id = locataire_id;
+	
+
+	-- doit prendre la dernière attestation fournie
+	-- et gérer les cas de reconction tacite ( upper( periode_assure ) is null )
+	select 
+		max( concat( emetteur )),
+		max( ts_date_emission ),
+		case
+			when max( upper( periode_assuree )) is not null then
+				max( upper( periode_assuree ))
+			when max( upper( periode_assuree )) is null then
+				( max( lower( periode_assuree )) + interval '12 month' )::date
+		end as date_expir
+	into assurance_emetteur, date_emission, date_expiration
+	from 
+		primmo_bash_dev.assurance_resp_civ
+	where fk_locataire = locataire_id;
+
+	assurance_relance_fmt = ( select assurance_attestation_email_remplir( 
+		assurance_relance_tpl, bailleur_denomination, locataire_denomination, actif_adresse, 
+		coalesce( assurance_emetteur, '' ), coalesce( date_emission, '' ), coalesce( date_expiration, '' ), 
+		'TMP STATUT TEXT' ) ); 
+
+
+	raise notice 'Assurance Email TPL: %', assurance_relance_tpl;
+	raise notice '	locataire_denomination : %. assurance_emetteur : %. date_emisison : %.', locataire_denomination , assurance_emetteur, date_emission;
+ 	return assurance_relance_fmt;
+end
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security definer volatile;
+COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Attestation Assurance Resp. Civile. Cette fonction génère l''email de relance en cas de defaut / alerte / péremption. Elle gère aussi le template à utiliser.';
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.assurance_habitation_situation( ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.assurance_habitation_situation( )
+RETURNS table( loc_id int, denomination text, nom TEXT, statut text, id_assurance int, statut_relance text, type_relance primmo_bash_dev.type_assurance_relance ) 
+AS $$
+		-- upper( periode_assuree ) is null = reconduction tacite
+		-- todo : add actif assuré ( adresse )?
+		-- cas : assurance sans limite de temps ( reconduction tacite )
+		-- sub query join required for the specific case when a locataire has several contracts, to keep only one ( the most recent )
+		with contrat_reconduction_tacite as (
+			-- returns max( lower ( periode_assuree ) ) pour les contrat d'assurance en reconduction tacite ( soit la derniere attestation )
+			select 
+				l.id,
+				max( lower( a.periode_assuree )::date ) filter ( where upper( a.periode_assuree ) is null ) as periode
+			from primmo_bash_dev.locataire l
+			inner join primmo_bash_dev.assurance_resp_civ a on a.fk_locataire = l.id
+			where upper( a.periode_assuree ) is null
+			group by grouping sets ( l.id ) 
+		), contrat_annuel_classique as (
+			select 
+				max( id ) as id,
+				fk_locataire,
+				-- max( ts_date_emission ) as date_emission,
+				max( upper( periode_assuree ) )::date as periode
+			from primmo_bash_dev.assurance_resp_civ
+			where fk_locataire not in ( select id from contrat_reconduction_tacite )
+			group by grouping sets ( fk_locataire )
+			order by fk_locataire
+		), relances as (
+			select 
+				l.id as loc_id,
+				count( r.id ) as nb_relances,
+				max( ts_date_relance )::date as d
+			from primmo_bash_dev.locataire l
+			left outer join primmo_bash_dev.assurance_resp_civ_relance r on r.fk_locataire = l.id
+			group by l.id
+		) select
+			l.id,
+			l.denomination,
+			l.nom,
+			case 
+				when c.id is null and rt.id is null then
+					'[ KO ] Aucun Document.'
+				-- assurance présente
+				when c.id is not null then
+					case 
+						-- contrat périodique
+						when c.periode is not null then
+							case 
+								-- périme sous 1 mois
+								when ( c.periode > current_date ) and ( c.periode < ( current_date + interval '1 month' ) ) then
+									concat_ws( ' ', '[ KO ] ALERTE. Expir dans',
+										c.periode - current_date,
+										'jour(s)' )
+								-- périme 
+								when c.periode < current_date then
+									'[ KO ] Périmé Depuis le ' || c.periode
+								-- periode couverte
+								when c.periode > current_date then
+									E'\t [ OK ] Expir dans ' || age( c.periode, current_date ) 
+							end
+	
+					end 
+					-- Contrat Reconductions Tacites ( pas de date de fin ) / en absence de date limite, on renvoi la date minimum 
+					when rt.id is not null then
+						 case
+								-- periode couverte 
+								when ( rt.periode + interval '1 years' ) > current_date then
+									concat_ws( ' ', E'\t [ OK ] RT. Jusque', ( rt.periode + interval '1 year' )::date )
+								-- périme sous 1 mois
+								when ( (  ( rt.periode  + interval '1 year' ) < current_date ) and 
+									 ( rt.periode  + interval '1 year' ) > ( current_date - interval '1 month' ) ) then
+										concat_ws( ' ', '[ KO ] RT. Alerte ! Expir dans', 
+											( select ( current_date - ( rt.periode + interval '1 year' )::date ) ),
+											'jour(s)' )
+								-- périme 
+								when  ( rt.periode + interval '1 year' ) < current_date then
+									concat_ws( ' ', '[ KO ] RT. Périmée depuis', rt.periode  ) 
+							end
+				end as statut,
+			c.id,
+			case 
+				when r.nb_relances = 0 then
+					E'\t 0 Relance.'
+				when r.nb_relances > 0 THEN
+					r.nb_relances || ' Relance(s). Dernière le ' || r.d::date
+			end as statut_relance,
+			case 
+				when c.id is null then
+					'D'::type_assurance_relance
+				-- assurance présente
+				when c.id is not null then
+					case 
+						-- contrat périodique
+						when c.periode <> '9999-12-31' then
+							case 
+								-- périme sous 1 mois
+								when ( c.periode > current_date ) and ( c.periode < ( current_date + interval '1 month' ) ) then
+									'A'::type_assurance_relance
+								-- périme 
+								when c.periode < current_date then
+									'P'::type_assurance_relance
+							end
+						-- Reconductions Tacites ( pas de date de fin ) :
+						else
+							case
+								-- périme sous 1 mois
+								when ( ( ( rt.periode + interval '1 year' ) < current_date ) and 
+									( ( rt.periode + interval '1 year' ) > ( current_date - interval '1 month' ) ) ) then
+									'A'::type_assurance_relance
+								-- périme 
+								when  ( rt.periode ) < current_date then
+									'P'::type_assurance_relance
+							end 
+					end 
+				end as type_relance -- D( Défault ) / P( périmé ) / A ( Alerte )
+		from locataire l
+		inner join actif act on act.id = l.fk_actif
+		left outer join relances r on r.loc_id = l.id
+		left outer join contrat_annuel_classique as c on l.id = c.fk_locataire
+		left outer join contrat_reconduction_tacite as rt on l.id = rt.id 
+		where 
+			act.est_a_assurer 
+		and
+		( 
+			upper( l.periode_occupation ) is null 
+			or 
+			current_date < upper( l.periode_occupation )
+		)
+		order by statut, l.id;
+
+		-- where c.id = id_locataire
+$$ 
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY definer volatile;
+COMMENT ON FUNCTION primmo_bash_dev.assurance_habitation_situation IS 'FUNCTION. Par défault filtre sur les locataires présents, et les actifs assurables, Renvoi la situation en regard de l''assurance habitaiton ( multirisque ).';
+
+\q
+				case 
+					when ( count( fk_locataire ) = 1 ) then
+					when ( count( fk_locataire ) > 1 ) then
+						max( upper( periode_assuree ) )::date
+				end as periode
+
+---------------------
+---------------------
+---------------------
+select * from primmo_bash_dev.assurance_attestaion_generer_corp_email( 23 );
+
+call primmo_bash_dev.assurance_habitation_generer_relance( 23 );
+SELECT * FROM primmo_bash_dev.assurance_resp_civ_relance  WHERE fk_locataire = 18;
+
+select * from primmo_bash_dev.assurance_habitation_situation( ) order by loc_id;
+select type_relance from primmo_bash_dev.assurance_habitation_situation( ) WHERE loc_id = 23;
+
+select concat( nom, ' | ', statut, ' | ', statut_relance, ' | ', type_relance, ':', loc_id ) from ${SCHEMA}.assurance_habitation_situation() where statut ~ '^KO'
+
+
+TABLE primmo_bash_dev.locataire;
+TABLE primmo_bash_dev.actif;
+table primmo_bash_dev.assurance_resp_civ order by fk_locataire; 
+table primmo_bash_dev.assurance_resp_civ_relance order by fk_locataire; 
+
+update primmo_bash_dev.assurance_resp_civ set periode_assuree = daterange( '2024-05-29'::date, '2025-05-29'::date ) where fk_locataire = 9;
+
+delete from  primmo_bash_dev.assurance_resp_civ where id > 16;
+delete from  primmo_bash_dev.assurance_resp_civ_relance;
+
+
+
+select 
+	distinct ( fk_locataire, max( id ), periode_assuree)
+from primmo_bash_dev.assurance_resp_civ
+group by fk_locataire, periode_assuree 
+order by ( fk_locataire, max( id ) );
+
+
+select concat ( max( periode_assuree ) ) from primmo_bash_dev.assurance_resp_civ;
+
+select 
+	max( id ),
+	fk_locataire,
+	count( fk_locataire ),
+	case 
+		when ( count( fk_locataire ) = 1 ) then
+			concat( max( upper( periode_assuree ) ) )
+		when ( count( fk_locataire ) > 1 ) then
+			concat( max( upper( periode_assuree ) ) )
+	end
+from primmo_bash_dev.assurance_resp_civ
+group by grouping sets( fk_locataire )
+order by fk_locataire;
+
+
+
+
+
+TRUNCATE TABLE primmo_bash_dev.quittance RESTART IDENTITY;
+SELECT primmo_bash_dev.quittance_generer( 1 );
+SELECT primmo_bash_dev.quittance_statut_from_gum();
+
+TABLE primmo_bash_dev.quittance;
+
+DELETE FROM primmo_bash_dev.quittance WHERE id > 7 AND fk_locataire = 5;
+
+select primmo_bash_dev.nb_locataires_present();
+
+ select primmo_bash_dev.date_fin_bail ( 10 );

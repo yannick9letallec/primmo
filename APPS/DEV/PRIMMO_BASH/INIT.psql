@@ -1,0 +1,24 @@
+-- TODO : CLEAN LOGGING :
+	--  stdout	: running dba
+	--  file 	: archive / inspect
+	
+	
+\set ON_ERROR_STOP on	
+
+\ir DDL.sql
+
+
+
+\ir Triggers.sql
+
+
+
+\ir Functions.sql
+
+
+-- Live / Bsiness DATA / Moving / Semi Consolidated
+\ir Data.sql
+
+
+
+\q
