@@ -17,11 +17,18 @@
  */
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires( int ) RESTRICT;
+DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires( int, text, text, text, text, text ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires ( id_bien int )
-RETURNS table( id int, nom TEXT, prenom TEXT ) AS 
+RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail text, fin_bail text, label_actif text ) AS 
 $$
-	select c.id, nom, prenom 
+	select c.id, nom, prenom, lower( periode_occupation ) as debut_bail, 
+			case 
+				when upper( periode_occupation ) is not null then 
+					upper( periode_occupation )::text
+				else
+					'...'
+			end as fin_bail,
+			a.label
 			from locataire c 
 			inner join actif a on c.fk_actif = a.id 
 			inner join bien b on a.fk_bien = b.id
@@ -33,9 +40,9 @@ select primmo_bash_dev.lister_locataires( 4 );
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_presents( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_presents ( id_bien int )
-RETURNS table( id int, nom TEXT, prenom TEXT ) AS 
+RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail date, label_actif text ) AS 
 $$
-select c.id, nom, prenom 
+select c.id, nom, prenom, lower( periode_occupation ), a.label
 			from locataire c 
 			inner join actif a on c.fk_actif = a.id 
 			inner join bien b on a.fk_bien = b.id
@@ -52,9 +59,9 @@ select primmo_bash_dev.lister_locataires_presents( 3 );
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_anciens( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_anciens ( id_bien int )
-RETURNS table( id int, nom TEXT, prenom TEXT ) AS 
+RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail date, fin_bail date, label_actif text ) AS 
 $$
-select c.id, nom, prenom 
+select c.id, nom, prenom, lower( periode_occupation ), upper( periode_occupation ), a.label
 			from locataire c 
 			inner join actif a on c.fk_actif = a.id 
 			inner join bien b on a.fk_bien = b.id
@@ -527,7 +534,7 @@ $$
 		raise notice 'Quittance TPL >> %.', quittance_fmt;
 
 		insert into quittance ( fk_locataire, ts_date_emission, periode_couverte, contenu, nom_fichier ) values 
-		( locataire_id, date_emission_quittance, quittance_periode, quittance_fmt, quittance_nom_fichier );
+		( locataire_id, date_emission_quittance, quittance_periode, quittance_fmt, replace( quittance_nom_fichier, ' ', '_' ) );
 	
 		raise notice 'Première Quittance TEXT >>  %', quittance_fmt;
 
@@ -633,7 +640,7 @@ $$
 			quittance_nom_fichier = 'quittance_loc_id_' || locataire_id || locataire_nom_prenom ||quittance_periode || '.pdf';
 
 			insert into quittance ( fk_locataire, ts_date_emission, periode_couverte, contenu, nom_fichier) values 
-			( locataire_id, date_emission_quittance, quittance_periode, quittance_fmt, quittance_nom_fichier );
+			( locataire_id, date_emission_quittance, quittance_periode, quittance_fmt, replace( quittance_nom_fichier, ' ', '_' ) );
   
 		raise notice 'Quittance >> Début période : %, Fin Période : %.', date_debut_quittance , date_fin_quittance ; 
 		raise notice 'Quittance >> Date Paiement : %.', date_paiement_quittance; 
@@ -785,7 +792,7 @@ COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Atte
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.assurance_habitation_situation( ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.assurance_habitation_situation( )
-RETURNS table( loc_id int, denomination text, nom TEXT, statut text, id_assurance int, statut_relance text, type_relance primmo_bash_dev.type_assurance_relance ) 
+RETURNS table( loc_id int, denomination text, nom TEXT, statut text, id_assurance int, statut_relance text, info_locataire text, type_relance primmo_bash_dev.type_assurance_relance ) 
 AS $$
 		-- upper( periode_assuree ) is null = reconduction tacite
 		-- todo : add actif assuré ( adresse )?
@@ -869,6 +876,14 @@ AS $$
 				when r.nb_relances > 0 THEN
 					r.nb_relances || ' Relance(s). Dernière le ' || r.d::date
 			end as statut_relance,
+			case 
+				WHEN lower( l.periode_occupation ) IS NOT NULL AND lower( l.periode_occupation ) > current_date then
+					E'Entrée proche ( ' || lower( l.periode_occupation ) || ' )'
+				WHEN upper( l.periode_occupation ) IS NOT NULL AND upper( l.periode_occupation ) + interval '1 month' > current_date then
+					E'Sortie proche ( ' || upper( l.periode_occupation ) || ' )'
+				else
+					'-'
+			end as info_locataire,
 			case 
 				when c.id is null then
 					'D'::type_assurance_relance

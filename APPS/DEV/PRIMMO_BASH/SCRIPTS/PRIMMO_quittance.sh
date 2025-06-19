@@ -56,11 +56,11 @@ quittance () {
 						# echo -e $quittance_derniere
 						echo -e ""${nb_quittance}" QUITTANCE(S) TROUVEE(S). Dernière en date : "${quittance_derniere}""
 
-						gum spin --show-error --show-stderr --title "Génération fichiers en cours ..." -- ./PRIMMO_generer_fichier_quittance.sh "copy ( select periode_couverte || '|' || nom_fichier from ${SCHEMA}.quittance where fk_locataire = ${loc_id} and periode_couverte > "\'${quittance_derniere}\'" ) to stdout;"
+						gum spin --show-error --show-stderr --title "Génération fichiers en cours ..." -- ./PRIMMO_generer_fichier_quittance.sh "copy ( select periode_couverte || '|' || contenu || '|' || nom_fichier from ${SCHEMA}.quittance where fk_locataire = ${loc_id} and periode_couverte > "\'${quittance_derniere}\'" ) to stdout;"
 					fi
 
 					# gestion des quittances à jour, on selectionne celles à envoyer par email.
-					id_quittances_a_envoyer=$( psql -U ${PG_USER} -d $DB --csv -t -c "select  concat( periode_couverte, ':', id ) from ${SCHEMA}.quittance where fk_locataire=${loc_id}" | gum choose --header="Envoyer des quittances par mail ?" --no-limit --label-delimiter=":" --output-delimiter=" " )
+					id_quittances_a_envoyer=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( periode_couverte, ':', id ) from ${SCHEMA}.quittance where fk_locataire=${loc_id}" | gum choose --header="Envoyer des quittances par mail ?" --no-limit --label-delimiter=":" --output-delimiter=" " )
 
 					ids=""
 					for id in ${id_quittances_a_envoyer}; do
@@ -70,14 +70,15 @@ quittance () {
 					# ! EMAIL DESTINATAIRE SELECTION
 					if [ ${ENV} = 'PROD' ]
 					then
-						email_dest=$( psql -U yannick -d test_0 -tc "select email from ${SCHEMA}.locataire where id = ${loc_id};" )
+						email_dest=$( psql -U ${PG_USER} -d ${DB} -tc "select email from ${SCHEMA}.locataire where id = ${loc_id};" )
 					else
 						email_dest=${email_test_0} 
 					fi
 
-					quittances_a_envoyer=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( '"${quittance_dest_repo}"', '/', nom_fichier ) from ${SCHEMA}.quittance where id in ( "${ids::-1}" )" ) 
+					quittances_a_envoyer=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( '${quittance_dest_repo}', '/', nom_fichier ) from ${SCHEMA}.quittance where id in ( "${ids::-1}" )" ) 
+					# echo -e "${quittances_a_envoyer}"
 
-					gum spin --show-error --show-stderr --title "Envoi de(s) email(s) en cours ..." -- mutt -s "${email_subject}" ${email_dest} -a ${quittances_a_envoyer} < <( psql -U yannick -d test_0 -tc "copy ( select config -> 'quittance_email_tpl' from ${SCHEMA}.bien b inner join ${SCHEMA}.actif a on b.id = a.fk_bien inner join ${SCHEMA}.locataire l on a.id = l.fk_actif where l.id = ${loc_id} ) to stdout" | sed -e 's/\\n/\n/g'  )
+					gum spin --show-error --show-stderr --title "Envoi de(s) email(s) en cours ..." -- mutt -s "${email_subject}" ${email_dest} -a ${quittances_a_envoyer} < <( psql -U ${PG_USER} -d ${DB} -tc "copy ( select config -> 'quittance_email_tpl' from ${SCHEMA}.bien b inner join ${SCHEMA}.actif a on b.id = a.fk_bien inner join ${SCHEMA}.locataire l on a.id = l.fk_actif where l.id = ${loc_id} ) to stdout" | sed -e 's/\\n/\n/g'  )
 
 					if [ $? -eq 0 ] 
 					then

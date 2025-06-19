@@ -55,7 +55,7 @@
 				}
 			},
 			"custom-properties": {
-				"database.meta.separate.connection": "NEVER",
+				"database.meta.separate.connection": "ALWAYS",
 				"transaction.auto.close.ttl": "14400"
 			}
 		}

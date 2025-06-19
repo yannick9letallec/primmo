@@ -37,4 +37,4 @@ Le : *{{ quittance_date_emission }}*
 
 Signature bailleur  :
 
-![](./Files/IMG/YLT_signature_alpha_cropped.png){height=175px display=block}
+![](../Files/IMG/YLT_signature_alpha_cropped.png){height=175px display=block}

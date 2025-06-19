@@ -73,7 +73,7 @@ DROP FUNCTION IF EXISTS :env.f_trg_charges_map_lo CASCADE;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_charges_map_lo()
 RETURNS TRIGGER as $$
  DECLARE
-  base_path text := 'CHARGES/Scripts/TEST/Files/';
+  base_path text := 'CHARGES/Scripts/TEST/Files/FACTURES/';
   type_path text;
   final_path text;
   periode_charge daterange;

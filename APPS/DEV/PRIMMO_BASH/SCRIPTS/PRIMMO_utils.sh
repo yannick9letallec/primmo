@@ -6,7 +6,7 @@ export PGPASSWORD=Freedom4What
 
 
 export SCHEMA=primmo_bash_${ENV}
-export DB=test_0
+export DB=primmo_bash
 export PG_USER=yannick
 export file_copy_path=/var/lib/pgsql/data/CHARGES/Scripts/TEST/Files/INDIVIDUELLE
 

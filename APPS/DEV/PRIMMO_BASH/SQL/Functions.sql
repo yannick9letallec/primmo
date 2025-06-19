@@ -1,5 +1,8 @@
 -- Extraire la durée du bail
+
+-- SQL SET
 set search_path to primmo_bash_dev, public;
+-- pSQL SET ...
 \set env primmo_bash_dev
 
 
@@ -8,7 +11,7 @@ set search_path to primmo_bash_dev, public;
 \ir ./Functions_Colocataire.sql
 \ir ./Functions_Charge.sql
 \ir ./Functions_Regularisation.sql
-
+\ir ./Functions_Equipement.sql
 
 -- ! IMPORTANT ! FOR SCRIPT  HANDLING ( Next calls only serving dev / primmo_bash_dev purposes )
 \q

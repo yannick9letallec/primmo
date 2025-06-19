@@ -1,5 +1,21 @@
 /* FONCTIONS REGULARISATION */
-
+/*
+ * TODO :
+ * 	
+ *	
+ *
+ * LISTE :
+ * 		regularisation_est_presente
+ * 		regularisations_pertinentes
+ * 		regularisation_est_pertinente
+ * 		lire_derniere_date_regul
+ * 		locataire_lire_regularisation
+ * 		locataire_lire_lignes_regularisations
+ * 		regularisation_creer_pour_locataire
+ * 		regularisation_moteur_de_calcul
+ * 
+ * 		
+ */
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.regularisation_est_presente;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_est_presente( locataire_id integer )

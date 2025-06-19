@@ -3,11 +3,14 @@
 ## SPECIFIC : use of exec to relaunch the script ... kinda loop ... hack of flow control /// kinda goto
 ## TODO :
 #	Modularisation
+#	CRUD ( insert / alter data ) --- Time To Bashly ?
 #	Charges / Régularisation : par (co)locataire ... filtrage par bien inutile
+#	ACTIFS :
+#		Periode vacances / taux occupation
 
 # import des constantes et fonctions
 . ./PRIMMO_utils.sh
-. PRIMMO_propriete.sh
+. ./PRIMMO_propriete.sh
 
 if [[ $ENV = 'prod' ]]; then
 	echo -e "ENVIRONNEMENT : PRODUCTION"
@@ -17,11 +20,19 @@ elif [[ $ENV = 're7' ]]; then
 	echo -e "ENVIRONNEMENT : RE7"
 fi
 
+
+if [[ ! $ENV = 'prod' ]]; then
+	set -xeu -o pipefail
+fi
+
+
+
+
 # ############### TMP WORK ZONE
 #############################
 
 ACTION_phrase="Que souhaitez vous faire ?"
-DOMAINE=$(gum choose --label-delimiter=':' --header="Quel domaine métier souhaitez-vous travailler ?" "Propriétés:1" "Locataires:2" "Charges Collectives:3" "Régularisation:4"  "Quittances:5" "Assurances:6" "Reporting:7" "Quitter:8" )
+DOMAINE=$(gum choose --label-delimiter=':' --header="Quel domaine métier souhaitez-vous travailler ?" "Propriétés:1" "Equipements:9" "Locataires:2" "Charges Collectives:3" "Régularisation:4"  "Quittances:5" "Assurances:6" "Reporting:7" "Quitter:8" )
 QUITTER=false
 
 welcome () {
@@ -66,6 +77,16 @@ welcome () {
 		8)
 			QUITTER=true
 			terminer "BYE !!"
+			;;
+		9)
+			echo "Dans : EQUIPEMENTS"
+			. ./PRIMMO_equipement.sh
+			equipement
+			;;
+		10)
+			echo "Dans : DOCUMENTS"
+			. ./PRIMMO_document.sh
+			document
 			;;
 	esac
 }

@@ -1,4 +1,19 @@
-/* HELPERS */
+/* HELPERS *
+ *
+ * TODO :
+ * 	
+ *	
+ *
+ * LISTE :
+ * 		lire_dernier_jour_du_mois
+ * 		num_to_words_lang
+ * 		quittance_remplir
+ * 		assurance_attestation_email_remplir
+ * 		calcul_nb_jours_prorata
+ * 		quittance_periode_arret
+ *  		
+ */
+
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lire_dernier_jour_du_mois( date ) CASCADE;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lire_dernier_jour_du_mois( d date ) 

@@ -1,29 +1,33 @@
+# TODO :
+# 	lister locataire : ajourer la note !
+
+
 locataire() {
-		A=$(gum choose --label-delimiter=":" "Lister Tout:1" "Lister Présents:2" "Lister Anciens:3" "Lister Congés:4" "Demander Congé:5" "Annuler Demande Congé:6" "Retour:8" )
+		A=$( gum choose --label-delimiter=":" "Lister Tout:1" "Lister Présents:2" "Lister Anciens:3" "Lister Congés:4" "Demander Congé:5" "Annuler Demande Congé:6" "Migrer:8" "Retour:9" )
 
 
 		case $A in
 			1)
 				echo "LISTER TOUT"
 				prop_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":" )
-				psql -U ${PG_USER} -d $DB --csv -c "select * from ${SCHEMA}.lister_locataires( $prop_id )" | gum table > /dev/null
+				psql -U ${PG_USER} -d $DB --csv -tc "SELECT nom, prenom, debut_bail, fin_bail, label_actif FROM ${SCHEMA}.LISTER_LOCATAIRES( $prop_id )" | gum table --columns='NOM,PRENOM,DEBUT BAIL, FIN BAIL,ACTIF' > /dev/null
 			;;
 			2)
 				echo "LISTER PRESENTS"
-				prop_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":" )
-				psql -U ${PG_USER} -d $DB --csv -c "select * from ${SCHEMA}.lister_locataires_presents( $prop_id )" | gum table  > /dev/null
+				prop_id=$( psql -U ${PG_USER} -d $DB --csv -tc "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":" )
+				psql -U ${PG_USER} -d $DB --csv -tc "select nom, prenom, debut_bail, label_actif from ${SCHEMA}.lister_locataires_presents( $prop_id )" | gum table --columns='NOM,PRENOM,DEBUT BAIL,ACTIF'  > /dev/null
 
 			;;
 			3)
 				echo "LISTER ANCIENS"
-				prop_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":" )
-				psql -U ${PG_USER} -d $DB --csv -c "select * from ${SCHEMA}.lister_locataires_anciens( $prop_id )" | gum table > /dev/null
+				prop_id=$( psql -U ${PG_USER} -d $DB --csv -tc "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":" )
+				psql -U ${PG_USER} -d $DB --csv -tc "select nom, prenom, debut_bail , fin_bail, label_actif from ${SCHEMA}.lister_locataires_anciens( $prop_id )" | gum table --columns='NOM, PRENOM, DEBUT BAIL,FIN BAIL,ACTIF' > /dev/null
 				
 			;;
 			4) 
 				echo "LISTER CONGÉ ACTIFS :" 
 				
-				 psql -U ${PG_USER} -d $DB --csv -t -c "select concat( nom, ' ', prenom, ':', id ) from ${SCHEMA}.locataire where upper( periode_occupation ) is not null and periode_occupation @> current_date order by id" | gum table > /dev/null
+				psql -U ${PG_USER} -d $DB --csv -t -c "select nom, prenom, upper( periode_occupation ) from ${SCHEMA}.locataire where upper( periode_occupation ) is not null and periode_occupation @> current_date order by id" | gum table --columns='NOM,PRENOM,DATE FIN DE BAIL' > /dev/null
 				
 			;;
 			5)
@@ -89,6 +93,9 @@ locataire() {
 					
 			;;
 			8)
+				echo -e "\t -> TODOs ....( permet un changement d'actif. Business Rules à définir )"
+				;;
+			9)
 				exec "$0"
 				;;
 		esac

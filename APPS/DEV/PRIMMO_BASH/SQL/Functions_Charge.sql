@@ -1,4 +1,18 @@
 /* FONCTIONS CHARGES */
+/*
+ * TODO :
+ * 	
+ *
+ * LISTE :
+ * 		charge_est_facturee_sur_annee
+ * 		charges_sont_facturees_sur_annee
+ * 		verifier_factures_sont_adjacentes
+ * 		charges_sont_cloturables
+ * 		charges_sont_cloturees
+ * 		charge_point_de_situation
+ * 		charges_sont_periodes_fusionnables
+ * 		
+ */
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.charge_est_facturee_sur_annee ( integer, numeric );

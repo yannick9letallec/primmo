@@ -2,6 +2,17 @@
 /*
  * TODO :
  * 	nb jours loués par an / total
+ *	actif_tx_occupztion1
+ *
+ * LISTE :
+ * 		colocation_calculer_taux_occupation_annuel
+ * 		actif_nb_baux
+ * 		actif_periodes_vacance
+ * 		actif_ajouter_reservation
+ * 		actif_annuler_reservation
+ * 		actif_confirmer_reservation
+ * 		actif_lister_reservation
+ * 		
  */
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.colocation_calculer_taux_occupation_annuel;
@@ -187,3 +198,39 @@ $$
 $$
 LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
 --SELECT * FROM primmo_bash_dev.actif_periodes_vacance( );
+
+
+-- PB : default parameters values are mapped to the corresponding table's one ... bad for maintenance.
+-- The keyword DEFAULT exists for INSERT clause but can not be used in any expression ( including coalesce ).
+DROP FUNCTION IF EXISTS primmo_bash_dev.actif_ajouter_reservation;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_ajouter_reservation( 
+	id_actif int, denomination_reservataire text, montant_arrhes NUMERIC DEFAULT 100.00, ts_date_creation timestamp DEFAULT now(), delais_validite_j int DEFAULT 30, note text DEFAULT '' )
+RETURNS void AS
+$$
+
+		insert into reservation ( fk_actif, denomination_reservataire, montant_arrhes, ts_date_creation, delais_validite_j, note ) values 
+		( id_actif, denomination_reservataire, montant_arrhes , ts_date_creation, delais_validite_j, note );
+
+$$
+LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.actif_lister_reservation;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_lister_reservation()
+RETURNS TABLE( denomination_reservataire text, date_creation date, date_peremption date, montant_arrhes NUMERIC, note text ) AS
+$$
+
+		select 
+			denomination_reservataire,
+			ts_date_creation as date_creation,
+			ts_date_creation + delais_validite_j as date_peremption,
+			montant_arrhes as arrhes,
+			note
+		from reservation;
+
+$$
+LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+SELECT * FROM primmo_bash_dev.actif_lister_reservation();
+
+
+

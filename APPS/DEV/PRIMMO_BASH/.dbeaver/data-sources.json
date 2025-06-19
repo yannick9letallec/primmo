@@ -4,14 +4,14 @@
 		"postgres-jdbc-196b4da376b-11a0424e42bb685e": {
 			"provider": "postgresql",
 			"driver": "postgres-jdbc",
-			"name": "test_0 : primmo_bash_dev",
+			"name": "primmo_bash : DEV",
 			"save-password": true,
 			"show-system-objects": true,
 			"configuration": {
 				"host": "localhost",
 				"port": "5432",
-				"database": "test_0",
-				"url": "jdbc:postgresql://localhost:5432/test_0",
+				"database": "0",
+				"url": "jdbc:postgresql://localhost:5432/0",
 				"configurationType": "MANUAL",
 				"home": "/usr",
 				"type": "dev",
@@ -49,13 +49,13 @@
 				},
 				"bootstrap": {
 					"txnIsolation": 8,
-					"defaultCatalog": "test_0",
+					"defaultCatalog": "primmo_bash",
 					"defaultSchema": "public",
 					"query": ["select 3;","select \u0027BIENVENUE\u0027;"]
 				}
 			},
 			"custom-properties": {
-				"database.meta.separate.connection": "ALWAYS",
+				"database.meta.separate.connection": "NEVER",
 				"transaction.auto.close.ttl": "14400"
 			}
 		}

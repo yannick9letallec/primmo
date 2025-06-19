@@ -169,7 +169,7 @@ BEGIN
 END $$;
 
 
-select lo_import( 'CHARGES/Scripts/TEST/Files/GAZ/1448084050842905154.jpg' );
+select lo_import( 'CHARGES/Scripts/TEST/Files/FACTURES/GAZ/1448084050842905154.jpg' );
 
 @set montant=2001
 @set type_charge=2
