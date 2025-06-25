@@ -1,4 +1,4 @@
-SET search_path TO primmo_bash_dev, public;
+SET search_path TO primmo_bash_dev,public;
 
 /*
  * LES TRIGGERS SONT DEFINIS APRES LES FONCTIONS QU'ILS SHOOTENT, A LA FIN DU FICHIER : TRIGGERS.sql
@@ -28,8 +28,8 @@ drop table if exists etat_equipement cascade;
 drop table if exists periodicite_entretient cascade;
 drop table if exists categories_equipement cascade;
 drop table if exists equipement cascade;
-drop table if exists suivi_equipement_etat cascade;
-drop table if exists association_equipement cascade;
+drop table if exists equipement_suivi_etat  cascade;
+drop table if exists equipement_association_actif cascade;
 drop table if exists entretient cascade;
 
 
@@ -92,11 +92,12 @@ CREATE TABLE IF NOT EXISTS actif (
   surface SMALLINT NOT NULL,
   adresse TEXT,
   est_a_assurer boolean not null default true,
+  est_inventaire_complet boolean not null default false,
   note text NULL,
-  	xtra_data jsonb NULL,
-  	libre_1 text NULL,
-	libre_2 text NULL,
-	libre_3 text NULL
+  xtra_data jsonb NULL,
+  libre_1 text NULL,
+  libre_2 text NULL,
+  libre_3 text NULL
 );
 
 
@@ -176,6 +177,7 @@ CREATE TABLE IF NOT EXISTS locataire(
   nom TEXT NOT NULL,
   email TEXT NULL,
   fk_actif int REFERENCES actif ON DELETE NO ACTION ON UPDATE CASCADE,
+  fk_reservation int NULL REFERENCES reservation ON DELETE NO ACTION ON UPDATE CASCADE DEFAULT NULL,
   periode_occupation daterange NOT NULL,
   loyer_mensuel_hc NUMERIC NOT NULL,
   montant_caution NUMERIC NOT NULL,
@@ -446,6 +448,9 @@ INSERT INTO etat_equipement ( label ) VALUES ( 'Neuf' ), ( 'Très Bon Etat' ), (
 COMMENT ON TABLE etat_equipement IS 'MASTER DATA. Liste les états possibles d''un équipement';
 
 
+CREATE TYPE entretient_statut AS ENUM ( 'A FAIRE', 'EN COURS', 'FAIT' );
+
+
 CREATE TABLE IF NOT EXISTS periodicite_entretient (
 	id_periodicite SMALLSERIAL PRIMARY KEY,
 	label text NOT NULL,
@@ -496,7 +501,9 @@ CREATE TABLE IF NOT EXISTS equipement (
 	ts_date_achat timestamp WITH time ZONE NULL DEFAULT NULL,
 	ts_date_mise_en_service timestamp WITH time ZONE NULL DEFAULT NULL,
 	est_entretient_obligatoire BOOLEAN DEFAULT FALSE,
+	est_obligatoire BOOLEAN DEFAULT FALSE,
 	est_fin_de_vie BOOLEAN DEFAULT FALSE,
+	est_commun BOOLEAN DEFAULT FALSE,
 	note text NULL DEFAULT NULL,
 	xtra_data jsonb NULL DEFAULT NULL,
 	libre_1 text NULL DEFAULT NULL,
@@ -511,39 +518,9 @@ CREATE TABLE IF NOT EXISTS equipement (
 );
 COMMENT ON TABLE equipement IS 'USER DATA. Cette table répertorie les équipements matériels du parc/patrimoine immobilier. Equipements qui pourrons, ou pas, faire partie d''un inventaire.';
 	
--- DOCUMENTS ?
-CREATE TABLE IF NOT EXISTS suivi_equipement_etat (
-	id_suivi char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
-	fk_id_equipement char( 26 ) NOT NULL REFERENCES equipement ON DELETE NO ACTION ON UPDATE CASCADE,
-	fk_etat_equipement SMALLINT NOT NULL REFERENCES etat_equipement ON DELETE NO ACTION ON UPDATE CASCADE DEFAULT 1,
-	ts_date_observation timestamp WITH time ZONE NOT NULL DEFAULT now(),
-	note text NULL,
-	xtra_data jsonb NULL,
-	libre_1 text NULL,
-	libre_2 text NULL,
-	libre_3 text NULL
-);
-COMMENT ON TABLE suivi_equipement_etat IS 'MAPPING DATA. Equipement / Etat. Permet de suivre l''état d''un équipement.';
-
 
 -- DOCUMENTS ?
-CREATE TABLE entretient (
-	id_entretient char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
-	label text NOT NULL,
-	fk_id_equipement char(26) NOT NULL REFERENCES equipement ( id_equipement ) ON DELETE NO ACTION ON UPDATE CASCADE,
-	ts_date_entretient timestamp WITH time ZONE NOT NULL,
-	est_entretient_professionnel BOOLEAN DEFAULT FALSE,
-	note text NULL,
-	xtra_data jsonb NULL,
-	libre_1 text NULL,
-	libre_2 text NULL,
-	libre_3 text NULL
-);
-COMMENT ON TABLE entretient IS 'USER DATA. Cette table liste les entretients apportés au matériel.';
-	
-
--- DOCUMENTS ?
-CREATE TABLE IF NOT EXISTS association_equipement (
+CREATE TABLE IF NOT EXISTS equipement_association_actif (
 	id_association_equipement char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
 	fk_id_equipement char( 26 ) NOT NULL REFERENCES equipement ON DELETE NO ACTION ON UPDATE CASCADE,
 	fk_id_actif integer NULL DEFAULT NULL REFERENCES actif ON DELETE NO ACTION ON UPDATE CASCADE,
@@ -557,10 +534,53 @@ CREATE TABLE IF NOT EXISTS association_equipement (
 	libre_2 text NULL,
 	libre_3 text NULL
 );
-COMMENT ON TABLE association_equipement IS 'MAPPING DATA. Equipement > ( Actif / Bien ). Permet de lier plusieurs entité, ';
+COMMENT ON TABLE equipement_association_actif IS 'MAPPING DATA. Equipement > ( Actif / Bien ). Permet de lier plusieurs entité, ';
 		
 
+-- DOCUMENTS ?
+CREATE TABLE IF NOT EXISTS equipement_suivi_etat (
+	id_suivi char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
+	fk_id_equipement char( 26 ) NOT NULL REFERENCES equipement ON DELETE NO ACTION ON UPDATE CASCADE,
+	fk_etat_equipement SMALLINT NOT NULL REFERENCES etat_equipement ON DELETE NO ACTION ON UPDATE CASCADE DEFAULT 1,
+	ts_date_observation timestamp WITH time ZONE NOT NULL DEFAULT now(),
+	note text NULL,
+	xtra_data jsonb NULL,
+	libre_1 text NULL,
+	libre_2 text NULL,
+	libre_3 text NULL
+);
+COMMENT ON TABLE equipement_suivi_etat  IS 'MAPPING DATA. Equipement / Etat. Permet de suivre l''état d''un équipement.';
 
+
+-- DOCUMENTS ?
+CREATE TABLE entretient (
+	id_entretient char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
+	label text NOT NULL,
+	realise_par text NOT NULL DEFAULT 'YLT',
+	statut entretient_statut NOT NULL DEFAULT 'A FAIRE.',
+	ts_date_creation timestamp WITH time ZONE NOT NULL DEFAULT now(),
+	ts_date_entretient timestamp WITH time ZONE NULL DEFAULT NULL,
+	est_entretient_realise_par_professionnel BOOLEAN DEFAULT FALSE,
+	note text NULL,
+	xtra_data jsonb NULL,
+	libre_1 text NULL,
+	libre_2 text NULL,
+	libre_3 text NULL
+);
+COMMENT ON TABLE entretient IS 'USER DATA. Cette table liste les entretients apportés au matériel.';
+	
+
+CREATE TABLE entretient_equipement (
+	fk_id_equipement char(26) NOT NULL REFERENCES equipement ON DELETE NO ACTION ON UPDATE CASCADE
+) INHERITS ( entretient );
+
+CREATE TABLE entretient_bien (
+	fk_id_bien int NOT NULL REFERENCES bien ON DELETE NO ACTION ON UPDATE CASCADE
+) INHERITS ( entretient );
+
+CREATE TABLE entretient_actif(
+	fk_id_actif int NOT NULL REFERENCES actif ON DELETE NO ACTION ON UPDATE CASCADE
+) INHERITS ( entretient );
 /*
  * Inventaire dans le cas de la location meublée :
  

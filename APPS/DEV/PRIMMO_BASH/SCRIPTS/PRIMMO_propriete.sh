@@ -4,7 +4,7 @@
 # 	DDT
 # 	Charges Partagées ? Eau ? Elec ?
 propriete(){
-		P=$(gum choose --header="Que souhaitez vous faire ?" --label-delimiter=":" "Lister:1" "Lister Actifs:4" "Réserver Actif:5" "Annuler Réservation Actif:6" "Lister Réservation Actif:7" "Confirmer Réservation Actif:8" "Retour:9" )
+		P=$(gum choose --header="Que souhaitez vous faire ?" --label-delimiter=":" "Lister:1" "Lister Actifs:4" "Réserver Actif:5" "Annuler Réservation Actif:6" "Lister Réservation Actif:7" "Confirmer Réservation Actif:8" "Actif Déclarer Inventaire Complet:9" "Actif Déclarer Inventaire Incomplet:12" "Actif Lister Statut Inventaire:11" "Retour:10" )
 
 		case $P in
 			1)
@@ -65,9 +65,9 @@ propriete(){
 			;;
 			4)
 				echo "Choisissez une propriété :"
-				prop_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":" )
+				prop_id=$( lister_propriete )
 
-				psql -U ${PG_USER} -d $DB --csv -tc "select label, concat( surface, ' m2' ), est_a_assurer, note from ${SCHEMA}.actif where fk_bien = $prop_id" | gum table --print --columns='LABEL,SURFACE,A ASSURER,NOTE' --widths='30,30,10,180' 
+				lister_actif $prop_id 
 
 				# A=$(gum choose --label-delimiter=':' "Lister:1" "Ajouter:2")
 				# case $A in
@@ -136,10 +136,49 @@ propriete(){
 				# Lister les réservation
 				psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.actif_lister_reservation()" | gum table --print --columns='denomination_reservataire, date_creation, date_peremption, montant_arrhes, note' 
 				;;
-			8)
-				# Confirmer une réservation
+			8) # Confirmer une réservation
+				;;
+			9) # Declarer inventaire complet 
+				echo "Choisissez une propriété :"
+				prop_id=$( lister_propriete )
+
+				echo "Choisissez un actif : $prop_id"
+				id_actif=$( choisir_actif_pour_statut_inventaire $prop_id "false" )
+
+				lab=$( psql -U ${PG_USER} -d $DB --csv -tc "select ${SCHEMA}.actif_declarer_inventaire_complet( ${id_actif} )" )
+				if [ $? -eq 0 ] 
+				then
+					confirm_action "OK : Inventaire complet pour l'actif : ${lab}."
+				else
+					error "OK : Inventaire complet pour l'actif : ${lab}."
+				fi
+
+
+				exec "$0"
+				;;
+			12) # Declarer inventaire incomplet 
+				echo "Choisissez une propriété :"
+				prop_id=$( lister_propriete )
+
+				echo "Choisissez un actif : $prop_id"
+				id_actif=$( choisir_actif_pour_statut_inventaire $prop_id "true" )
+
+				lab=$( psql -U ${PG_USER} -d $DB --csv -tc "select ${SCHEMA}.actif_declarer_inventaire_incomplet( ${id_actif} )" )
+				if [ $? -eq 0 ] 
+				then
+					confirm_action "OK : Inventaire complet pour l'actif : ${lab}."
+				else
+					error "OK : Inventaire complet pour l'actif : ${lab}."
+				fi
+
+
+				exec "$0"
 				;;
 			10)
+				exec "$0"
+				;;
+			11)
+				psql -U ${PG_USER} -d $DB --csv -tc "select ${SCHEMA}.actif_lister_statut_inventaire(} )" 
 				exec "$0"
 				;;
 		esac

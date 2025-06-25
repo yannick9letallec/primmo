@@ -22,7 +22,7 @@ fi
 
 
 if [[ ! $ENV = 'prod' ]]; then
-	set -xeu -o pipefail
+	set -xveu -o pipefail
 fi
 
 

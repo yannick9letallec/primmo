@@ -93,7 +93,7 @@ INSERT INTO actif ( label, fk_bien, surface, est_a_assurer, adresse, note ) VALU
 ( 'Chambre 7', 1, 19, TRUE, '30 rue du Maréchal Foch, N°7, Chambre 7, 37 270 Montlouis sur Loire', 'Grande chambre sous les combles. Rangement Nombreux. Velux.' ),
 ( 'Studio 1', 2, 38, TRUE, '28 bis rue du Maréchal Foch, Studio 1, 37 270 Montlouis sur Loire', 'RAS' ),
 ( 'Studio 2', 2, 30, TRUE, '28 bis rue du Maréchal Foch, Studio 2, 37 270 Montlouis sur Loire', '06/2025 : Fenetres à changer à la prochaîne relocation. Dont vasistas SDB. SDB sur vide sanitaire ( puisard ? ). S''y trouve une pompe eau grise, jamais servie ( raccordement passe par la SDB : tuyeau PVC 100mm. ). SDB : Pas d''humidité au plafond, mais équipements métallisés oxydés ( du à la nature froide de la matière. ). Inter SDB HS > Applique avec intérupteur.' ),
-( 'Studio 3', 2, 20, TRUE, '30 rue du Maréchal Foch, Studio 3, 37 270 Montlouis sur Loire', 'Refait à neuf, fenêtre, coffre, sdb, cuisine, au 01/05/2025. Suite locataire UDAF.' ),
+( 'Studio 3', 2, 20, TRUE, '30 rue du Maréchal Foch, Studio 3, 37 270 Montlouis sur Loire', 'PHOTOS A FAIRE !!! Refait à neuf, fenêtre, coffre, sdb, cuisine, au 01/05/2025. Suite locataire UDAF.' ),
 ( 'Studio 4', 2, 20, TRUE, '30 rue du Maréchal Foch, Studio 4, 37 270 Montlouis sur Loire', 'Changer les fenêtres ?' ),
 ( 'Studio 5', 2, 28, TRUE, '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire', 'Changer les fenêtres ?' ),
 ( 'Studio 6', 2, 22, TRUE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
@@ -104,7 +104,7 @@ INSERT INTO actif ( label, fk_bien, surface, est_a_assurer, adresse, note ) VALU
 ( 'Cave ( sous Studio 5 )', 2, 35, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
 ( 'Local Commun RDC', 1, 35, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
 ( 'Local Commun 1er', 1, 35, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
-( 'Entrée', 2, 6, FALSE, '28 bis rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
+( 'Entrée Commune ( 28bis )', 2, 6, FALSE, '28 bis rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
 ( 'Extérieur ( arrière )', 2, 500, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
 ( 'Extérieur ( côté rue )', 2, 100, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
 ( 'Dépendance Cheminée', 2, 20, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
@@ -142,12 +142,12 @@ INSERT INTO actif ( label, fk_bien, surface, est_a_assurer, adresse, note ) VALU
 
 
 INSERT INTO actif ( label, fk_bien, surface, est_a_assurer, adresse, note ) VALUES 
-( 'Cuisine', 2, 20, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
-( 'WC RDC', 2, 20, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
-( 'Salon', 2, 20, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
-( 'Buanderie', 2, 80, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
-( 'SDB Douche', 2, 5, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
-( 'SDB Baignoire', 2, 12, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' );
+( 'Cuisine', 1, 20, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
+( 'WC RDC', 1, 20, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
+( 'Salon', 1, 20, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
+( 'Buanderie', 1, 80, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
+( 'SDB Douche', 1, 5, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
+( 'SDB Baignoire', 1, 12, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' );
 
 
 -- LOCATAIRES :: REAL DATA
@@ -195,7 +195,7 @@ INSERT INTO locataire( denomination, prenom, nom, email, fk_actif, periode_occup
 ( 'Mr', 'Remi', 'Nallet', 'r.nallet8@gmail.com', 4, '[2024-10-07,2025-03-13]'::daterange, 340, 680, 50, FALSE, ''),
 ( 'Mr', 'Brice', 'Rostal', 'brice.rosta@yahoo.fr', 5, '[2024-10-26,2025-02-10]'::daterange, 280, 560, 50, FALSE, ''),
 ( 'Mr', 'Bernardo', 'Perrini', 'parrinibernardo@gmail.com', 3, '[2024-11-01,2025-03-08]'::daterange, 340, 680, 50, FALSE, ''),
-( 'Melle', 'Lucie', 'Beya', 'luciebeya.athenza@gmail.com', 1, '[2025-02-01,]'::daterange, 400, 800, 50, TRUE, ''),
+( 'Melle', 'Lucie', 'Beya', 'luciebeya.athenza@gmail.com', 1, '[2025-02-01,]'::daterange, 400, 800, 50, TRUE, 'Conflit de Valeur. Abus de confiance envers sa caution. Pas d''attestation d''assurance, malgrè moultes relances ... Abandon, mais motif légitime et sérieux pour une fin de bail / congé prématuré ( Autre option, activer l''engagement de la caution ( première à ce jour )). Ne fonctionne qu''hors cadre. Toxicomane et menteuse. Personne dangereuse, pour elle même principalement.   '),
 ( 'Mr', 'Chris', 'Boulou', 'wilmailkrisboulou@gmail.com', 5, '[2025-02-14,]'::daterange, 280, 560, 50, FALSE, ''),
 ( 'Melle', 'Noémie', 'Bourdeau-Venault', 'noemiebourdeau.v@gmail.com', 4, '[2025-06-01,]'::daterange, 340, 680, 50, FALSE, '');
 
@@ -249,7 +249,8 @@ INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree
 ( 38, '2021-07-06', '[2021-07-06,2022-07-01]', '', 'Filiassur', '' ),
 ( 38, '2025-01-03', '[2025-02-01,2026-01-31]', '', 'La Banque Postale Assurance', '' ),
 ( 39, '2023-11-20', '[2023-06-01,2024-06-01]', '', 'MMA', '' ),
-( 39, '2025-06-05', '[2025-06-01,2026-06-01]', '', 'MMA', '' );
+( 39, '2025-06-05', '[2025-06-01,2026-06-01]', '', 'MMA', '' ),
+( 40, '2025-06-23', '[2025-01-01,2026-12-31]', '', 'MMA', 'MMA Pro-PME' );;
 
 -- DML : SITUATION LOCATIVE A DATE
 	-- selectionner les chambres libres
@@ -293,7 +294,8 @@ INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, 
 ( 2, 1, '2025-02-15', '[2025-01-04, 2025-02-04)', 731.59, 'Energie - a4JSm000001jNhi.pdf', '' ),
 ( 2, 1, '2025-03-15', '[2025-02-04, 2025-03-04)', 557.73, 'Energie - a4JSm000001wlr1.pdf', '' ),
 ( 2, 1, '2025-04-15', '[2025-03-04, 2025-04-04)', 372.41, 'Energie - a4JSm0000028Phh.pdf', '' ),
-( 2, 1, '2025-05-15', '[2025-04-04, 2025-05-04)', 145.52, 'Energie - a4JSm000002KVJZ.pdf', '' );
+( 2, 1, '2025-05-15', '[2025-04-04, 2025-05-04)', 145.52, 'Energie - a4JSm000002KVJZ.pdf', '' ),
+( 2, 1, '2025-06-15', '[2025-05-04, 2025-06-04)', 100.79, 'Energie - a4JSm000002U2o7.pdf', '' );
 
 /*------------------------   	
    	( 2, '2025-02-15', '[2025-01-04, 2025-02-04)', 731.59, NULL, 'Energie - a4JSm000001jNhi.pdf' ),
@@ -334,7 +336,7 @@ ALTER TABLE charges ENABLE TRIGGER ALL;
 -- \copy primmo_bash_dev.regularisation from '/home/yannickletallec/Documents/IMMO-APP/CODE/SQL/CHARGES/Scripts/TEST/Files/LIVE_DATA/regularisation_montlouis.csv' delimiter ';';
 -- \copy primmo_bash_dev.ligne_regularisation from '/home/yannickletallec/Documents/IMMO-APP/CODE/SQL/CHARGES/Scripts/TEST/Files/LIVE_DATA/ligne_regularisation_montlouis.csv' delimiter ';';    
 
-\i Data_Equipement.psql
+\i Data_Equipement.sql
 
 RESET search_path;
 

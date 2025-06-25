@@ -12,6 +12,9 @@
  * 		actif_annuler_reservation
  * 		actif_confirmer_reservation
  * 		actif_lister_reservation
+ * 		actif_declarer_inventaire_complet
+ * 		actif_declarer_inventaire_incomplet
+ * 		actif_lister_statut_inventaire
  * 		
  */
 
@@ -230,7 +233,97 @@ $$
 
 $$
 LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
-SELECT * FROM primmo_bash_dev.actif_lister_reservation();
+-- SELECT * FROM primmo_bash_dev.actif_lister_reservation();
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.actif_declarer_inventaire_complet( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_declarer_inventaire_complet( id_actif int )
+RETURNS text AS 
+$$
+	update actif a
+	set est_inventaire_complet = true 
+	where 
+		id = id_actif
+	returning label;
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.actif_declarer_inventaire_incomplet( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_declarer_inventaire_incomplet( id_actif int )
+RETURNS text AS 
+$$
+	update actif a
+	set est_inventaire_complet = false 
+	where 
+		id = id_actif
+	returning label;
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.actif_lister_statut_inventaire( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_lister_statut_inventaire( id_bien int )
+RETURNS table( "statut label" text, LABEL text ) AS 
+$$
+	select 
+		case when est_inventaire_complet then 
+			'OK : COMPLET'
+		else
+			'KO : INCOMPLET'
+		end as "statut label",
+		a.label
+	from actif a
+	inner join bien b on a.fk_bien = b.id
+	where b.id = id_bien
+	order by "statut label" desc, label;
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+SELECT * FROM primmo_bash_dev.actif_lister_statut_inventaire( 1 );
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.entretient_ajouter( text, text, text, text, date, boolean, text, text ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.entretient_ajouter( label text, id_equip text DEFAULT NULL, id_bien text DEFAULT NULL, id_actif text DEFAULT NULL,  date_entretient date DEFAULT now(), est_professionnel boolean DEFAULT false, note text DEFAULT '', r text DEFAULT 'YLT' )
+RETURNS void AS 
+$$
+	declare
+		t text = '';
+		id text = '';
+		id_val text = '';
+		sql text;
+	begin
+		case 
+			when id_equip is not null then
+				t = 'entretient_equipement';
+				id = 'fk_id_equipement';
+				id_val = id_equip;
+			when id_bien is not null then
+				t = 'entretient_bien';
+				id = 'fk_id_bien';
+				id_val = id_bien;
+			when id_actif is not null then
+				t = 'entretient_actif';
+				id = 'fk_id_actif';
+				id_val = id_actif;
+		end case;
+		
+		sql = format( 'insert into %I ( label, realise_par, ts_date_entretient, est_entretient_realise_par_professionnel, note, %I ) 
+					    values ( %L, %L, %L, %L, %L, %L ) 
+     					returning id_entretient', t, id, label, r, date_entretient, est_professionnel, note, id_val ); 
+
+		raise notice 'SQL: %.', sql;
+		execute sql;
+	end
+$$
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
+/*
+select * FROM primmo_bash_dev.entretient_ajouter( LABEL => 'Entretient de la cuve', id_equip => '01JXX3P6ZFJJFPA36NYPZ8YWCX', est_professionnel => false, note => 'OK format / execute / %L / %I... Nice !' );
+select * FROM primmo_bash_dev.entretient_ajouter( label => 'Détartrage SDB. Nettoyage Tapis...', id_bien => '2', est_professionnel => false, note => 'Type Juggling ... May be Nice - So Nice !' );
+select * FROM primmo_bash_dev.entretient_ajouter( label => 'Détartrage SDB. Nettoyage Tapis...', id_actif => '22', est_professionnel => false, note => 'Coup de propre et de peinture. Jointage à neuf SDB.' )
+*/
+
+
+
 
 
 

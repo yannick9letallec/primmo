@@ -2,15 +2,56 @@
 /*
  * LISTE :
  * 		equipement_lister_par_actif
+ * 		equipement_lister_a_associer
  * 		**equipement_lister_par_bien
  * 		equipement_lister_par_caategorie
  *		equipement_dissocier
  *		equipement_associer_actif
  *		equipement_lister_entretient
  *		equipement_ajouter_entretient
+ *		equipement_rechercher
  *
+ *		TODO :
+ *			equipement_est_sous_garantie
+ *			
  */
 
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.equipement_lister_a_associer() RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.equipement_lister_a_associer ()
+RETURNS table( categorie text, id_equipement text, label TEXT, marque TEXT, reference text, numero_serie text, prix_achat int, ts_date_achat date, ts_date_mise_en_service date, est_entretient_obligatoire boolean ) AS 
+$$
+	 select
+		c.label,
+		e.id_equipement,
+		e.label, 
+		e.marque,
+		e.reference,
+		e.numero_serie,
+		e.prix_achat,
+		e.ts_date_achat,
+		e.ts_date_mise_en_service,
+		e.est_entretient_obligatoire 
+	from equipement e 
+	left outer join equipement_association_actif a on e.id_equipement = a.fk_id_equipement 
+	inner join categories_equipement c on c.id_categorie = e.fk_categorie_equipement
+	WHERE 
+		a.id_association_equipement is null
+		or (
+			a.id_association_equipement is not null
+			and
+			a.id_association_equipement = ANY (
+				select distinct on ( fk_id_equipement ) id_association_equipement from equipement_association_actif where ts_date_fin is not null order by fk_id_equipement desc
+			)
+		)
+	order by c.id_categorie, e.label;
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+select * FROM primmo_bash_dev.equipement_lister_a_associer();
+
+select DISTINCT fk_id_equipement FROM primmo_bash_dev.equipement_association_actif WHERE ts_date_fin is not NULL;
+select * FROM primmo_bash_dev.equipement_association_actif WHERE fk_id_equipement = '01JXPXGSPMBXCW299PQ88NN5PJ';
+select distinct on ( ts_date_debut ) fk_id_equipement,ts_date_debut, ts_date_fin from primmo_bash_dev.equipement_association_actif where ts_date_fin is not null order by ts_date_debut DESC;
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.equipement_lister_par_actif( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.equipement_lister_par_actif ( id_actif int )
@@ -26,16 +67,21 @@ $$
 		e.ts_date_achat,
 		e.ts_date_mise_en_service,
 		e.est_entretient_obligatoire
-	from association_equipement a 
+	from equipement_association_actif a 
 	inner join equipement e on e.id_equipement = a.fk_id_equipement 
 	inner join actif actif on a.fk_id_actif = actif.id
 	inner join categories_equipement c on c.id_categorie = e.fk_categorie_equipement
 	inner join bien b ON actif.fk_bien = b.id
-	WHERE actif.id = id_actif
+	WHERE 
+		actif.id = id_actif
+		and
+		a.ts_date_fin is null
 	order by c.id_categorie;
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
--- select * FROM primmo_bash_dev.equipement_lister_par_actif( 12 );
+select * FROM primmo_bash_dev.equipement_lister_par_actif( 12 );
+
+
 
 /*
 DROP FUNCTION IF EXISTS primmo_bash_dev.equipement_lister_par_bien( int ) RESTRICT;
@@ -71,7 +117,7 @@ $$
 		e.ts_date_mise_en_service,
 		e.est_entretient_obligatoire
 	from primmo_bash_dev.equipement e
-	inner join association_equipement ass on ass.fk_id_equipement = e.id_equipement 
+	inner join equipement_association_actif ass on ass.fk_id_equipement = e.id_equipement 
 	inner join actif a on ass.fk_id_actif = a.id
 	GROUP BY e.id_equipement HAVING e.fk_categorie_equipement = id_cat;
 
@@ -96,7 +142,7 @@ $$
 		e.ts_date_mise_en_service,
 		e.est_entretient_obligatoire
 	from primmo_bash_dev.equipement e
-	left outer join association_equipement ass on ass.fk_id_equipement = e.id_equipement 
+	left outer join equipement_association_actif ass on ass.fk_id_equipement = e.id_equipement 
 	where 
 		ass.id_association_equipement is null;
 $$
@@ -112,11 +158,11 @@ $$
 			select 
 				DISTINCT ON ( fk_id_equipement, ts_date_debut ) id_association_equipement id,
 				ts_date_debut as association_en_cour 
-			from association_equipement 
+			from equipement_association_actif 
 			where fk_id_equipement = id_equip
 			ORDER BY ts_date_debut DESC, fk_id_equipement
 			LIMIT 1
-	) update association_equipement 
+	) update equipement_association_actif 
 			set ts_date_fin = now() - interval '1 day'
 			from cte
 			where id_association_equipement = id  
@@ -124,7 +170,7 @@ $$
 
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;	
--- select primmo_bash_dev.equipement_dissocier( '01JXPXGSPMBXCW299PQ88NN5PJ' );
+select primmo_bash_dev.equipement_dissocier( '01JXPXGSPMBXCW299PQ88NN5PJ' );
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.equipement_associer_actif ( text, int, text ) RESTRICT;
@@ -133,46 +179,72 @@ RETURNS text AS
 $$
 	with cte as (
 		select equipement_dissocier( id_equip ) as dissociation
-	) insert into association_equipement ( fk_id_equipement, fk_id_actif, ts_date_debut, note )
+	) insert into equipement_association_actif ( fk_id_equipement, fk_id_actif, ts_date_debut, note )
 			values ( id_equip, id_act, now(), replace( ( select dissociation from cte ), ( select dissociation from cte ), msg ) )
 			returning id_association_equipement as id_ass_eq
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;	
--- select primmo_bash_dev.equipement_associer_actif( '01JXPXGSPMBXCW299PQ88NN5PJ', 22, 'wxc' );
+-- select primmo_bash_dev.equipement_associer_actif( '01JXPXGSPMBXCW299PQ88NN5PJ', 5, 'Blah Blah 123 é' );
 
 
+DROP FUNCTION IF EXISTS primmo_bash_dev.equipement_declarer_fin_de_vie( text ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.equipement_declarer_fin_de_vie( id_equip text )
+RETURNS text AS 
+$$
+	select equipement_dissocier( id_equip );
+	update equipement set est_fin_de_vie = true where id_equipement = id_equip returning id_equipement;
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+select primmo_bash_dev.equipement_declarer_fin_de_vie( '01JXQJKVVJWE7DN2VMYY72YVDK' );
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.equipement_rechercher( text ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.equipement_rechercher( txt text )
+RETURNS TABLE( id_eq text, LABEL text, vendu_par text, marque text, reference text, numero_serie text, note text ) AS 
+$$
+	SELECT 
+		e.id_equipement,
+		e.label,
+		e.vendu_par,
+		e.marque,
+		e.reference,
+		e.numero_serie,
+		e.note
+ 	FROM equipement e
+	WHERE to_tsvector('french', label || ' ' || vendu_par || ' ' || marque || ' ' || reference || note ) 
+    	@@ plainto_tsquery('french', txt );
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+select primmo_bash_dev.equipement_rechercher( 'Hotte' );
+
+
+-- TODO adapter à la cible ( equipement, bien, actif )
 DROP FUNCTION IF EXISTS primmo_bash_dev.equipement_lister_entretient( text ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.equipement_lister_entretient( id_equip text )
-RETURNS table( label_equipemtn text, label_entretient TEXT, date_entretient date, est_entretient_professionnel boolean, note text ) AS 
+RETURNS table( label_equipement text, label_entretient TEXT, date_entretient date, est_entretient_professionnel boolean, note text ) AS 
 $$
 	 select 
 		eq.label,
 		e.label, 
 		e.ts_date_entretient::date,
-		e.est_entretient_professionnel,
+		e.est_entretient_realise_par_professionnel,
 		e.note
-	from entretient e 
+	from entretient_equipement e 
 	inner join equipement eq on eq.id_equipement = e.fk_id_equipement 
 	WHERE e.fk_id_equipement = id_equip
-	order by e.ts_date_entretient;
+	order by e.ts_date_entretient desc;
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
--- select * FROM primmo_bash_dev.equipement_lister_entretient( '01JXX3P6ZFJJFPA36NYPZ8YWCX' );
+select * FROM primmo_bash_dev.equipement_lister_entretient( '01JXX3P6ZFJJFPA36NYPZ8YWCX' );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.equipement_ajouter_entretient( text ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.equipement_ajouter_entretient( id_equip text )
-RETURNS table( label_equipemtn text, label_entretient TEXT, date_entretient date, est_entretient_professionnel boolean, note text ) AS 
+DROP FUNCTION IF EXISTS primmo_bash_dev.equipement_ajouter_entretient( text, text, date, boolean, text ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.equipement_ajouter_entretient( LABEL text, id_equip text, date_entretient date DEFAULT now(), est_professionnel boolean DEFAULT false, statut text DEFAULT 'A FAIRE', note text DEFAULT '', r text DEFAULT 'YLT' )
+RETURNS text AS 
 $$
-	 select 
-		eq.label,
-		e.label, 
-		e.ts_date_entretient::date,
-		e.est_entretient_professionnel,
-		e.note
-	from entretient e 
-	inner join equipement eq on eq.id_equipement = e.fk_id_equipement 
-	WHERE e.fk_id_equipement = id_equip
-	order by e.ts_date_entretient;
+	 insert into entretient_equipement ( label, realise_par, ts_date_entretient, est_entretient_realise_par_professionnel, note, fk_id_equipement ) 
+	 values ( label, r, date_entretient, est_professionnel, note, id_equip )
+     returning id_entretient;
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE sql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
+select * FROM primmo_bash_dev.equipement_ajouter_entretient( LABEL => 'Entretient de la cuve', id_equip => '01JXX3P6ZFJJFPA36NYPZ8YWCX', est_professionnel => false, statut => 'FAIT', note => 'une note de plus à mon palmares' )

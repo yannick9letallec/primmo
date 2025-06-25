@@ -14,6 +14,30 @@ export email_test_0=yannick9letallec@gmail.com
 export email_test_1=kolenmen.yannick@gmail.com
 
 
+lister_propriete(){
+	psql -U ${PG_USER} -d $DB --csv -tc "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":" 
+}
+lister_actif(){
+	sql="select label, concat( surface, ' m2' ), est_a_assurer, note from ${SCHEMA}.actif " 
+
+	if [[ -n $1 ]]; then
+		sql="${sql} where fk_bien = $1"
+	fi
+
+	psql -U ${PG_USER} -d $DB --csv -tc "${sql}" | gum table --print --columns='LABEL,SURFACE,A ASSURER,NOTE' --widths='30,30,10,180' 
+}
+choisir_actif_pour_statut_inventaire(){
+	sql="select concat_ws( ' ', label, ':', id ) note from ${SCHEMA}.actif a where 1=1 " 
+
+	if [[ -n $1 ]]; then
+		sql="${sql} and fk_bien = $1"
+	fi
+
+	sql="${sql} and est_inventaire_complet = $2"
+	sql="${sql} order by label"
+
+	psql -U ${PG_USER} -d $DB --csv -tc "${sql}" | gum choose --header="Choisissez l'actif dont l'inventaire est complet : " --label-delimiter=":" 
+}
 
 # arg 1 : message informatif
 # arg 2 : astuce ou message complémentaire
