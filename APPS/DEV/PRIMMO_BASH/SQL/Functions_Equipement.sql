@@ -247,4 +247,4 @@ $$
      returning id_entretient;
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
-select * FROM primmo_bash_dev.equipement_ajouter_entretient( LABEL => 'Entretient de la cuve', id_equip => '01JXX3P6ZFJJFPA36NYPZ8YWCX', est_professionnel => false, statut => 'FAIT', note => 'une note de plus à mon palmares' )
+-- select * FROM primmo_bash_dev.equipement_ajouter_entretient( LABEL => 'Entretient de la cuve', id_equip => '01JXX3P6ZFJJFPA36NYPZ8YWCX', est_professionnel => false, statut => 'FAIT', note => 'une note de plus à mon palmares' )

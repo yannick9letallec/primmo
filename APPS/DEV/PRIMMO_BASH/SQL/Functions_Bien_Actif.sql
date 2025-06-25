@@ -229,7 +229,8 @@ $$
 			ts_date_creation + delais_validite_j as date_peremption,
 			montant_arrhes as arrhes,
 			note
-		from reservation;
+		from reservation r
+		inner join actif a on a.id = r.fk_id_actif;
 
 $$
 LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
@@ -264,22 +265,22 @@ LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.actif_lister_statut_inventaire( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_lister_statut_inventaire( id_bien int )
-RETURNS table( "statut label" text, LABEL text ) AS 
+RETURNS table( actif text, statut text ) AS 
 $$
 	select 
+		a.label actif,
 		case when est_inventaire_complet then 
 			'OK : COMPLET'
 		else
 			'KO : INCOMPLET'
-		end as "statut label",
-		a.label
+		end as statut
 	from actif a
 	inner join bien b on a.fk_bien = b.id
 	where b.id = id_bien
-	order by "statut label" desc, label;
+	order by statut desc, actif;
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-SELECT * FROM primmo_bash_dev.actif_lister_statut_inventaire( 1 );
+SELECT * FROM primmo_bash_dev.actif_lister_statut_inventaire( 2 );
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.entretient_ajouter( text, text, text, text, date, boolean, text, text ) RESTRICT;

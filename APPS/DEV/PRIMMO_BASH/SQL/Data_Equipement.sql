@@ -239,10 +239,10 @@ INSERT INTO equipement_association_actif ( fk_id_equipement, fk_id_actif, ts_dat
 
 INSERT INTO entretient_equipement ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_id_equipement ) VALUES
 ( '2023-08-23', 'Maintenance ( détartrage ).', DEFAULT, DEFAULT, 'FAIT', '', '01JXX3P6ZFJJFPA36NYPZ8YWCX' );
-INSERT INTO entretient_equipement ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_id_bien ) VALUES
+INSERT INTO entretient_bien ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_id_bien ) VALUES
 ( DEFAULT, 'Maintenance Couverture S6 ( application produit anti dépôt vets ).', DEFAULT, DEFAULT, 'A FAIRE', 'REF : Produit', '1' ),
 ( DEFAULT, 'Maintenance Volets ( protection anti corrosion ).', DEFAULT, DEFAULT, 'A FAIRE', 'REF : Produit = ?. + RAF : 10 volets', '1' ),
 ( DEFAULT, 'COMBLE ATELIER : Maintenance Couverture (renfort liteaux ).', DEFAULT, DEFAULT, 'EN COURS', 'RAF : 50%', '3' ),
 ( '2025-06-15', 'Nettoyage + Coup de blanc Entrée commun', DEFAULT, DEFAULT, DEFAULT, '', '2' );
-INSERT INTO entretient_equipement ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_id_actif ) VALUES
+INSERT INTO entretient_actif ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_id_actif ) VALUES
 ( '2025-06-25', 'Maintenance départ location longue ( 3 ans ).', DEFAULT, DEFAULT, 'FAIT', 'Nettoyage en profondeur. Vernissage PT Cuisine. Reprise globalle SDB ( jointoyage, détartrage des aprois de douche, chagement des accessoires ( miroir, lampe, poubelle, brosse WC, ajout dévidoir papier toilette ) ).', '9' );

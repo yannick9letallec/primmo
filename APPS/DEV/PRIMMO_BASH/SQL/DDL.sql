@@ -35,6 +35,7 @@ drop table if exists entretient cascade;
 
 DROP TYPE IF EXISTS denomination;
 DROP TYPE IF EXISTS app_role;
+DROP TYPE IF EXISTS entretient_statut;
 drop type IF EXISTS type_assurance_relance cascade;
 
 
@@ -557,7 +558,7 @@ CREATE TABLE entretient (
 	id_entretient char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
 	label text NOT NULL,
 	realise_par text NOT NULL DEFAULT 'YLT',
-	statut entretient_statut NOT NULL DEFAULT 'A FAIRE.',
+	statut entretient_statut NOT NULL DEFAULT 'A FAIRE',
 	ts_date_creation timestamp WITH time ZONE NOT NULL DEFAULT now(),
 	ts_date_entretient timestamp WITH time ZONE NULL DEFAULT NULL,
 	est_entretient_realise_par_professionnel BOOLEAN DEFAULT FALSE,

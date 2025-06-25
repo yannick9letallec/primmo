@@ -1,3 +1,5 @@
+#!/bin/bash
+
 # TODO :
 # 	TF
 # 	Liasse Document
@@ -31,11 +33,9 @@ propriete(){
 				echo -e "\t Charges Obligatoires : $charges_arr"
 
 
-				gum confirm "Souhaitez vous poursuivre et enregistrer les informations ?"
-				if [ $? -eq 1 ] 
+				
+				if gum confirm "Souhaitez vous poursuivre et enregistrer les informations ?"
 				then
-					: # noop
-				else
 					er=$( gum spin --show-error --show-stderr --title "Ecriture des données en cours ..." -- psql -U ${PG_USER} -d $DB -c "INSERT INTO ${SCHEMA}.bien ( label, surface_totale, mise_en_service, teom, config, note ) VALUES ( '${label}', '${surface}', '${date_mise_en_service}', '${teom}', hstore( 'charges_obligatoires', '${charges_arr}' ), '${comment}');" 2>&1 )
 
 					if [ $? -eq 0 ] 
@@ -44,7 +44,8 @@ propriete(){
 					else
 						error  "KO : Erreur en insérant les données :" "$er"
 					fi
-
+				else
+					exec "$0"
 				fi
 
 			;;
@@ -100,26 +101,29 @@ propriete(){
 				denomination=$( gum input --placeholder='Information sur le locataire ( Nom, Prenom, age )' )
 				note=$( gum input --placeholder='Information supplémentaires ...( Caution, situation, point de vigilance )' )
 				
-				psql -U ${PG_USER} -d $DB --csv -tc "select ${SCHEMA}.actif_ajouter_reservation( ${actif_id}, denomination_reservataire => '${denomination}', note => '${note}' )"
 
-				if [ $? -eq 0 ]
+				if gum confirm "Confirmer l'ajout de la réservation sur l'actif ${actif_id} ?"
 				then
-					confirm_action "OK : Réservation Ajoutée."
+					psql -U ${PG_USER} -d $DB --csv -tc "select ${SCHEMA}.actif_ajouter_reservation( ${actif_id}, denomination_reservataire => '${denomination}', note => '${note}' )"
+
+					if [ $? -eq 0 ]
+					then
+						confirm_action "OK : Réservation Ajoutée."
+					else
+						error  "KO : Réservation : Ajout impossible." "$er"
+					fi
+					
+					exec "$0"
 				else
-					error  "KO : Réservation : Ajout impossible." "$er"
+					exec "$0"
 				fi
-				exec "$0"
 				;;
 			6)
 				# Annuler une réservation
 				id_resa=$( psql -U ${PG_USER} -d $DB --csv -tc "select concat( denomination_reservataire, ':', id ) from ${SCHEMA}.reservation" | gum choose --label-delimiter=':' --header='Choisissez la résevation à annuler :' )
 				
-				echo -e $id_resa
-				gum confirm "Confirmer l'annulation de la réservation n° ${id_resa} ?"
-				if [ $? -eq 1 ] 
+				if gum confirm "Confirmer l'annulation de la réservation n° ${id_resa} ?"
 				then
-					: # noop
-				else
 					er=$( gum spin --show-error --show-stderr --title "Ecriture des données en cours ..." -- psql -U ${PG_USER} -d $DB -c "delete from ${SCHEMA}.reservation where id = ${id_resa};" 2>&1 )
 
 					if [ $? -eq 0 ] 
@@ -128,13 +132,14 @@ propriete(){
 					else
 						error  "KO : Réservation Non Supprimée." "${er}"
 					fi
-
+				else
+					exec "$0"
 				fi
 
 				;;
 			7)
 				# Lister les réservation
-				psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.actif_lister_reservation()" | gum table --print --columns='denomination_reservataire, date_creation, date_peremption, montant_arrhes, note' 
+				psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.actif_lister_reservation()" | gum table --print --columns='PROPRIETE,ACTIF,DENOMINATION_RESERVATAIRE, DATE_CREATION, DATE_PEREMPTION, MONTANT_ARRHES, NOTE' 
 				;;
 			8) # Confirmer une réservation
 				;;
@@ -178,7 +183,10 @@ propriete(){
 				exec "$0"
 				;;
 			11)
-				psql -U ${PG_USER} -d $DB --csv -tc "select ${SCHEMA}.actif_lister_statut_inventaire(} )" 
+				echo "Choisissez une propriété :"
+				prop_id=$( lister_propriete )
+
+				psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.actif_lister_statut_inventaire( ${prop_id} )" | gum table --print --columns='LABEL ACTIF, STATUT INVENTAIRE'
 				exec "$0"
 				;;
 		esac
