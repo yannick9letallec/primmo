@@ -10,7 +10,7 @@ propriete(){
 
 		case $P in
 			1)
-				psql -U ${PG_USER} -d $DB --csv -tc "select label, concat( surface_totale, ' m2' ) as surface, note, config -> 'propriete_adresse' as adresse from ${SCHEMA}.bien" | gum table --print --columns='LABEL,SURFACE, NOTE, ADRESSE' 
+				psql -U ${PG_USER} -d $DB --csv -tc "select label, concat( surface_totale, ' m2' ) as surface, note, config -> 'propriete_adresse' as adresse from ${SCHEMA}.bien" | gum table --columns='LABEL,SURFACE, NOTE, ADRESSE' 
 			;;
 			2) # Ajouter ( affiner le modèle ... web app )
 

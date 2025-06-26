@@ -10,7 +10,7 @@ locataire() {
 			1)
 				echo "LISTER TOUT"
 				prop_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":" )
-				psql -U ${PG_USER} -d $DB --csv -tc "SELECT nom, prenom, debut_bail, fin_bail, label_actif FROM ${SCHEMA}.LISTER_LOCATAIRES( $prop_id )" | gum table --columns='NOM,PRENOM,DEBUT BAIL, FIN BAIL,ACTIF' > /dev/null
+				psql -U ${PG_USER} -d $DB --csv -tc "SELECT nom, prenom, debut_bail, fin_bail, label_actif FROM ${SCHEMA}.lister_locataires( $prop_id )" | gum table --columns='NOM,PRENOM,DEBUT BAIL, FIN BAIL,ACTIF' > /dev/null
 			;;
 			2)
 				echo "LISTER PRESENTS"
@@ -34,26 +34,20 @@ locataire() {
 				# or ( upper( periode_occupation ) is not null and periode_occupation @> current_date ) order by id
 				loc_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( nom, ' ', prenom, ':', id ) from ${SCHEMA}.locataire where upper( periode_occupation ) is null " | gum choose --header="Affecter la demande de congé au colcoataire :" --label-delimiter=":" )
 
+				date_fin_bail=''
+				
 				date_fin_bail=$( gum input --placeholder "Date Fin de Bail Initiale ( YYYY-MM-DD ) ?" )
-				echo -e "\t Date Fin de Bail Initiale : $date_fin_bail"
 
-				if [ -z $date_fin_bail ]
+				while verifier_date "${date_fin_bail}"; do
+					date_fin_bail=$( gum input --placeholder "Date Fin de Bail Initiale ( YYYY-MM-DD ) ?" )
+				done
+
+				er=$( gum spin --show-error --show-stderr --title "Ecriture des modifications en cours ..." -- psql -U ${PG_USER} -d $DB -c "update ${SCHEMA}.locataire set periode_occupation = daterange( lower( periode_occupation ), '${date_fin_bail}'::date ) where id = $loc_id;" 2>&1 )
+				if [ $? -eq 0 ]
 				then
-					gum style --foreground 212 --border-foreground 212 \
-						--border double --align center --width 50 \
-						--margin "1 2" --padding "2 4" \
-						"ARRET : La date de fin de bail est vide. "
+					confirm_action "OK : Demande Congé Enregistrée."
 				else
-					er=$( gum spin --show-error --show-stderr --title "Ecriture des modifications en cours ..." -- psql -U ${PG_USER} -d $DB -c "update ${SCHEMA}.locataire set periode_occupation = daterange( lower( periode_occupation ), '${date_fin_bail}'::date ) where id = $loc_id;" 2>&1 )
-
-					if [ $? -eq 0 ]
-					then
-						confirm_action "OK : Demande Congé Enregistrée."
-						
-					else
-						error "KO : Erreur en modifiant les données :" "$er"
-					fi
-					
+					error "KO : Erreur en modifiant les données :" "$er"
 				fi
 					
 			;;
@@ -68,8 +62,7 @@ locataire() {
 					gum confirm "Souhaitez vous poursuivre et valider l'annulation de demande de congé initiale ?"
 					if [ $? -eq 1 ] 
 					then
-						# no ...
-						:
+						exec "$0"
 					else
 						er=$( gum spin --show-error --show-stderr --title "Ecriture des modifications en cours ..." -- psql -U ${PG_USER} -d $DB -c "update ${SCHEMA}.locataire set periode_occupation = daterange( lower( periode_occupation ), NULL ) where id = $loc_id;" 2>&1 )
 
@@ -85,6 +78,8 @@ locataire() {
 					error "KO : Aucun locataire éligible pour annuler une demande de congé."
 				fi
 					
+			exec "$0"
+
 			;;
 			7) # "Régulariser les charge:7" 
 				echo "REGULARISER LES CHARGES ( par locataire )"
@@ -93,7 +88,7 @@ locataire() {
 					
 			;;
 			8)
-				echo -e "\t -> TODOs ....( permet un changement d'actif. Business Rules à définir )"
+				echo -e "TODO !"
 				;;
 			9)
 				exec "$0"

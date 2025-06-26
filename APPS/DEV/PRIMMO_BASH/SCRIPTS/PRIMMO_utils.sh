@@ -24,7 +24,7 @@ lister_actif(){
 		sql="${sql} where fk_bien = $1"
 	fi
 
-	psql -U ${PG_USER} -d $DB --csv -tc "${sql}" | gum table --print --columns='LABEL,SURFACE,A ASSURER,NOTE' --widths='30,30,10,180' 
+	psql -U ${PG_USER} -d $DB --csv -tc "${sql}" | gum table --columns='LABEL,SURFACE,A ASSURER,NOTE' --widths='30,30,10,180' 
 }
 choisir_actif_pour_statut_inventaire(){
 	sql="select concat_ws( ' ', label, ':', id ) note from ${SCHEMA}.actif a where 1=1 " 
@@ -43,15 +43,29 @@ verifier_ulid(){
 	ulid=${1}
 	if [ ${#ulid} -ne 26 ];
 	then	
-		if ! gum confirm "Réessayer ? ( Merci de rentrer une valeur valide ( non null, et correspondant à un identifiant ( 26 caractères ) ))"
+		if ! gum confirm "Réessayer ? ( Merci de rentrer une valeur valide. Format : non null, correspondant à un identifiant ( 26 caractères )."
 		then
 			exec "$0"
 		fi
 	fi
 }
+verifier_date(){
+	# GREP Works With FILES !!!! Use SED for variables or hack with process substitution
+	# || [ ! grep -E '[0-9]{4}-[0-9]{2}-[0-9]{2}' <( echo "${1}" ) ]
+	if [ -z "${1}" ] || ! grep -E '[0-9]{4}-[0-9]{2}-[0-9]{2}' <( echo "${1}" );
+	then	
+		echo -e "Date : Format non valide ..."
+		if ! gum confirm "Réessayer ? ( Merci de rentrer une date valide. Format : AAAA-MM-JJ )."
+		then
+			exec "$0"
+		fi
+	else
+		return false
+	fi
+}
 verifier_id_actif(){
 	id_actif=${1}
-	if [ ${#id_actif} =~ [0-9]* ];
+	if [[ ${#id_actif} =~ [0-9]* ]];
 	then	
 		if ! gum confirm "Réessayer ? ( Merci de rentrer une valeur valide ( non null, et correspondant à un identifiant ( d'actif : numeric uniquement ) ))"
 		then

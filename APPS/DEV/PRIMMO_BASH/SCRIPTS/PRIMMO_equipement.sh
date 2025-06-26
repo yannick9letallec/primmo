@@ -18,7 +18,7 @@ equipement(){
 				fi
 			done;
 
-			psql -U ${PG_USER} -d $DB -c "select * from ${SCHEMA}.equipement_rechercher( '${txt}' )" | gum table --print --columns='ID EQUIPEMENT,LABEL,VENDU_PAR,MARQUE,REFERENCE,NUMERO SERIE,NOTE'
+			psql -U ${PG_USER} -d $DB -c "select * from ${SCHEMA}.equipement_rechercher( '${txt}' )" | gum table --columns='ID EQUIPEMENT,LABEL,VENDU_PAR,MARQUE,REFERENCE,NUMERO SERIE,NOTE'
 			echo $txt
 
 
@@ -37,7 +37,7 @@ equipement(){
 			exec "$0"
 			;;
 		11) # Liste des équipements non associés
-			psql -U ${PG_USER} -d $DB --csv -t -c "select categorie, id_equipement, label, marque, reference, numero_serie from ${SCHEMA}.equipement_lister_a_associer()" | gum table  --print --columns='CATEGORIE,ID EQUIPEMENT,LABEL,MARQUE,REFERENCE,NUMERO SERIE'
+			psql -U ${PG_USER} -d $DB --csv -t -c "select categorie, id_equipement, label, marque, reference, numero_serie from ${SCHEMA}.equipement_lister_a_associer()" | gum table  --columns='CATEGORIE,ID EQUIPEMENT,LABEL,MARQUE,REFERENCE,NUMERO SERIE'
 			exec "$0"
 			;;
 		12) # Liste des actifs complets / incoplets en terme d'inventaire équipement
@@ -47,13 +47,13 @@ equipement(){
 		1)
 			id_categorie=$( psql -U ${PG_USER} -d $DB --csv -tc "select concat_ws( ' ', c.label, '(', count( e.id_equipement ), ')', ':', c.id_categorie ) from ${SCHEMA}.categories_equipement c inner join ${SCHEMA}.equipement e on e.fk_categorie_equipement = c.id_categorie group by c.id_categorie;" | gum choose --header="Choisissez votre Catégorie :" --label-delimiter=":" )
 
-			psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.equipement_lister_par_categorie( ${id_categorie} )" | gum table  --print --columns='ID,Actif,Equipement,Marque,Reference,Nnumero Série,Prix Achat,Date Achat,Date Mise En Service,Entretient Obligatoire'
+			psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.equipement_lister_par_categorie( ${id_categorie} )" | gum table --columns='ID,Actif,Equipement,Marque,Reference,Nnumero Série,Prix Achat,Date Achat,Date Mise En Service,Entretient Obligatoire'
 			exec "$0"
 			;;
 		2)
 			id_actif=$( psql -U ${PG_USER} -d $DB --csv -tc "select concat_ws( ' ', b.label, '>', a.label, '(', count( a.id ), ')', ':', a.id ) from ${SCHEMA}.actif a inner join ${SCHEMA}.bien b on a.fk_bien = b.id inner join ${SCHEMA}.association_equipement ass on ass.fk_id_actif = a.id where ass.ts_date_fin is null group by b.label, a.id order by b.label, a.label" | gum choose --header="Choisissez la zone à inventorier :" --label-delimiter=":" )
 
-			psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.equipement_lister_par_actif( ${id_actif} )" | gum table  --print --columns='Categorie,Equipement,Marque,Reference,Nnumero Seéie,Prix Achat,Date Achat,Date Mise En Service, Entretient Obligatoire'
+			psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.equipement_lister_par_actif( ${id_actif} )" | gum table  --columns='Categorie,Equipement,Marque,Reference,Nnumero Seéie,Prix Achat,Date Achat,Date Mise En Service, Entretient Obligatoire'
 
 			exec "$0"
 			;;
@@ -134,10 +134,12 @@ equipement(){
 			exec "$0"
 			;;
 		20)
-			entretient_statut=$( psql -U ${PG_USER} -d $DB -c "SELECT concat( unnest( array_append( enum_range( NULL::entretient_statut )::text[], 'TOUT' ), ':', concat( unnest( array_append( enum_range( NULL::entretient_statut )::text[], 'TOUT' ),);" | gum choose --header="Quel type d'entretient souhaitez vous consulter ?" )
+			entretient_statut=$( psql -U ${PG_USER} -d $DB -c "select s || ':' || s as statut from unnest( array_append( enum_range( NULL ::entretient_statut )::text[], 'TOUT'  )) s;" | gum choose --header="Quel type d'entretient souhaitez vous consulter ?" )
 
-			psql -U ${PG_USER} -d $DB -c "select ${SCHEMA}.entretient_lister( entretient_statut" |  gum table  --print --columns='CIBLE ENTRETIENT, LABEL, DATE CREATION, DATE ENTRETIENT, REALISE PAR, EST ENTRETIENT PROFESSIONNEL, NOTE'                         
-			echo -e "TODO !"
+				
+			# TOUT is a state added by the APP
+			psql -U ${PG_USER} -d $DB -c "select ${SCHEMA}.entretient_lister( entretient_statut );" |  gum table  --columns='CIBLE ENTRETIENT, LABEL, DATE CREATION, DATE ENTRETIENT, REALISE PAR, EST ENTRETIENT PROFESSIONNEL, NOTE'                         
+
 			exec "$0"
 			;;
 		9)
