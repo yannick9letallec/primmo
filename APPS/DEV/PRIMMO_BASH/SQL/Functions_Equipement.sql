@@ -248,3 +248,31 @@ $$
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
 -- select * FROM primmo_bash_dev.equipement_ajouter_entretient( LABEL => 'Entretient de la cuve', id_equip => '01JXX3P6ZFJJFPA36NYPZ8YWCX', est_professionnel => false, statut => 'FAIT', note => 'une note de plus à mon palmares' )
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.entretient_lister( text );
+CREATE OR REPLACE FUNCTION primmo_bash_dev.entretient_lister( statut text )
+RETURNS table( cible_entretient text, LABEL TEXT, date_creation date, date_entretient date, realise_par text, est_entretient_professionnel boolean, note text ) AS 
+$$
+	 select 
+		case 
+			when regexp_like( tableoid::regclass::text, 'equipement$', 'i' ) then
+				'EQUIPEMENT'
+		when regexp_like( tableoid::regclass::text, 'actif$', 'i' ) then
+				'ACTIF'
+		when regexp_like( tableoid::regclass::text, 'bien$', 'i' ) then
+				'PROPRIETE'
+		end as type_entretient,
+		e.label,
+		e.ts_date_creation::date, 
+		e.ts_date_entretient::date,
+		e.realise_par,
+		e.est_entretient_realise_par_professionnel,
+		e.note
+	from entretient e 
+	WHERE e.statut = statut
+	order by e.ts_date_creation desc;
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+select * FROM primmo_bash_dev.entretient_lister( 'FAIT' )
+

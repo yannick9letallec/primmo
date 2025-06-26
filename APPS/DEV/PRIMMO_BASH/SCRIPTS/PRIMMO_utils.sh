@@ -39,6 +39,26 @@ choisir_actif_pour_statut_inventaire(){
 	psql -U ${PG_USER} -d $DB --csv -tc "${sql}" | gum choose --header="Choisissez l'actif dont l'inventaire est complet : " --label-delimiter=":" 
 }
 
+verifier_ulid(){
+	ulid=${1}
+	if [ ${#ulid} -ne 26 ];
+	then	
+		if ! gum confirm "Réessayer ? ( Merci de rentrer une valeur valide ( non null, et correspondant à un identifiant ( 26 caractères ) ))"
+		then
+			exec "$0"
+		fi
+	fi
+}
+verifier_id_actif(){
+	id_actif=${1}
+	if [ ${#id_actif} =~ [0-9]* ];
+	then	
+		if ! gum confirm "Réessayer ? ( Merci de rentrer une valeur valide ( non null, et correspondant à un identifiant ( d'actif : numeric uniquement ) ))"
+		then
+			exec "$0"
+		fi
+	fi
+}
 # arg 1 : message informatif
 # arg 2 : astuce ou message complémentaire
 confirm_action(){
