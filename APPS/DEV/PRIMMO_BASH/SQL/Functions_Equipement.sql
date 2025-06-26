@@ -251,28 +251,40 @@ LANGUAGE sql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.entretient_lister( text );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.entretient_lister( statut text )
-RETURNS table( cible_entretient text, LABEL TEXT, date_creation date, date_entretient date, realise_par text, est_entretient_professionnel boolean, note text ) AS 
+CREATE OR REPLACE FUNCTION primmo_bash_dev.entretient_lister( ent_statut text DEFAULT 'TOUT' )
+RETURNS table( cible_entretient text, statut text, LABEL TEXT, date_creation date, date_entretient date, realise_par text, est_entretient_professionnel boolean, note text ) AS 
 $$
-	 select 
-		case 
-			when regexp_like( tableoid::regclass::text, 'equipement$', 'i' ) then
-				'EQUIPEMENT'
-		when regexp_like( tableoid::regclass::text, 'actif$', 'i' ) then
-				'ACTIF'
-		when regexp_like( tableoid::regclass::text, 'bien$', 'i' ) then
-				'PROPRIETE'
-		end as type_entretient,
-		e.label,
-		e.ts_date_creation::date, 
-		e.ts_date_entretient::date,
-		e.realise_par,
-		e.est_entretient_realise_par_professionnel,
-		e.note
-	from entretient e 
-	WHERE e.statut = statut
-	order by e.ts_date_creation desc;
+	declare
+		where_clause text = '';
+	begin
+		-- TOUT est ajouté aux valeurs de l'enum de base ( entretient_statut ) pour enrichir les possibilitées de recherche au niveau applicatif
+		if ent_statut <> 'TOUT'  then
+			where_clause= format( ' and e.statut = %L::entretient_statut ', ent_statut );
+		end if;
+
+		 return query execute format ( 'select 
+			case 
+				when regexp_like( tableoid::regclass::text, ''equipement$'', ''i'' ) then
+					''EQUIPEMENT''
+				when regexp_like( tableoid::regclass::text, ''actif$'', ''i'' ) then
+					''ACTIF''
+				when regexp_like( tableoid::regclass::text, ''bien$'', ''i'' ) then
+					''PROPRIETE''
+			end as type_entretient,
+			e.statut::text,
+			e.label,
+			e.ts_date_creation::date, 
+			e.ts_date_entretient::date,
+			e.realise_par,
+			e.est_entretient_realise_par_professionnel,
+			e.note
+		from entretient e 
+		WHERE 1=1 
+		%s
+		order by e.ts_date_creation desc', where_clause );
+	end
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-select * FROM primmo_bash_dev.entretient_lister( 'FAIT' )
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+select * FROM primmo_bash_dev.entretient_lister( 'TOUT' )
+
 
