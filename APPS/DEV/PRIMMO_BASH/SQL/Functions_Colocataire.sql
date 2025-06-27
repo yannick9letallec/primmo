@@ -36,7 +36,7 @@ $$
 			order by c.id;
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-select primmo_bash_dev.lister_locataires( 4 );
+-- select primmo_bash_dev.lister_locataires( 4 );
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_presents( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_presents ( id_bien int )
@@ -55,21 +55,28 @@ select c.id, nom, prenom, lower( periode_occupation ), a.label
 			order by c.id; 
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-select primmo_bash_dev.lister_locataires_presents( 3 );
+-- select primmo_bash_dev.lister_locataires_presents( 3 );
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_anciens( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_anciens ( id_bien int )
 RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail date, fin_bail date, label_actif text ) AS 
 $$
-select c.id, nom, prenom, lower( periode_occupation ), upper( periode_occupation ), a.label
-			from locataire c 
-			inner join actif a on c.fk_actif = a.id 
-			inner join bien b on a.fk_bien = b.id
-			where b.id = id_bien 
-			and current_date > upper( periode_occupation )  
-			order by c.id; 
+	select 
+		l.id, 
+		nom, 
+		prenom, 
+		lower( periode_occupation ), 
+		upper( periode_occupation ), 
+		a.label
+	from locataire l
+	inner join actif a on l.fk_actif = a.id 
+	inner join bien b on a.fk_bien = b.id
+	where b.id = id_bien 
+		and current_date > upper( periode_occupation )  
+	order by l.id; 
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+SELECT * from primmo_bash_dev.lister_locataires_anciens( 4 );
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.locataire_existe ( int ) RESTRICT;
@@ -531,12 +538,12 @@ $$
 					date_debut_premiere_quittance::text, date_fin_premiere_quittance::text,	date_paiement_quittance::text, date_emission_quittance::text, lieux_quittance, 
 					prorata_loyer_hc::text, prorata_provision_charges::text, prorata_loyer_total::text, montant_total_lettre, quittance_periode ) );
 
-		raise notice 'Quittance TPL >> %.', quittance_fmt;
+		raise notice 'Quittance TPL >> %', quittance_fmt;
 
 		insert into quittance ( fk_locataire, ts_date_emission, periode_couverte, contenu, nom_fichier ) values 
 		( locataire_id, date_emission_quittance, quittance_periode, quittance_fmt, replace( quittance_nom_fichier, ' ', '_' ) );
 	
-		raise notice 'Première Quittance TEXT >>  %', quittance_fmt;
+		raise notice 'Quittance FMT >>  %', quittance_fmt;
 
 	-- quittance trouvée
 	else

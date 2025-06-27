@@ -17,7 +17,7 @@ quittance () {
 
 	# A=$(gum choose --label-delimiter=":" "EDITER:1" "Lister Présents:2" "Lister Anciens:3" "Lister Congés:4" "Demander Congé:5" "Annuler Demande Congé:6" "Retour:8" )
 
-	loc_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.quittance_statut_from_gum()" | gum choose --header="Choisir le locataire pour lequel générer la/les quittances :" --label-delimiter=":" )
+	export loc_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.quittance_statut_from_gum()" | gum choose --header="Choisir le locataire pour lequel générer la/les quittances :" --label-delimiter=":" )
 
 	if [ -z $loc_id ]
 	then
@@ -25,42 +25,37 @@ quittance () {
 			--border double --align center --width 50 \
 			--margin "1 2" --padding "2 4" \
 			"ARRET : Aucun locataire sélectionné"
-		exit
+		exec "$0"
 	else
-		gum confirm "Poursuivre et générer les quittances ?"
-		if [ $? -eq 0 ] 
+		if gum confirm "Poursuivre et générer les quittances ?"
 		then
 			er=$( gum spin --show-error --show-stderr --title "Génération des quittances en cours" -- psql -U ${PG_USER} -d $DB -c "select ${SCHEMA}.quittance_generer( ${loc_id} );" 2>&1 )
 			if [ $? -eq 0 ] 
 			then
-				confirm_action "OK : Formattage & Enregistrement des Quittances ( format : .md )." ${er}
+				confirm_action "OK : Formattage & Enregistrement en BDD des Quittances ( format : .md )." ${er}
 
-				gum confirm "Générer les fichiers liés aux quittances ?"
-
-				if [ $? -eq 0 ] 
+				if gum confirm "Générer les fichiers liés aux quittances ?"
 				then
 					# 0 - recherche de quittance préexistante 
-				
 					quittance_listing=$( find ${quittance_dest_repo} -name "quittance_loc_id_${loc_id}*" -type f -printf '%f\n' ) 
 					nb_quittance=$(   find ${quittance_dest_repo} -name "quittance_loc_id_${loc_id}*" -type f -printf '%f\n' | wc -l )
 
-					# aucune quittance
 					if [ $nb_quittance -eq  0 ]
 					then
 						echo 'AUCUNE QUITTANCE TROUVEE'
-						#on génère toutes les quittances
-						 gum spin --show-error --show-stderr --title "Génération fichiers en cours ..." -- ./PRIMMO_generer_fichier_quittance.sh "copy ( select periode_couverte || '|' || contenu || '|' || nom_fichier from ${SCHEMA}.quittance where fk_locataire = ${loc_id} ) to stdout;"
-					# quittances trouvées ( partiel ou total )
+						sql="copy ( select periode_couverte || '|' || contenu || '|' || nom_fichier from ${SCHEMA}.quittance where fk_locataire = ${loc_id} ) to stdout";
 					else
 						quittance_derniere=$( echo -e "${quittance_listing}" | sort -r | head -1 | grep -oP '\d{4}-\d{2}' )
-						# echo -e $quittance_derniere
-						echo -e ""${nb_quittance}" QUITTANCE(S) TROUVEE(S). Dernière en date : "${quittance_derniere}""
 
-						gum spin --show-error --show-stderr --title "Génération fichiers en cours ..." -- ./PRIMMO_generer_fichier_quittance.sh "copy ( select periode_couverte || '|' || contenu || '|' || nom_fichier from ${SCHEMA}.quittance where fk_locataire = ${loc_id} and periode_couverte > "\'${quittance_derniere}\'" ) to stdout;"
+						echo -e ""${nb_quittance}" QUITTANCE(S) TROUVEE(S). Dernière en date : "${quittance_derniere}""
+						sql="copy ( select periode_couverte || '|' || contenu || '|' || nom_fichier from ${SCHEMA}.quittance where fk_locataire = ${loc_id} and periode_couverte > "\'${quittance_derniere}\'" ) to stdout;"
 					fi
 
+					 gum spin --show-error --show-stderr --title "Génération des fichiers de qittance en cours ..." -- ./PRIMMO_generer_fichier_quittance.sh "${sql}"
+
 					# gestion des quittances à jour, on selectionne celles à envoyer par email.
-					id_quittances_a_envoyer=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( periode_couverte, ':', id ) from ${SCHEMA}.quittance where fk_locataire=${loc_id}" | gum choose --header="Envoyer des quittances par mail ?" --no-limit --label-delimiter=":" --output-delimiter=" " )
+					id_quittances_a_envoyer=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( periode_couverte, ':', id ) from ${SCHEMA}.quittance where fk_locataire=${loc_id}" | gum choose --header="Quittances à envoyer par email ?" --no-limit --label-delimiter=":" --output-delimiter=" " )
+
 
 					ids=""
 					for id in ${id_quittances_a_envoyer}; do
@@ -71,34 +66,36 @@ quittance () {
 					if [ ${ENV} = 'PROD' ]
 					then
 						email_dest=$( psql -U ${PG_USER} -d ${DB} -tc "select email from ${SCHEMA}.locataire where id = ${loc_id};" )
+						email_dest="${email_dest} ${email_test_0}"
 					else
 						email_dest=${email_test_0} 
 					fi
 
-					quittances_a_envoyer=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( '${quittance_dest_repo}', '/', nom_fichier ) from ${SCHEMA}.quittance where id in ( "${ids::-1}" )" ) 
-					# echo -e "${quittances_a_envoyer}"
-
-					gum spin --show-error --show-stderr --title "Envoi de(s) email(s) en cours ..." -- mutt -s "${email_subject}" ${email_dest} -a ${quittances_a_envoyer} < <( psql -U ${PG_USER} -d ${DB} -tc "copy ( select config -> 'quittance_email_tpl' from ${SCHEMA}.bien b inner join ${SCHEMA}.actif a on b.id = a.fk_bien inner join ${SCHEMA}.locataire l on a.id = l.fk_actif where l.id = ${loc_id} ) to stdout" | sed -e 's/\\n/\n/g'  )
-
-					if [ $? -eq 0 ] 
+					echo -e "DESTINATAIRE(S) EMAIL : ${email_dest}"
+					
+					if gum confirm "Envoyer les quittances par email ?"
 					then
-						confirm_action "OK : Envoi email : " ${er}
+						quittances_a_envoyer=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( '${quittance_dest_repo}', '/', nom_fichier ) from ${SCHEMA}.quittance where id in ( "${ids::-1}" )" ) 
+						gum spin --show-error --show-stderr --title "Envoi email en cours ( ${ids} quittances attachées )." -- mutt -s "${email_subject}" ${email_dest} -a ${quittances_a_envoyer} < <( psql -U ${PG_USER} -d ${DB} -tc "copy ( select config -> 'quittance_email_tpl' from ${SCHEMA}.bien b inner join ${SCHEMA}.actif a on b.id = a.fk_bien inner join ${SCHEMA}.locataire l on a.id = l.fk_actif where l.id = ${loc_id} ) to stdout" | sed -e 's/\\n/\n/g'  )
+						if [ $? -eq 0 ] 
+						then
+							confirm_action "OK : Envoi email : " ${er}
+						else
+							error  "KO : Envoi email :" "$er"
+						fi
 					else
-						error  "KO : Envoi email :" "$er"
+						exec "$0"
 					fi
-					# 1 - scan le repo des quittances
-					# 2 - on cherche les quittances qui commencent par l'id du locataire
-					# 3 - on extrait la dernière période de quittance
-
 				else
-					end "OK, SO GOOD BYE !!"
+					exec "$0"
 				fi
 			else
 				error  "KO : Erreur en générant les quittances :" "$er"
 			fi
 		else
-
-			end "PK, SO GOOD BYE !"
+			exec "$0"
 		fi
 	fi
+
+	exec "$0"
 }

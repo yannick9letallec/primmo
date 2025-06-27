@@ -33,7 +33,7 @@ $$ LANGUAGE plpython3u SET search_path TO primmo_bash_dev security DEFINER;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.quittance_remplir( TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_remplir( quittance_fmt TEXT, bailleur_denomination TEXT, adresse_bailleur TEXT, locataire_denomination TEXT, adresse_locataire TEXT, date_debut_quittance TEXT, 
+CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_remplir( INOUT quittance_fmt TEXT, bailleur_denomination TEXT, adresse_bailleur TEXT, locataire_denomination TEXT, adresse_locataire TEXT, date_debut_quittance TEXT, 
 	date_fin_quittance TEXT, date_paiement_quittance TEXT, date_emission_quittance TEXT, lieux_quittance TEXT, 
 	loyer_hc TEXT, provision_charges TEXT, montant_total TEXT, montant_total_lettre TEXT, periode_couverte TEXT )
 RETURNS text AS $$
@@ -56,7 +56,7 @@ begin
 		select replace( quittance_fmt, '{{ quittance_montant_total }}', montant_total ) into quittance_fmt;
 		select replace( quittance_fmt, '{{ quittance_montant_total_lettres }}', montant_total_lettre ) into quittance_fmt;
 
-		return quittance_fmt;
+		-- returns from INOUT parameter ( quittance_fmt )
 	END;
 $$
 LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;

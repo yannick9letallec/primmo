@@ -220,21 +220,24 @@ LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.actif_lister_reservation;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_lister_reservation()
-RETURNS TABLE( denomination_reservataire text, date_creation date, date_peremption date, montant_arrhes NUMERIC, note text ) AS
+RETURNS TABLE( bien text, actif text, denomination_reservataire text, date_creation date, date_peremption date, montant_arrhes NUMERIC, note text ) AS
 $$
 
 		select 
+			b.label,
+			a.label,
 			denomination_reservataire,
 			ts_date_creation as date_creation,
 			ts_date_creation + delais_validite_j as date_peremption,
 			montant_arrhes as arrhes,
-			note
+			r.note
 		from reservation r
-		inner join actif a on a.id = r.fk_id_actif;
+		inner join actif a on a.id = r.fk_actif
+		inner join bien b on b.id = a.fk_bien;
 
 $$
 LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
--- SELECT * FROM primmo_bash_dev.actif_lister_reservation();
+SELECT * FROM primmo_bash_dev.actif_lister_reservation();
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.actif_declarer_inventaire_complet( int ) RESTRICT;

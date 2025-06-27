@@ -10,11 +10,11 @@ TRUNCATE LIGNE_REGULARISATION RESTART identity cascade;
 -- TRUNCATE ligne_regularisation_type RESTART identity CASCADE ;
 
 
-\set quittance_tpl `cat ./Files/templates/quittance_fichier.md`
-\set quittance_email_tpl `cat ./Files/templates/quittance_email.md`
-\set assurance_email_alerte_tpl `cat ./Files/templates/assurance_attestation-relance_email_alerte.md`
-\set assurance_email_perime_tpl `cat ./Files/templates/assurance_attestation-relance_email_perime.md`
-\set assurance_email_default_tpl `cat ./Files/templates/assurance_attestation-relance_email_default.md`
+\set quittance_tpl `cat ../Files/templates/quittance_fichier.md`
+\set quittance_email_tpl `cat ../Files/templates/quittance_email.md`
+\set assurance_email_alerte_tpl `cat ../Files/templates/assurance_attestation-relance_email_alerte.md`
+\set assurance_email_perime_tpl `cat ../Files/templates/assurance_attestation-relance_email_perime.md`
+\set assurance_email_default_tpl `cat ../Files/templates/assurance_attestation-relance_email_default.md`
 
 
 -- BIEN
@@ -215,12 +215,12 @@ INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree
 
 -- début : 26
 INSERT INTO locataire( denomination, prenom, nom, email, fk_actif, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, est_entree_directe, note ) VALUES 
-( 'Mr', 'Adrien', 'Thomas', 'annunaki49300@free.fr ', 29, '[2019-08-01,2022-06-30]'::daterange, 405, 405, 10, true, ''),
-( 'Mr', 'Etienne', 'Du Fay de Choisinet', 'edufaydechoisinet@gmail.com', 28, '[2021-09-05,2022-07-09]'::daterange, 275, 290, 15, true, ''),
-( 'Melle', 'Chloé', 'Guérin', 'c.guerin338@laposte.net', 28, '[2022-07-19,2024-07-17]'::daterange, 295, 295, 15, true, ''),
-( 'Melle', 'Laurene', 'Devaux', 'marc.devaux0412@orange.fr', 28, '[2020-08-31,2021-09-04]'::daterange, 275, 275, 15, true, ''),
-( 'Mr', 'Johny', 'Dubien', 'dubienjohnny4@gmail.com', 29, '[2023-05-11,]'::daterange, 435, 450, 15, true, ''),
-( 'Melle', 'Mathilde', 'Champagne', 'm.champagne2002@gmail.com', 28, '[2024-09-07,]'::daterange, 335, 335, 15, true, '');
+( 'Mr', 'Adrien', 'Thomas', 'annunaki49300@free.fr ', 48, '[2019-08-01,2022-06-30]'::daterange, 405, 405, 10, true, ''),
+( 'Mr', 'Etienne', 'Du Fay de Choisinet', 'edufaydechoisinet@gmail.com', 47, '[2021-09-05,2022-07-09]'::daterange, 275, 290, 15, true, ''),
+( 'Melle', 'Chloé', 'Guérin', 'c.guerin338@laposte.net', 47, '[2022-07-19,2024-07-17]'::daterange, 295, 295, 15, true, ''),
+( 'Melle', 'Laurene', 'Devaux', 'marc.devaux0412@orange.fr',47, '[2020-08-31,2021-09-04]'::daterange, 275, 275, 15, true, ''),
+( 'Mr', 'Johny', 'Dubien', 'dubienjohnny4@gmail.com', 48, '[2023-05-11,]'::daterange, 435, 450, 15, true, ''),
+( 'Melle', 'Mathilde', 'Champagne', 'm.champagne2002@gmail.com', 47, '[2024-09-07,]'::daterange, 335, 335, 15, true, '');
 
 INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 27, '2021-09-06', '[2021-09-06,2022-09-04]', DEFAULT, '', 'Mutuelle de Poitiers Assurance', '' ),
@@ -233,15 +233,15 @@ INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree
 
 -- debut 32
 INSERT INTO locataire( denomination, prenom, nom, email, fk_actif, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, est_entree_directe, note ) VALUES 
-( 'Mr', 'Vivien', 'Gaillard', 'vivien.gaillard07@gmail.com', 15, '[2024-07-27,]'::daterange, 360, 360, 30, true, 'Elec Fournie : +50€ ( total : 440 € )'),
-( 'Melle', 'Selma', 'Pirot', 'selmapirot53@gmail.com', 16, '[2025-02-27,]'::daterange, 320, 320, 15, true, 'Elec Fournie : +65€ ( total : 400 € )'),
-( 'Mme', 'Laurence', 'Leva', '', 22, '[2024-12-01,]'::daterange, 41.25, 50, 0, true, ''),
-( 'Mr', 'Bruno', 'Chartier', '', 23, '[2024-11-21,]'::daterange, 41.60, 50, 0, true, ''),
-( 'Sté', '', 'CORTE', 'contact@events37.fr', 23, '[2023-12-01,2024-11-01]'::daterange, 45.80, 50, 0, true, ''),
-( 'Mr', 'Abdelaziz', 'Zimmaro', '', 22, '[2023-11-02,2024-11-20]'::daterange, 45.80, 50, 0, true, ''),
-( 'Mr', 'Gérard', 'Lecroq', '', 18, '[2014-10-08,]'::daterange, 250, 250, 10, true, ''),
-( 'Mme', 'Erika', 'Santax Seve de Jardin', 'boem@live.fr', 14, '[2016-06-01,]'::daterange, 259, 259, 20, true, ''),
-( 'Sté', 'Guy Meunier', 'MMA', 'murielle.marechal@mma.fr', 20, '[1991-12-17,]'::daterange, 250, 250, 17.14, true, '');
+( 'Mr', 'Vivien', 'Gaillard', 'vivien.gaillard07@gmail.com', 27, '[2024-07-27,]'::daterange, 360, 360, 30, true, 'Elec Fournie : +50€ ( total : 440 € )'),
+( 'Melle', 'Selma', 'Pirot', 'selmapirot53@gmail.com', 28, '[2025-02-27,]'::daterange, 320, 320, 15, true, 'Elec Fournie : +65€ ( total : 400 € )'),
+( 'Mme', 'Laurence', 'Leva', '', 34, '[2024-12-01,]'::daterange, 41.25, 50, 0, true, ''),
+( 'Mr', 'Bruno', 'Chartier', '', 35, '[2024-11-21,]'::daterange, 41.60, 50, 0, true, ''),
+( 'Sté', '', 'CORTE', 'contact@events37.fr', 35, '[2023-12-01,2024-11-01]'::daterange, 45.80, 50, 0, true, ''),
+( 'Mr', 'Abdelaziz', 'Zimmaro', '', 34, '[2023-11-02,2024-11-20]'::daterange, 45.80, 50, 0, true, ''),
+( 'Mr', 'Gérard', 'Lecroq', '', 30, '[2014-10-08,]'::daterange, 250, 250, 10, true, ''),
+( 'Mme', 'Erika', 'Santax Seve de Jardin', 'boem@live.fr', 26, '[2016-06-01,]'::daterange, 259, 259, 20, true, ''),
+( 'Sté', 'Guy Meunier', 'MMA', 'murielle.marechal@mma.fr', 32, '[1991-12-17,]'::daterange, 250, 250, 17.14, true, '');
 
 INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree, adresse_assuree, emetteur, note ) VALUES 
 ( 32, '2025-05-22', '[2024-10-01,2025-09-30]', '', 'AXA', '' ),
