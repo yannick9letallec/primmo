@@ -134,11 +134,11 @@ equipement(){
 			exec "$0"
 			;;
 		20)
-			entretient_statut=$( psql -U ${PG_USER} -d $DB -c "select s || ':' || s as statut from unnest( array_append( enum_range( NULL ::entretient_statut )::text[], 'TOUT'  )) s;" | gum choose --header="Quel type d'entretient souhaitez vous consulter ?" )
+			stat=$( psql -U ${PG_USER} -d $DB --csv -t -c "select s || ':' || s as statut from unnest( array_append( enum_range( NULL::${SCHEMA}.entretient_statut )::text[], 'TOUT'  )) s;" | gum choose --header="Quel type d'entretient souhaitez vous consulter ?" --label-delimiter=':' )
 
 				
-			# TOUT is a state added by the APP
-			psql -U ${PG_USER} -d $DB -c "select ${SCHEMA}.entretient_lister( entretient_statut );" |  gum table  --columns='CIBLE ENTRETIENT, LABEL, DATE CREATION, DATE ENTRETIENT, REALISE PAR, EST ENTRETIENT PROFESSIONNEL, NOTE'                         
+			# TOUT is a state added by the APP to serve user's need
+			psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.entretient_lister( '${stat}' );" | gum table  --print --columns='CIBLE ENTRETIENT, STATUT, LABEL, DATE CREATION, DATE ENTRETIENT, REALISE PAR, EST ENTRETIENT PROFESSIONNEL, NOTE'                         
 
 			exec "$0"
 			;;
