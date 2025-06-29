@@ -22,7 +22,7 @@ DROP FUNCTION IF EXISTS primmo_bash_dev.colocation_calculer_taux_occupation_annu
 -- default to brut ( calcul en année pleine )
 -- TODO :
 	-- gestion du nb de colocataire au dela de la date du jour
-CREATE OR REPLACE FUNCTION primmo_bash_dev.colocation_calculer_taux_occupation_annuel( id_actif int, net boolean = false)
+CREATE OR REPLACE FUNCTION primmo_bash_dev.colocation_calculer_taux_occupation_annuel( id_bien int, net boolean = false)
 RETURNS table( annee text, tx_occupation NUMERIC ) AS
 $$
  declare
@@ -43,10 +43,9 @@ $$
 	raise notice 'FONCTION : calculer_taux_occupation';
 
 	jour_actuel = current_date;
-	annee_min = ( select extract( year from ( min( lower( periode_occupation )))) from primmo_bash_dev.locataire );
+	annee_min = ( select extract( year from ( min( lower( periode_occupation )))) from primmo_bash_dev.location );
 	
 	-- preferer today / current_date ?
-		-- annee_max = ( select extract( year from ( max( upper( periode_occupation )))) from locataire );
 	annee_max = extract( year from ( current_date ) );
 
 	annee_en_cours = annee_min;
@@ -67,10 +66,10 @@ $$
 
 		<<jours>>
 		loop 
-			nb_colocataires_jour = ( select count(*) from locataire where jours_en_cours <@ periode_occupation::daterange );
+			nb_colocataires_jour = ( select count(*) from location where jours_en_cours <@ periode_occupation::daterange );
 			raise notice 'Jours en cours : %,  NB Colocataires Jours : %, NB Colocataires Réels : %, NB Colocaaires Max : %', jours_en_cours, nb_colocataires_jour, nb_colocataire_reel_sur_annee, nb_colocataire_max_sur_annee;
 
-			nb_colocataire_reel_sur_annee = ( nb_colocataire_reel_sur_annee + primmo_bash_dev.nb_colocataires_present( jours_en_cours ));
+			nb_colocataire_reel_sur_annee = ( nb_colocataire_reel_sur_annee + primmo_bash_dev.nb_locataires_present( jours_en_cours ));
  			nb_colocataire_max_sur_annee = ( nb_colocataire_max_sur_annee + nb_actifs );
 
 			taux_occupation = ( nb_colocataire_reel_sur_annee::numeric / nb_colocataire_max_sur_annee::numeric ) * 100;
@@ -110,11 +109,11 @@ $$
  end
 $$
 LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
--- SELECT * FROM primmo_bash_dev.colocation_calculer_taux_occupation_annuel( 1 );
+SELECT * FROM primmo_bash_dev.colocation_calculer_taux_occupation_annuel( 1 );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.actif_nb_baux( int );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_nb_baux ( id_bien int = 1 )
+DROP FUNCTION IF EXISTS primmo_bash_dev.bien_nb_baux( int );
+CREATE OR REPLACE FUNCTION primmo_bash_dev.bien_nb_baux ( id_bien int = 1 )
 RETURNS table( id_bien int, id_actif int, LABEL TEXT, nb_baux int ) AS
 $$
 	select 
@@ -122,13 +121,13 @@ $$
 		a.id as id_actif, 
 		a.label,
 		count( periode_occupation ) over ( partition by a.id ) as nb_baux
-	from primmo_bash_dev.locataire c
+	from primmo_bash_dev.location c
 	right outer join primmo_bash_dev.actif a on c.fk_actif = a.id
 	where a.fk_bien = id_bien
 	order by a.id asc, nb_baux desc;
 $$
 LANGUAGE SQL SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
-SELECT * FROM primmo_bash_dev.actif_nb_baux();
+SELECT * FROM primmo_bash_dev.bien_nb_baux( 4 );
 
 
 /*
@@ -170,14 +169,14 @@ $$
 				else 
 					periode_occupation
 				end as po
-			from primmo_bash_dev.locataire c
-			right outer join primmo_bash_dev.actif a on c.fk_actif = a.id
+			from location c
+			right outer join actif a on c.fk_actif = a.id
 			where a.fk_bien = id_bien
 			order by a.id
 		) select
 				p.id,
 				range_agg( p.po ) as baux_agg
-			from primmo_bash_dev.locataire c 
+			from location c 
 			right outer join periodes_locatives_par_chambre p on p.id = c.fk_actif
 			group by ( p.id )
 			order by baux_agg
@@ -200,7 +199,7 @@ $$
  end
 $$
 LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
---SELECT * FROM primmo_bash_dev.actif_periodes_vacance( );
+SELECT * FROM primmo_bash_dev.actif_periodes_vacance( );
 
 
 -- PB : default parameters values are mapped to the corresponding table's one ... bad for maintenance.

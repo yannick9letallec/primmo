@@ -8,7 +8,7 @@ TRIGGERS :
 	
 BIEN & ACTIF :
 	actif_calculer_taux_occupation_annuel( net )
-	actif_nb_baux( id_bien )
+	bien_nb_baux( id_bien )
 	periodes_vacance()
 	
 

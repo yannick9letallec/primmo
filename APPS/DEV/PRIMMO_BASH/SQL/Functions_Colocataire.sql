@@ -29,7 +29,7 @@ $$
 					'...'
 			end as fin_bail,
 			a.label
-			from locataire c 
+			from location c 
 			inner join actif a on c.fk_actif = a.id 
 			inner join bien b on a.fk_bien = b.id
 			where b.id = id_bien 
@@ -43,7 +43,7 @@ CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_presents ( id_bien 
 RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail date, label_actif text ) AS 
 $$
 select c.id, nom, prenom, lower( periode_occupation ), a.label
-			from locataire c 
+			from location c 
 			inner join actif a on c.fk_actif = a.id 
 			inner join bien b on a.fk_bien = b.id
 			where b.id = id_bien 
@@ -61,19 +61,13 @@ DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_anciens( int ) RESTRIC
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_anciens ( id_bien int )
 RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail date, fin_bail date, label_actif text ) AS 
 $$
-	select 
-		l.id, 
-		nom, 
-		prenom, 
-		lower( periode_occupation ), 
-		upper( periode_occupation ), 
-		a.label
-	from locataire l
-	inner join actif a on l.fk_actif = a.id 
-	inner join bien b on a.fk_bien = b.id
-	where b.id = id_bien 
-		and current_date > upper( periode_occupation )  
-	order by l.id; 
+select c.id, nom, prenom, lower( periode_occupation ), upper( periode_occupation ), a.label
+			from location c 
+			inner join actif a on c.fk_actif = a.id 
+			inner join bien b on a.fk_bien = b.id
+			where b.id = id_bien 
+			and current_date > upper( periode_occupation )  
+			order by c.id; 
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 SELECT * from primmo_bash_dev.lister_locataires_anciens( 4 );
@@ -87,7 +81,7 @@ $$
 	declare 
 		id_loc int;
 	begin
-		id_loc = ( select id from locataire where id = id_locataire );
+		id_loc = ( select id from location where id = id_locataire );
 
 		if id_loc is not null then
 			return true;
@@ -100,7 +94,7 @@ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.verbose_duration_bail;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.verbose_duration_bail( locataire_id integer )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.verbose_duration_bail( location_id integer )
 RETURNS text AS
 $$
  declare
@@ -110,7 +104,7 @@ $$
  BEGIN
 	 raise notice 'FONCTION : verbose_duration_bail';
 
-	select upper( periode_occupation ) into date_fin_calcul from primmo_bash_dev.locataire where id = locataire_id;
+	select upper( periode_occupation ) into date_fin_calcul from location where id = location_id;
 
 	if date_fin_calcul is null then
 		 date_fin_calcul = current_date;
@@ -126,8 +120,8 @@ $$
     	||
    		extract( day from age( date_fin_calcul, lower( periode_occupation ) ) ) || ' Jour( s )'
 	into msg
-	from primmo_bash_dev.locataire  
-	where id = locataire_id;
+	from location  
+	where id = location_id;
 
 		--select upper( periode_occupation ) - lower( periode_occupation )as duration from primmo_bash_dev.locataire;
 
@@ -138,10 +132,10 @@ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.date_fin_bail;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.date_fin_bail( locataire_id integer )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.date_fin_bail( location_id integer )
 RETURNS date AS
 $$
-   select upper( periode_occupation ) from locataire where id = locataire_id;
+   select upper( periode_occupation ) from location where id = location_id;
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 
@@ -155,7 +149,7 @@ $$
  begin
 	raise notice 'FONCTION : nb_locataires_present ( % )', d;
 
-    nb_locataires = ( select count(*) from locataire where d::date <@ periode_occupation::daterange );
+    nb_locataires = ( select count(*) from location where d::date <@ periode_occupation::daterange );
    
   	if nb_locataires = 0 then
 		nb_locataires = 1;
@@ -167,7 +161,7 @@ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY definer volatile;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.total_loyer_payes_hc_a_date;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.total_loyer_payes_hc_a_date ( locataire_id integer )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.total_loyer_payes_hc_a_date ( location_id integer )
 RETURNS numeric AS
 $$
  declare
@@ -178,7 +172,7 @@ $$
  BEGIN
 	 raise notice 'FONCTION : calcul du total des loyer hc payésà date';
 
-	select upper( periode_occupation ) into date_fin_calcul from primmo_bash_dev.locataire where id = locataire_id;
+	select upper( periode_occupation ) into date_fin_calcul from primmo_bash_dev.location where id = location_id;
 
 	if date_fin_calcul is null then
 		 date_fin_calcul = current_date;
@@ -190,8 +184,8 @@ $$
     	+
     ( ( loyer_mensuel_hc / 30.5 ) * extract( day from age( date_fin_calcul, lower( periode_occupation )  ) ) )
 		into m
-	from primmo_bash_dev.locataire  
-	where id = locataire_id;
+	from location  
+	where id = location_id;
 
    return m;
  end
@@ -200,7 +194,7 @@ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.total_provisions_payees_a_date;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.total_provisions_payees_a_date ( locataire_id integer )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.total_provisions_payees_a_date ( location_id integer )
 RETURNS numeric AS
 $$
  declare
@@ -211,7 +205,7 @@ $$
  BEGIN
 	 raise notice 'FONCTION : calcul du total des charges provisionnées à date';
 
-	select upper( periode_occupation ) into date_fin_calcul from primmo_bash_dev.locataire where id = locataire_id;
+	select upper( periode_occupation ) into date_fin_calcul from location where id = location_id;
 
 	if date_fin_calcul is null then
 		 date_fin_calcul = current_date;
@@ -226,8 +220,8 @@ $$
     	+
     ( ( provision_charge_mensuelle / 30.5 ) * extract( day from age( date_fin_calcul, lower( periode_occupation )  ) ) )
 		into m
-	from primmo_bash_dev.locataire  
-	where id = locataire_id;
+	from location  
+	where id = location_id;
 
    return m;
  end
@@ -236,7 +230,7 @@ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.locataire_lire_basique_info( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.locataire_lire_basique_info( id_locataire int )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.locataire_lire_basique_info( id_location int )
 RETURNS table( lieu TEXT, nom TEXT, prenom TEXT, id_actif int, date_entree date, label_actif TEXT, total_provisions_reglees NUMERIC, nb_regul int ) 
 AS $$
 		select
@@ -246,18 +240,18 @@ AS $$
 			fk_actif as id_actif,
 			lower( periode_occupation ) as date_entree,
 			a.label as label_,
-			primmo_bash_dev.total_provisions_payees_a_date( id_locataire )::numeric( 10, 2 ) as total_provisions_reglees,
-			( select count( id ) from  primmo_bash_dev.regularisation where fk_locataire = id_locataire ) as nb_regul -- avoid the aggregate constraint ( group by all projected columns )
-		from primmo_bash_dev.locataire c
-		inner join primmo_bash_dev.actif a on c.fk_actif = a.id
-		inner join primmo_bash_dev.bien b on b.id = a.fk_bien  
-		where c.id = id_locataire;
+			primmo_bash_dev.total_provisions_payees_a_date( id_location )::numeric( 10, 2 ) as total_provisions_reglees,
+			( select count( id ) from  primmo_bash_dev.regularisation where fk_location = id_location ) as nb_regul -- avoid the aggregate constraint ( group by all projected columns )
+		from location c
+		inner join actif a on c.fk_actif = a.id
+		inner join bien b on b.id = a.fk_bien  
+		where c.id = id_location;
 $$ 
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.bilan_occupation( integer );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.bilan_occupation( locataire_id integer )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.bilan_occupation( location_id integer )
 RETURNS SETOF record AS 
 $$
  declare
@@ -275,17 +269,17 @@ $$
  BEGIN
 	 raise notice 'FONCTION : presence_moyenne.';
 
-	if not locataire_existe( locataire_id ) then
-		raise exception 'Aucun locataire trouvé avec l''id fourni : %.', locataire_id;
+	if not locataire_existe(locatione_id ) then
+		raise exception 'Aucun locataire trouvé avec l''id fourni : %.', location_id;
 	end if;
 
 	effectif_max = ( select count( id ) from actif a where fk_bien = (
-		select fk_bien from actif a inner join locataire c on c.fk_actif = a.id and c.id = locataire_id ) 
+		select fk_bien from actif a inner join location c on c.fk_actif = a.id and c.id = location_id ) 
 	);
 
-	date_debut_bail = ( select lower( periode_occupation ) from locataire where id = locataire_id );
+	date_debut_bail = ( select lower( periode_occupation ) from location where id = location_id );
 
-	date_fin_bail = ( select date_fin_bail( locataire_id ) );
+	date_fin_bail = ( select date_fin_bail( location_id ) );
 	if date_fin_bail is not null then
 		date_fin_calcul = date_fin_bail;
 	else
@@ -340,7 +334,7 @@ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
 -- PARTITION BY NB_jours_total
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.calcul_provisions_payees( integer, date );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.calcul_provisions_payees ( locataire_id integer, date_nouvelle_regul date DEFAULT now() )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.calcul_provisions_payees ( location_id integer, date_nouvelle_regul date DEFAULT now() )
 RETURNS numeric AS
 $$
  declare
@@ -363,26 +357,26 @@ $$
 	  * */
 	 
 	 -- date_debut_periode
-	 date_fin_bail = date_fin_bail( locataire_id );
+	 date_fin_bail = date_fin_bail( location_id );
 	
-	 IF regularisation_est_presente( locataire_id ) THEN
+	 IF regularisation_est_presente( location_id ) THEN
 	 	raise notice 'Régularisation présente : date debut = dernière date de regul';
 	 
 	 	IF date_fin_bail IS NULL THEN
-	 		date_debut_calcul = lire_derniere_date_regul( locataire_id ) + 1;
+	 		date_debut_calcul = lire_derniere_date_regul( location_id ) + 1;
 	 	ELSE	 	
 	 		IF date_nouvelle_regul >= date_fin_bail THEN  
 	 			date_debut_calcul = date_fin_bail;
 	 		ELSE
-	 			date_debut_calcul = lire_derniere_date_regul( locataire_id ) + 1;
+	 			date_debut_calcul = lire_derniere_date_regul( location_id ) + 1;
 	 		END IF;
 	 	END IF;
 	 ELSE
 	 	raise notice 'Régularisation absente : date debut = date début de bail du (co)locataire';
-	 	date_debut_calcul = ( select lower( periode_occupation ) from locataire where id = locataire_id );
+	 	date_debut_calcul = ( select lower( periode_occupation ) from location where id = location_id );
 	 END IF;
 	
-	select upper( periode_occupation ) INTO date_fin_bail from locataire where id = locataire_id;
+	select upper( periode_occupation ) INTO date_fin_bail from location where id = location_id;
 	
 	-- date_fin_periode
 	IF date_fin_bail IS NULL THEN
@@ -409,8 +403,8 @@ $$
     	+
     ( ( provision_charge_mensuelle / 30.5 ) * extract( day from age( date_fin_calcul, date_debut_calcul ) ) ) 
 		into m
-	from locataire  
-	where id = locataire_id;
+	from location  
+	where id = location_id;
        
    return m;
  end
@@ -425,7 +419,7 @@ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
  * TODO : Prorata et debut de bail le 01 du mois ... 
  */
 DROP FUNCTION IF EXISTS primmo_bash_dev.quittance_generer( integer ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_generer( locataire_id integer )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_generer( location_id integer )
 RETURNS void AS
 $$
  declare
@@ -468,12 +462,12 @@ $$
  BEGIN
 	raise notice 'FONCTION : quittance_generer';
 	
-	if not locataire_existe( locataire_id ) then
-		raise notice 'Aucun locataire trouvé avec l''id : %.', locataire_id;
+	if not locataire_existe( location_id ) then
+		raise notice 'Aucune location trouvée avec l''id : %.', location_id;
 		return;
 	end if;
 
-	date_derniere_quittance = ( select concat( periode_couverte, '-01' )::date from quittance where fk_locataire = locataire_id order by id desc limit 1 );
+	date_derniere_quittance = ( select concat( periode_couverte, '-01' )::date from quittance where fk_location = location_id order by id desc limit 1 );
 	
 	-- DATA INIT
 	select loyer_mensuel_hc, provision_charge_mensuelle, loyer_total, 
@@ -481,9 +475,9 @@ $$
 		concat( '_', nom, '_', prenom, '_'), 
 		adresse
 		into loyer_hc, provision_charges, montant_total, locataire_denomination, locataire_nom_prenom, adresse_locataire
-	from locataire l
+	from location l
 	inner join actif a on l.fk_actif = a.id 
-	where l.id = locataire_id;
+	where l.id = location_id;
 	
 
 	select 	config -> 'bailleur_adresse',
@@ -491,10 +485,10 @@ $$
 			config -> 'quittance_lieux',
 			config -> 'quittance_tpl'
 			into adresse_bailleur, bailleur_denomination, lieux_quittance, quittance_tpl
-			from locataire l 
+			from location l 
 			inner join actif a on l.fk_actif = a.id 
 		inner join bien b on a.fk_bien = b.id 
-		where l.id = locataire_id;  
+		where l.id = location_id;  
 	-- END DATA INIT
  
 	-- si le locataire existe, on peut à minima, générer la première quittance
@@ -504,7 +498,7 @@ $$
 
 		quittance_fmt = quittance_tpl;
 
-		date_debut_bail = ( select lower( periode_occupation ) from locataire where id = locataire_id );
+		date_debut_bail = ( select lower( periode_occupation ) from location where id = location_id );
 		-- generer premiere quittance
 		date_debut_premiere_quittance = date_debut_bail; 
 		quittance_periode = TO_CHAR( date_debut_bail, 'YYYY-MM');
@@ -531,7 +525,7 @@ $$
 		montant_total_lettre = ( select concat( num_to_words_lang( prorata_loyer_total, 'fr' ), ' euros' ) );
 		date_paiement_quittance = date_debut_bail;
 		date_debut_generation_quittances = date_debut_bail;
-		quittance_nom_fichier = 'quittance_loc_id_' || locataire_id || locataire_nom_prenom ||quittance_periode || '.pdf';
+		quittance_nom_fichier = 'quittance_loc_id_' || location_id || locataire_nom_prenom ||quittance_periode || '.pdf';
 	
 		quittance_fmt = ( select quittance_remplir( 
 					quittance_fmt, bailleur_denomination, adresse_bailleur, locataire_denomination, adresse_locataire, 
@@ -540,8 +534,8 @@ $$
 
 		raise notice 'Quittance TPL >> %', quittance_fmt;
 
-		insert into quittance ( fk_locataire, ts_date_emission, periode_couverte, contenu, nom_fichier ) values 
-		( locataire_id, date_emission_quittance, quittance_periode, quittance_fmt, replace( quittance_nom_fichier, ' ', '_' ) );
+		insert into quittance ( fk_location, ts_date_emission, periode_couverte, contenu, nom_fichier ) values 
+		( location_id, date_emission_quittance, quittance_periode, quittance_fmt, replace( quittance_nom_fichier, ' ', '_' ) );
 	
 		raise notice 'Quittance FMT >>  %', quittance_fmt;
 
@@ -571,7 +565,7 @@ $$
 	mois_quittance_en_cours = date_debut_generation_quittances + interval '1 month';
 
 	-- la fin de bail sert uniquement pour le calcul du prorata final
-	date_fin_bail = ( select date_fin_bail ( locataire_id ));
+	date_fin_bail = ( select date_fin_bail ( location_id ));
 	if date_fin_bail is not null then
 		raise notice 'Date fin de bail trouvée : %.', date_fin_bail;
 
@@ -644,10 +638,10 @@ $$
 			end if;
 			
 			-- WRITE
-			quittance_nom_fichier = 'quittance_loc_id_' || locataire_id || locataire_nom_prenom ||quittance_periode || '.pdf';
+			quittance_nom_fichier = 'quittance_loc_id_' || location_id || locataire_nom_prenom ||quittance_periode || '.pdf';
 
-			insert into quittance ( fk_locataire, ts_date_emission, periode_couverte, contenu, nom_fichier) values 
-			( locataire_id, date_emission_quittance, quittance_periode, quittance_fmt, replace( quittance_nom_fichier, ' ', '_' ) );
+			insert into quittance ( fk_location, ts_date_emission, periode_couverte, contenu, nom_fichier) values 
+			( location_id, date_emission_quittance, quittance_periode, quittance_fmt, replace( quittance_nom_fichier, ' ', '_' ) );
   
 		raise notice 'Quittance >> Début période : %, Fin Période : %.', date_debut_quittance , date_fin_quittance ; 
 		raise notice 'Quittance >> Date Paiement : %.', date_paiement_quittance; 
@@ -676,9 +670,9 @@ $$
 			prenom,
 			count( q.id ) nb_quittance,
 			max( q.periode_couverte )  derniere_quittance
-		from primmo_bash_dev.locataire l
+		from location l
 		LEFT OUTER JOIN primmo_bash_dev.quittance q
-		ON q.fk_locataire = l.id
+		ON q.fk_location = l.id
 		GROUP BY l.id
 		order by id
 	) SELECT 
@@ -704,21 +698,21 @@ COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Renv
 
 
 DROP procedure IF EXISTS primmo_bash_dev.assurance_habitation_generer_relance ( integer ) CASCADE;
-CREATE OR REPLACE procedure primmo_bash_dev.assurance_habitation_generer_relance( locataire_id integer default 0 ) 
+CREATE OR REPLACE procedure primmo_bash_dev.assurance_habitation_generer_relance( location_id integer default 0 ) 
 AS $$
  	declare
 		msg text;
 	begin
-		msg=( select assurance_attestaion_generer_corp_email( locataire_id ) );
+		msg=( select assurance_attestaion_generer_corp_email( location_id ) );
 
-		insert into assurance_resp_civ_relance ( fk_locataire, email_corps ) values ( locataire_id, msg );
+		insert into assurance_resp_civ_relance ( fk_location, email_corps ) values ( location_id, msg );
 	end
 $$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security DEFINER;
 COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Gère l''émission d''une relance d''attestation d''assurance habitation, si besoin. ( Défault, périmée, alerte )';
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.assurance_attestaion_generer_corp_email ( integer ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.assurance_attestaion_generer_corp_email( locataire_id integer default 0 )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.assurance_attestaion_generer_corp_email( location_id integer default 0 )
 RETURNS text AS
 $$
  declare
@@ -734,7 +728,7 @@ $$
 	statut_text text;
  begin
 	-- 0 - on recupere le type de relance à effectuer
-	assurance_type_relance=( select type_relance from assurance_habitation_situation() where loc_id = locataire_id );
+	assurance_type_relance=( select type_relance from assurance_habitation_situation() where loc_id = location_id );
 
 	case 
 		when assurance_type_relance = 'D' then
@@ -762,9 +756,9 @@ $$
 	into 
 		locataire_denomination, 
 		actif_adresse 
-	from locataire l		
+	from location l		
 	inner join actif a on l.fk_actif = a.id
-	where l.id = locataire_id;
+	where l.id = location_id;
 	
 
 	-- doit prendre la dernière attestation fournie
@@ -781,7 +775,7 @@ $$
 	into assurance_emetteur, date_emission, date_expiration
 	from 
 		primmo_bash_dev.assurance_resp_civ
-	where fk_locataire = locataire_id;
+	where fk_location = location_id;
 
 	assurance_relance_fmt = ( select assurance_attestation_email_remplir( 
 		assurance_relance_tpl, bailleur_denomination, locataire_denomination, actif_adresse, 
@@ -810,27 +804,27 @@ AS $$
 			select 
 				l.id,
 				max( lower( a.periode_assuree )::date ) filter ( where upper( a.periode_assuree ) is null ) as periode
-			from primmo_bash_dev.locataire l
-			inner join primmo_bash_dev.assurance_resp_civ a on a.fk_locataire = l.id
+			from location l
+			inner join assurance_resp_civ a on a.fk_location = l.id
 			where upper( a.periode_assuree ) is null
 			group by grouping sets ( l.id ) 
 		), contrat_annuel_classique as (
 			select 
 				max( id ) as id,
-				fk_locataire,
+				fk_location,
 				-- max( ts_date_emission ) as date_emission,
 				max( upper( periode_assuree ) )::date as periode
 			from primmo_bash_dev.assurance_resp_civ
-			where fk_locataire not in ( select id from contrat_reconduction_tacite )
-			group by grouping sets ( fk_locataire )
-			order by fk_locataire
+			where fk_location not in ( select id from contrat_reconduction_tacite )
+			group by grouping sets ( fk_location )
+			order by fk_location
 		), relances as (
 			select 
 				l.id as loc_id,
 				count( r.id ) as nb_relances,
 				max( ts_date_relance )::date as d
-			from primmo_bash_dev.locataire l
-			left outer join primmo_bash_dev.assurance_resp_civ_relance r on r.fk_locataire = l.id
+			from location l
+			left outer join assurance_resp_civ_relance r on r.fk_location = l.id
 			group by l.id
 		) select
 			l.id,
@@ -920,10 +914,10 @@ AS $$
 							end 
 					end 
 				end as type_relance -- D( Défault ) / P( périmé ) / A ( Alerte )
-		from locataire l
+		from location l
 		inner join actif act on act.id = l.fk_actif
 		left outer join relances r on r.loc_id = l.id
-		left outer join contrat_annuel_classique as c on l.id = c.fk_locataire
+		left outer join contrat_annuel_classique as c on l.id = c.fk_location
 		left outer join contrat_reconduction_tacite as rt on l.id = rt.id 
 		where 
 			act.est_a_assurer 
@@ -942,8 +936,8 @@ COMMENT ON FUNCTION primmo_bash_dev.assurance_habitation_situation IS 'FUNCTION.
 
 \q
 				case 
-					when ( count( fk_locataire ) = 1 ) then
-					when ( count( fk_locataire ) > 1 ) then
+					when ( count( fk_location ) = 1 ) then
+					when ( count( fk_location ) > 1 ) then
 						max( upper( periode_assuree ) )::date
 				end as periode
 
@@ -953,7 +947,7 @@ COMMENT ON FUNCTION primmo_bash_dev.assurance_habitation_situation IS 'FUNCTION.
 select * from primmo_bash_dev.assurance_attestaion_generer_corp_email( 23 );
 
 call primmo_bash_dev.assurance_habitation_generer_relance( 23 );
-SELECT * FROM primmo_bash_dev.assurance_resp_civ_relance  WHERE fk_locataire = 18;
+SELECT * FROM primmo_bash_dev.assurance_resp_civ_relance  WHERE fk_location = 18;
 
 select * from primmo_bash_dev.assurance_habitation_situation( ) order by loc_id;
 select type_relance from primmo_bash_dev.assurance_habitation_situation( ) WHERE loc_id = 23;
@@ -961,12 +955,12 @@ select type_relance from primmo_bash_dev.assurance_habitation_situation( ) WHERE
 select concat( nom, ' | ', statut, ' | ', statut_relance, ' | ', type_relance, ':', loc_id ) from ${SCHEMA}.assurance_habitation_situation() where statut ~ '^KO'
 
 
-TABLE primmo_bash_dev.locataire;
+TABLE primmo_bash_dev.location;
 TABLE primmo_bash_dev.actif;
-table primmo_bash_dev.assurance_resp_civ order by fk_locataire; 
-table primmo_bash_dev.assurance_resp_civ_relance order by fk_locataire; 
+table primmo_bash_dev.assurance_resp_civ order by fk_location; 
+table primmo_bash_dev.assurance_resp_civ_relance order by fk_location; 
 
-update primmo_bash_dev.assurance_resp_civ set periode_assuree = daterange( '2024-05-29'::date, '2025-05-29'::date ) where fk_locataire = 9;
+update primmo_bash_dev.assurance_resp_civ set periode_assuree = daterange( '2024-05-29'::date, '2025-05-29'::date ) where fk_location = 9;
 
 delete from  primmo_bash_dev.assurance_resp_civ where id > 16;
 delete from  primmo_bash_dev.assurance_resp_civ_relance;
@@ -974,27 +968,27 @@ delete from  primmo_bash_dev.assurance_resp_civ_relance;
 
 
 select 
-	distinct ( fk_locataire, max( id ), periode_assuree)
+	distinct ( fk_location, max( id ), periode_assuree)
 from primmo_bash_dev.assurance_resp_civ
-group by fk_locataire, periode_assuree 
-order by ( fk_locataire, max( id ) );
+group by fk_location, periode_assuree 
+order by ( fk_location, max( id ) );
 
 
 select concat ( max( periode_assuree ) ) from primmo_bash_dev.assurance_resp_civ;
 
 select 
 	max( id ),
-	fk_locataire,
-	count( fk_locataire ),
+	fk_location,
+	count( fk_location ),
 	case 
-		when ( count( fk_locataire ) = 1 ) then
+		when ( count( fk_location ) = 1 ) then
 			concat( max( upper( periode_assuree ) ) )
-		when ( count( fk_locataire ) > 1 ) then
+		when ( count( fk_location ) > 1 ) then
 			concat( max( upper( periode_assuree ) ) )
 	end
 from primmo_bash_dev.assurance_resp_civ
-group by grouping sets( fk_locataire )
-order by fk_locataire;
+group by grouping sets( fk_location )
+order by fk_location;
 
 
 
@@ -1006,7 +1000,7 @@ SELECT primmo_bash_dev.quittance_statut_from_gum();
 
 TABLE primmo_bash_dev.quittance;
 
-DELETE FROM primmo_bash_dev.quittance WHERE id > 7 AND fk_locataire = 5;
+DELETE FROM primmo_bash_dev.quittance WHERE id > 7 AND fk_location = 5;
 
 select primmo_bash_dev.nb_locataires_present();
 

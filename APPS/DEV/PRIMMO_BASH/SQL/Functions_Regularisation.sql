@@ -9,16 +9,13 @@
  * 		regularisations_pertinentes
  * 		regularisation_est_pertinente
  * 		lire_derniere_date_regul
- * 		locataire_lire_regularisation
- * 		locataire_lire_lignes_regularisations
- * 		regularisation_creer_pour_locataire
+ * 		location_lire_regularisation
+ * 		location_lire_lignes_regularisations
  * 		regularisation_moteur_de_calcul
- * 
  * 		
  */
-
 DROP FUNCTION IF EXISTS primmo_bash_dev.regularisation_est_presente;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_est_presente( locataire_id integer )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_est_presente( location_id integer )
 RETURNS boolean AS
 $$
  declare
@@ -26,7 +23,7 @@ $$
  begin
 	RAISE notice 'FONCTION : regularisation_est_presente.';
 
-	select exists( select count(*) from regularisation where fk_locataire = locataire_id having count(*) > 0 ) into regularisation_existe;
+	select exists( select count(*) from regularisation where fk_location = location_id having count(*) > 0 ) into regularisation_existe;
 	raise notice 'regularisation_existe : %', regularisation_existe;
    
 	return regularisation_existe;
@@ -59,34 +56,34 @@ LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEF
  * 			des factures existent, qui sont ultérieurs à la date de début de bail 
  */
 DROP FUNCTION IF EXISTS primmo_bash_dev.regularisation_est_pertinente;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_est_pertinente( id_locataire integer, date_regul text default now() )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_est_pertinente( id_location integer, date_regul text default now() )
 RETURNS boolean AS
 $$
  declare
 	tab_char text = E'\t';
- 	locataire_existe boolean;
+ 	location_existe boolean;
    	est_pertinent boolean = false;
 	est_cloture boolean;
     id_regul integer;
 	date_debut_bail date;
 	date_fin_bail date;
-	periode_locataire_a_recouvrir daterange; 
+	periode_location_a_recouvrir daterange; 
 	periode_charges daterange;
  BEGIN
 	 RAISE notice 'FONCTION : Charges Sont Pertinentes.';
 	
 	-- PRECONDITIONS & SORTIES
-	 SELECT EXISTS ( SELECT id FROM locataire AS c WHERE id = id_locataire ) INTO locataire_existe ;
-	 IF NOT locataire_existe THEN 
-	 	RAISE EXCEPTION '% Le locataire demandé n''existe pas  ...', tab_char;
+	 SELECT EXISTS ( SELECT id FROM location AS c WHERE id = id_location ) INTO location_existe ;
+	 IF NOT location_existe THEN 
+	 	RAISE EXCEPTION '% [ KO ] - Location demandée inexistante.', tab_char;
 	 END IF;
 	
-	 est_cloture = ( SELECT est_charge_cloture FROM locataire AS c WHERE id = id_locataire );
+	 est_cloture = ( SELECT est_charge_cloture FROM location AS c WHERE id = id_location );
 	 if est_cloture then 
 	 	return false;
 	 end if;
 	
-	 if charges_sont_cloturables( id_locataire) then 
+	 if charges_sont_cloturables( id_location) then 
 	 	RAISE notice '% Charges cloturables, donc pertinentes.', tab_char;
 	 	return true;
 	 end if;
@@ -100,31 +97,31 @@ $$
 		return false;
 	end if;
 	
-	id_regul = ( select max(id) from TEST.REGULARISATION where FK_COLOCATAIRE = id_locataire );
+	id_regul = ( select max(id) from TEST.REGULARISATION where FK_COLOCATAIRE = id_location );
 	IF id_regul IS NOT NULL THEN
 		-- contient au moin un type de charge
 		-- pour ceux absents remonter dans les regul eventuellement jusqu'au début du bail
-		raise notice '% Regularisation trouvée pour le locataire : %', id_locataire, tab_char; 
+		raise notice '% Regularisation trouvée pour la location : %', id_location, tab_char; 
 		raise notice '% Lancement de l''analyse de la situation : Appel de la fonction  regularisation_moteur_de_calcul...', tab_char;
 	
-		RETURN regularisation_moteur_de_calcul( id_locataire, 'est_pertinent' );
+		RETURN regularisation_moteur_de_calcul( id_location, 'est_pertinent' );
 	else  
 		-- pas de régul. On cherche des dates de facture supérieures à la date de début de bail du locataire
-		date_debut_bail = ( select lower( PERIODE_OCCUPATION  ) from TEST.COLOCATAIRE C where id = id_locataire );
+		date_debut_bail = ( select lower( PERIODE_OCCUPATION  ) from TEST.COLOCATAIRE C where id = id_location );
 
-		raise notice '% Regularisation non trouvée pour le locataire : %', id_locataire, tab_char;
+		raise notice '% Regularisation non trouvée pour la location : %', id_location, tab_char;
 		raise notice '% Utilisation du début de bail pour la recherche de pertinence : %', date_debut_bail, tab_char;
 	
-		date_fin_bail = date_fin_bail( id_locataire );
+		date_fin_bail = date_fin_bail( id_location );
 
 		if date_fin_bail is not null then
-			periode_locataire_a_recouvrir = daterange( date_debut_bail, date_fin_bail );
+			periode_location_a_recouvrir = daterange( date_debut_bail, date_fin_bail );
 		else					
-			periode_locataire_a_recouvrir = daterange( date_debut_bail, current_date );
+			periode_location_a_recouvrir = daterange( date_debut_bail, current_date );
 		end if;
 
-		est_pertinent = periode_locataire_a_recouvrir && periode_charges;
-		raise notice '% periode_locataire_a_recouvrir : %, periode_charges : %, est_pertinent : %.', periode_locataire_a_recouvrir, periode_charges, est_pertinent, tab_char;
+		est_pertinent = periode_location_a_recouvrir && periode_charges;
+		raise notice '% periode_location_a_recouvrir : %, periode_charges : %, est_pertinent : %.', periode_location_a_recouvrir, periode_charges, est_pertinent, tab_char;
 
 		RETURN est_pertinent;
 	end if;
@@ -134,7 +131,7 @@ STABLE LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lire_derniere_date_regul;
-CREATE OR REPLACE FUNCTION lire_derniere_date_regul( locataire_id integer )
+CREATE OR REPLACE FUNCTION lire_derniere_date_regul( location_id integer )
 RETURNS date AS
 $$
  declare
@@ -142,10 +139,10 @@ $$
  begin
  	raise notice 'FONCTION : lire_derniere_date_regul';
 
-  d = ( select max( ts_date_regularisation ) from regularisation where fk_locataire = locataire_id );
+  d = ( select max( ts_date_regularisation ) from regularisation where fk_location = location_id );
   
   if d is null then
-    raise warning 'Aucune Régularisation trouvée pour le locataire : %', locataire_id;
+    raise warning 'Aucune Régularisation trouvée pour la location : %', location_id;
   end if;
  
   return d;
@@ -154,22 +151,22 @@ $$
 LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STABLE;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.locataire_lire_regularisation( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.locataire_lire_regularisation( id_locataire int )
+DROP FUNCTION IF EXISTS primmo_bash_dev.location_lire_regularisation( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.location_lire_regularisation( id_location int )
 RETURNS text  	
 AS $$
 	declare
 		rec record;
 	begin
-			raise notice 'FO?CTION : locataire_lire_regularisation';
+			raise notice 'FO?CTION : location_lire_regularisation';
 			return 'zoooom';
 	end;
 $$ 
 LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER IMMUTABLE;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.locataire_lire_lignes_regularisations( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.locataire_lire_lignes_regularisations( id_regularisation int )
+DROP FUNCTION IF EXISTS primmo_bash_dev.location_lire_lignes_regularisations( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.location_lire_lignes_regularisations( id_regularisation int )
 RETURNS SETOF primmo_bash_dev.ligne_regularisation --table( id_regul date, provision_de_charge_affectee_a_la_periode_de_regul NUMERIC, total_individuel NUMERIC, total_charges_reelles_globalles NUMERIC )
 AS $$
 		select
@@ -182,19 +179,19 @@ LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER IMMUTABLE;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.regularisation_precondition_calcul( int );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_precondition_calcul( IN locataire_id integer )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_precondition_calcul( IN location_id integer )
 RETURNS boolean AS
 $$
  begin
 	raise notice 'FONCTION : regularisation_precondition_calcul ( commune a un appel de charge réel / fictif ).';
 
-	if charges_sont_cloturees( locataire_id ) then
-		raise notice 'CHARGES DEJA CLOTUREES. LOCATAIRE : %', locataire_id; 
+	if charges_sont_cloturees( location_id ) then
+		raise notice 'CHARGES DEJA CLOTUREES. location : %', location_id; 
 		return false;
 	end if;
 
-	if not regularisation_est_pertinente( locataire_id ) then
-		raise notice 'Pas de nouvelles charges à impacter au locataire : %', locataire_id; 
+	if not regularisation_est_pertinente( location_id ) then
+		raise notice 'Pas de nouvelles charges à impacter au location : %', location_id; 
 		return false;
 	end if;
 
@@ -212,43 +209,43 @@ CREATE TYPE regularisation_out_type AS (
     value numeric
 );
 /*
-DROP FUNCTION IF EXISTS regularisation_apercu_situation_locataire( int );
-CREATE OR REPLACE FUNCTION regularisation_apercu_situation_locataire( IN locataire_id integer )
+DROP FUNCTION IF EXISTS regularisation_apercu_situation_location( int );
+CREATE OR REPLACE FUNCTION regularisation_apercu_situation_location( IN location_id integer )
 RETURNS :env.regularisation_out_type AS
 $$
  declare
  begin
-	raise notice 'FONCTION : regularisation_apercu_situation_locataire';
+	raise notice 'FONCTION : regularisation_apercu_situation_location';
 end
 $$
 LANGUAGE plpgsql VOLATILE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
 */
 
 
-DROP FUNCTION IF EXISTS regularisation_creer_pour_locataire( int );
-CREATE OR REPLACE FUNCTION regularisation_creer_pour_locataire( IN locataire_id integer  )
+DROP FUNCTION IF EXISTS regularisation_creer_pour_location( int );
+CREATE OR REPLACE FUNCTION regularisation_creer_pour_location( IN location_id integer  )
 RETURNS regularisation_out_type AS
 $$
  declare
   montant_regul numeric := 0;
   oResult regularisation_out_type;
  begin
-	raise notice 'FONCTION regularisation_creer_pour_locataire ( version standart - pas forfait, de moyenne ... ). ';
+	raise notice 'FONCTION regularisation_creer_pour_location ( version standart - pas forfait, de moyenne ... ). ';
 	-- PRE CONDITIONS & SORTIES ...
 
 
-	if not regularisation_precondition_calcul( locataire_id ) then
-		oResult.msg = 'KO - Les préconditions pour un appel de charge, réel ou fictif ne sont pas remplies pour le locataire : ' || locataire_id || '. ( voir notifications / logs ).';
+	if not regularisation_precondition_calcul( location_id ) then
+		oResult.msg = 'KO - Les préconditions pour un appel de charge, réel ou fictif ne sont pas remplies pour le location : ' || location_id || '. ( voir notifications / logs ).';
 		oResult.value = null; 
 		return oResult;
 	end if;
   
 
   -- regularisation_moteur_de_calcul = fonction en tronc commun avec est_pertinente
-  PERFORM regularisation_moteur_de_calcul( locataire_id, 'calcul' );
+  PERFORM regularisation_moteur_de_calcul( location_id, 'calcul' );
   
 
-  montant_regul = ( select credit_bailleur_sur_provision from regularisation where FK_COLOCATAIRE = locataire_id ORDER BY id DESC LIMIT 1 ); 
+  montant_regul = ( select credit_bailleur_sur_provision from regularisation where FK_COLOCATAIRE = location_id ORDER BY id DESC LIMIT 1 ); 
 
   raise notice 'A REGLER : %', montant_regul;
   
@@ -264,7 +261,7 @@ LANGUAGE plpgsql VOLATILE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
  * calcul : permet d'adapter le retour de la fonction suivant la fonction d'appel
  */
 DROP FUNCTION IF EXISTS regularisation_moteur_de_calcul;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_moteur_de_calcul( IN locataire_id integer, algo_type TEXT, d date DEFAULT null )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_moteur_de_calcul( IN location_id integer, algo_type TEXT, d date DEFAULT null )
 RETURNS boolean AS
 $$
 	DECLARE
@@ -298,17 +295,17 @@ $$
 	BEGIN
 	raise notice 'FONCTION : regularisation_moteur_de_calcul';
 
-	regularisation_est_cloturable = charges_sont_cloturables( locataire_id );
-	regularisation_existe := regularisation_est_presente( locataire_id );
+	regularisation_est_cloturable = charges_sont_cloturables( location_id );
+	regularisation_existe := regularisation_est_presente( location_id );
 
-	id_old_regularisation = ( select max(id) from TEST.REGULARISATION where fk_locataire = locataire_id );
-	select lower ( periode_occupation ), upper ( periode_occupation ) INTO date_debut_bail, date_fin_bail from locataire where id = locataire_id;
+	id_old_regularisation = ( select max(id) from TEST.REGULARISATION where fk_location = location_id );
+	select lower ( periode_occupation ), upper ( periode_occupation ) INTO date_debut_bail, date_fin_bail from location where id = location_id;
 
 	IF algo_type = 'calcul' THEN 
-		provisions_payees = calcul_provisions_payees( locataire_id, current_date );
+		provisions_payees = calcul_provisions_payees( location_id, current_date );
 
-		insert into regularisation ( fk_locataire, ts_date_regularisation, total_charges_provisionnees ) values
-		( locataire_id, date_regul, provisions_payees ) returning id into id_new_regularisation;
+		insert into regularisation ( fk_location, ts_date_regularisation, total_charges_provisionnees ) values
+		( location_id, date_regul, provisions_payees ) returning id into id_new_regularisation;
 	
 	   	if regularisation_est_cloturable THEN 
 	    	raise notice 'Regularisation Cloturables OU Date Fin Bail not null ( non cloturable mais bail terminé ): Date Fin Iteration = date_fin_bail';
@@ -355,8 +352,8 @@ $$
 						r.id as id_regul, lr.id as id_lr, ( lr.ts_date_arret + INTERVAL ''1 DAY'' ) as date_arret, lr.fk_type_charge as type_charge 
 					from regularisation AS r 
 					INNER JOIN ligne_regularisation AS lr ON r.id = lr.fk_regularisation 
-					WHERE r.fk_locataire = %s and lr.fk_type_charge = %s
-					ORDER BY r.id DESC',  locataire_id, c )
+					WHERE r.fk_location = %s and lr.fk_type_charge = %s
+					ORDER BY r.id DESC',  location_id, c )
 				LOOP 
 					--RAISE NOTICE 'REGUL ID : %, Type Charge : %, Date arrêt : %, periode_charges : %', r.id_regul, r.type_charge, r.date_arret, periode_charges;
 					raise notice 'Type charge : %, trouvé dans une ancienne régularisation : %,  ligne : %', c, r.id_regul, r.id_lr;
@@ -508,7 +505,7 @@ $$
 					else
 					  raise notice '---- ELEC / GAZ : on se base sur le plus haut montant journalier connu sur la période du bail. CE qui donne un certain reflet de la saisonnalité et optimise ( peu ) la valorisation.';
 
-					  montant_j = ( select max( montant_journalier ) from charges where fk_type_charge = c and periode && ( select periode_occupation from locataire where id = locataire_id ) );
+					  montant_j = ( select max( montant_journalier ) from charges where fk_type_charge = c and periode && ( select periode_occupation from location where id = location_id ) );
 
 					  total_reel = total_reel + montant_j;
 			          montant_ind_j = montant_j / nb_loc; -- on divise le montant de la charge par le nb de locataires du jour

@@ -18,7 +18,7 @@ file_path=./regularisation_reporting_queries.sh
 : > ${file_path}
 
 for item in ${id_reguls_colocataire}; do
-	echo "select c.nom, c.prenom, * from ${env_for_charges}.regularisation r inner join ${env_for_charges}.locataire c on c.id = r.fk_locataire where r.id = ${item} ;" >> ${file_path}
+	echo "select c.nom, c.prenom, * from ${env_for_charges}.regularisation r inner join ${env_for_charges}.locataire c on c.id = r.fk_location where r.id = ${item} ;" >> ${file_path}
 	echo "select t.label, l.* from ${env_for_charges}.ligne_regularisation l inner join ${env_for_charges}.type_charge t on t.id = l.fk_type_charge  where fk_regularisation = ${item} ;" >> ${file_path}
 done
 

@@ -45,7 +45,7 @@ SELECT id, label FROM test.bien;
 
 
 SELECT * FROM test.colocation_calculer_taux_occupation_annuel( :id );
-SELECT id_actif AS id, label, nb_baux AS "Nb Baux" FROM test.actif_nb_baux( :id );
+SELECT id_actif AS id, label, nb_baux AS "Nb Baux" FROM test.bien_nb_baux( :id );
 
 
 \ir ./psql_restore_config.psql

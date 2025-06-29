@@ -44,7 +44,10 @@ id_equipement, fk_categorie_equipement, fk_periodicite_entretient, label, vendu_
 ( '01JY6Z8A5S2A5CJ5GJM8NW601E', 2, NULL, 'Spot Extérieur ( PIR )', 'Leroy Merlin Tours Nord', 'STEINEL', 'XLED ONE Sensor ', '636831', DEFAULT, 23.5, DEFAULT, FALSE, 'T° Lumière : 3000K. Durée de vie : 50000h. IP44. ' ),
 ( '01JY700DR5RPNR8W73A1A5MZBE', 2, NULL, 'Appliques Murales', 'IKEA', 'IKEA', 'SOLKLINT ', '', DEFAULT, 10, DEFAULT, FALSE, '' ),
 ( '01JY7065CSBNFXW1XYMGKCZ71S', 14, NULL, 'Plafonnier Suspendu ( 3 corps )', 'IKEA', 'IKEA', 'HOGVIND', '', DEFAULT, 40, DEFAULT, FALSE, '' ),
-( '01JYBP2D5ZCCAFW4SZQHW6DC2W', 14, NULL, 'Sèche Serviette ( + Soufflerie )', '?', 'Worldsat', '?', 'DAW1500WT152DT', DEFAULT, 1500, DEFAULT, FALSE, 'IP24. Norme Installation : C15-100.' );
+( '01JYBP2D5ZCCAFW4SZQHW6DC2W', 14, NULL, 'Sèche Serviette ( + Soufflerie )', '?', 'Worldsat', '?', 'DAW1500WT152DT', DEFAULT, 1500, DEFAULT, FALSE, 'IP24. Norme Installation : C15-100.' ),
+( '01JYXNHH990HMW8YT4A7Y7807B', 3, NULL, 'VMC Hygro A & B', 'Dupont VMC ( poseur )', 'NATHER', 'Infinity', 'N°73/01-CHY5-2283', DEFAULT, 45.5, DEFAULT, FALSE, 'IPX2.' ),
+( '01JYXNS1GJVS7DM30BGA23XE62', 5, NULL, 'CHAUFFE EAU 100L', 'Récup ( Origine : Thouars 1er )', 'OLYMPIC', '861137', '034450858', DEFAULT, 1200, DEFAULT, FALSE, '0.6MPa max. N° Constructeur NF : 416.' ),
+( '01JYXPETYP4WVYCDEBSJFTSDGR', 5, NULL, 'Luminaire ( Applique murale à détecction de présence )', 'Castorama ?', 'COLOURS', 'Ops ( GPCL-RYE30 )', '3663602802747', DEFAULT, 13, DEFAULT, FALSE, '0.6MPa max. N° Constructeur NF : 416.' );
 
 
 -- chaudière
@@ -153,8 +156,10 @@ INSERT INTO equipement_suivi_etat ( fk_id_equipement, fk_etat_equipement, note )
 ( '01JY7065CSBNFXW1XYMGKCZ71S', 1, '' ),
 ( '01JY70EBMHT3GYJHX7RTEKPEWE', 4, '' ),
 ( '01JY70MFHV6D6B2Q3BZNTFF0Q4', 1, '' ),
-( '01JYBP2D5ZCCAFW4SZQHW6DC2W', 1, '' );
-
+( '01JYBP2D5ZCCAFW4SZQHW6DC2W', 1, '' ),
+( '01JYXNHH990HMW8YT4A7Y7807B', 2, '' ),
+( '01JYXNS1GJVS7DM30BGA23XE62', 3, '' ),
+( '01JYXPETYP4WVYCDEBSJFTSDGR', 1, '' );
 
 
 INSERT INTO equipement_association_actif ( fk_id_equipement, fk_id_actif, ts_date_debut, note ) VALUES
@@ -199,7 +204,7 @@ INSERT INTO equipement_association_actif ( fk_id_equipement, fk_id_actif, ts_dat
 ( '01JXWNF2Y02WN0J1XQ3V0VC9WT', 50, '2023-12-01', '1 en cuisine, 1 dans le renfoncement ( arrière cuisine )' ),
 ( '01JXX39YNYMSMMQHTTH0EVW5GE', 12, '2022-04-01', '' ),
 ( '01JXX3P6ZFJJFPA36NYPZ8YWCX', 11, '9999-12-31', 'Présent à l''achat. Installé en cave.' ),
-( '01JY65FP3W25QJTTFKTTEXDH99', 2, '2025-07-01', 'Plafonniere Salon' ),
+( '01JY65FP3W25QJTTFKTTEXDH99', 9, '2025-07-01', 'Plafonniere Salon' ),
 ( '01JY65P785YH5JNDB0KDTYMPGF', 50, '2023-12-01', '' ),
 ( '01JY667T6KV435YMS1RJ2MTS25', 10, '2025-05-01', '' ),
 ( '01JY66HR0Y79FS689C8AEXQWXK', 50, '2023-12-01', '' ),
@@ -214,7 +219,11 @@ INSERT INTO equipement_association_actif ( fk_id_equipement, fk_id_actif, ts_dat
 ( '01JY6ZNN63M7TQ6BV1QEEK6JWD', 7, '2023-12-01', '' ),
 ( '01JY70EBMHT3GYJHX7RTEKPEWE', 27, '2023-12-01', '' ),
 ( '01JY70MFHV6D6B2Q3BZNTFF0Q4', 14, '2023-12-01', '' ),
-( '01JYBP2D5ZCCAFW4SZQHW6DC2W', 12, '2021-10-25', '' );
+( '01JYBP2D5ZCCAFW4SZQHW6DC2W', 12, '2021-10-25', '' ),
+( '01JYXNHH990HMW8YT4A7Y7807B', 29, '2025-09-01', '' ),
+( '01JYXNS1GJVS7DM30BGA23XE62', 29, '2025-09-01', '' ),
+( '01JYXPETYP4WVYCDEBSJFTSDGR', 9, '2025-09-01', '' );
+
 
 -- ML Chaudière ( partagée )
 INSERT INTO equipement_association_actif ( fk_id_equipement, fk_id_actif, ts_date_debut, note ) VALUES 
@@ -239,10 +248,13 @@ INSERT INTO equipement_association_actif ( fk_id_equipement, fk_id_actif, ts_dat
 
 INSERT INTO entretient_equipement ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_id_equipement ) VALUES
 ( '2023-08-23', 'Maintenance ( détartrage ).', DEFAULT, DEFAULT, 'FAIT', '', '01JXX3P6ZFJJFPA36NYPZ8YWCX' );
+
 INSERT INTO entretient_bien ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_id_bien ) VALUES
 ( DEFAULT, 'Maintenance Couverture S6 ( application produit anti dépôt vets ).', DEFAULT, DEFAULT, 'A FAIRE', 'REF : Produit', '1' ),
 ( DEFAULT, 'Maintenance Volets ( protection anti corrosion ).', DEFAULT, DEFAULT, 'A FAIRE', 'REF : Produit = ?. + RAF : 10 volets', '1' ),
 ( DEFAULT, 'COMBLE ATELIER : Maintenance Couverture (renfort liteaux ).', DEFAULT, DEFAULT, 'EN COURS', 'RAF : 50%', '3' ),
 ( '2025-06-15', 'Nettoyage + Coup de blanc Entrée commun', DEFAULT, DEFAULT, DEFAULT, '', '2' );
+
+
 INSERT INTO entretient_actif ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_id_actif ) VALUES
 ( '2025-06-25', 'Maintenance départ location longue ( 3 ans ).', DEFAULT, DEFAULT, 'FAIT', 'Nettoyage en profondeur. Vernissage PT Cuisine. Reprise globalle SDB ( jointoyage, détartrage des aprois de douche, chagement des accessoires ( miroir, lampe, poubelle, brosse WC, ajout dévidoir papier toilette ) ).', '9' );

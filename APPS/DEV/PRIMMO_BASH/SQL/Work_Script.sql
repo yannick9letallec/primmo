@@ -38,7 +38,7 @@ select primmo_bash_dev.regularisation_creer_pour_locataire( 9 );
 SELECT primmo_bash_dev.periodes_vacance();
 
 SELECT * FROM primmo_bash_dev.periodes_vacance() p
-INNER JOIN primmo_bash_dev.actif_nb_baux() n 
+INNER JOIN primmo_bash_dev.bien_nb_baux() n 
 ON p.chambre_id = n.id_bien;
 
 SELECT chambre_id, unnest( vacances ) FROM primmo_bash_dev.periodes_vacance() p;

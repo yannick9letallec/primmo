@@ -160,13 +160,13 @@ $$
  begin
 	 raise notice 'FONCTION : Charges sont cloturables';
   
-	 est_cloture = ( SELECT est_charge_cloture FROM locataire AS c WHERE id = id_locataire );
+	 est_cloture = ( SELECT est_charge_cloture FROM location AS c WHERE id = id_locataire );
 	 if est_cloture then 
 	 	raise notice '% Charges déjà cloturée pour le locataire id : %', tab_char,  id_locataire;
 		return false;
 	 end if;
 
-    date_fin_bail = ( select upper( periode_occupation) from locataire where id = id_locataire );
+    date_fin_bail = ( select upper( periode_occupation) from location where id = id_locataire );
    
   -- la date de fin de bail doit etre incluse dans au moins une période, pour tout type de factures ;
   if date_fin_bail is null then 
@@ -200,7 +200,7 @@ DROP FUNCTION IF EXISTS charges_sont_cloturees( int );
 CREATE OR REPLACE FUNCTION charges_sont_cloturees( IN locataire_id integer )
 RETURNS boolean AS
 $$
- 	select EST_CHARGE_CLOTURE from primmo_bash_dev.LOCATAIRE C where id = locataire_id;
+ 	select EST_CHARGE_CLOTURE from primmo_bash_dev.LOCATION C where id = locataire_id;
 $$
 LANGUAGE sql VOLATILE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
 
@@ -289,14 +289,14 @@ $$
  	raise notice 'Regularisation Est Cloturables : %', regularisation_est_cloturable;
  
   if regularisation_est_cloturable THEN 
-	UPDATE locataire set est_charge_cloturable = regularisation_est_cloturable where id = locataire_id;
+	UPDATE location set est_charge_cloturable = regularisation_est_cloturable where id = locataire_id;
   end if;
  
   regularisation_existe := regularisation_est_presente( locataire_id );
     
-  date_debut_bail = ( select lower ( periode_occupation ) from locataire where id = locataire_id );
-  date_fin_bail = ( select upper ( periode_occupation ) from locataire where id = locataire_id ); 
-  date_derniere_regularisation  = ( select max( ts_date_regularisation ) from regularisation where fk_locataire = locataire_id ); 
+  date_debut_bail = ( select lower ( periode_occupation ) from location where id = locataire_id );
+  date_fin_bail = ( select upper ( periode_occupation ) from location where id = locataire_id ); 
+  date_derniere_regularisation  = ( select max( ts_date_regularisation ) from regularisation where fk_location = locataire_id ); 
   
   provisions_payees = calcul_provisions_payees( locataire_id, date_regul );
   raise notice 'Provisions Payées : %', provisions_payees; 
@@ -305,7 +305,7 @@ $$
    -- possible à tout moment du bail ( fin / cours de bail )
   if est_forcee then
 	-- est_forcee_forfaitaire // dans ce cas pas de ligne_regularisation. On demande un forfait au locataire
-		INSERT INTO regularisation ( fk_locataire, ts_date_regularisation, total_charges_provisionnees, est_forcee_forfaitaire, note ) 
+		INSERT INTO regularisation ( fk_location, ts_date_regularisation, total_charges_provisionnees, est_forcee_forfaitaire, note ) 
 		VALUES 
 		( locataire_id, date_regul, provisions_payees, true, '' );
     -- crée la régul sans autre calcul.
@@ -322,7 +322,7 @@ $$
     end if; 
    
    IF est_reelle THEN 
-		INSERT INTO regularisation ( fk_locataire, ts_date_regularisation, total_charges_provisionnees, total_charges_reelles_individuelles, est_forcee, note ) 
+		INSERT INTO regularisation ( fk_location, ts_date_regularisation, total_charges_provisionnees, total_charges_reelles_individuelles, est_forcee, note ) 
 		VALUES 
 		( locataire_id, date_regul, provisions_payees, montant, true, '' );
 	END IF;
@@ -344,7 +344,7 @@ $$
  	-- TODO : recherche de type de charges exceptionnelles
  
   if regularisation_est_cloturable then
-	UPDATE locataire set est_charge_cloture = true where id = locataire_id;
+	UPDATE location set est_charge_cloture = true where id = locataire_id;
   end IF;
  
  	-- SELECT value INTO id_regul FROM kv_table WHERE  

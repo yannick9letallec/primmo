@@ -1,7 +1,8 @@
-
-
+# EXTERNAL TOOLING
 .nx/installation
 .nx/cache
+**/.dbeaver/**
 
 # ARTEFACTS APPLICATIFS
 **/QUITTANCES/**
+**/a_virer*

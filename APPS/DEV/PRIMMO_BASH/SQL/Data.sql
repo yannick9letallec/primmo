@@ -1,8 +1,18 @@
+-- TODO 
+	-- DML : SITUATION LOCATIVE A DATE
+		-- selectionner les chambres libres
+		-- selectionner les chambres louées
+	-- DML : selectionner le revenu généré par un LOCATAIRE ( loyer mensuel / total, prov. charges mensuelles / totales )
+	-- DML : selectionner le revenu généré pour une CHAMBRE ( loyer mensuel / total, prov. charges mensuelles / totales )
+	-- DML calculer les revenus pour une période donnée
+
+
 SET search_path TO primmo_bash_dev, public;
 
 TRUNCATE bien RESTART identity cascade;
 TRUNCATE actif RESTART identity cascade;
-TRUNCATE locataire RESTART identity cascade;
+TRUNCATE personas RESTART identity cascade;
+TRUNCATE location RESTART identity cascade;
 TRUNCATE charges RESTART identity cascade;
 TRUNCATE REGULARISATION RESTART identity CASCADE ;
 TRUNCATE LIGNE_REGULARISATION RESTART identity cascade;
@@ -150,23 +160,41 @@ INSERT INTO actif ( label, fk_bien, surface, est_a_assurer, adresse, note ) VALU
 ( 'SDB Baignoire', 1, 12, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' );
 
 
--- LOCATAIRES :: REAL DATA
-INSERT INTO locataire( denomination, prenom, nom, email, fk_actif, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, est_entree_directe, note ) VALUES 
-( 'Melle', 'Celena', 'Silvera', 'soojinren11@gmail.com', 10, '[2025-05-07,]'::daterange, 360, 360, 20, TRUE, ''),
-( 'Mr', 'Jerôme', 'Renard', 'fox037@gmail.com', 13, '[2024-01-11,]'::daterange, 370, 370, 15, TRUE, ''),
-( 'Mr', 'Mathéo', 'Menguy', 'math.menguy49@gmail.com', 11, '[2025-02-26,]'::daterange, 360, 360, 20, TRUE, ''),
-( 'Mr', 'Yohan', 'Dion', 'yohan.dion46@gmail.com', 11, '[2024-03-15,2025-02-18]'::daterange, 355, 355, 15, TRUE, ''),
-( 'Mr', 'Anthonin', 'Pigné', 'pigne.antonin@gmail.com', 8, '[2023-09-16,]'::daterange, 455, 455, 15, TRUE, ''),
-( 'Mr', 'Tavarez', 'El Farisse', 'el.rachid60@hotmail.fr', 11, '[2023-06-03,2024-02-28]'::daterange, 335, 335, 15, TRUE, ''),
-( 'Mr', 'Stéphane', 'Bernardini', 's.bernardini99@gmail.com', 12, '[2021-12-15,2022-03-22]'::daterange, 335, 335, 15, TRUE, ''),
-( 'Mr', 'Aldrick', 'Blot', 'aldrick.blot@hotmail.fr', 8, '[2022-08-20,2023-08-26]'::daterange, 435, 435, 15, TRUE, ''),
-( 'Mr', 'Jessy', 'Vacher-Rouget', 'jessy.vacher@gmail.com', 9, '[2022-05-15,2025-05-31]'::daterange, 385, 385, 15, TRUE, ''),
-( 'Mr', 'Didier', 'Launay', 'didping@orange.fr', 13, '[2021-07-08,2023-12-30]'::daterange, 335, 335, 15, TRUE, ''),
-( 'Mr', 'Johny', 'Gallois', 'pbouchekioua@udaf37.fr', 10, '[2021-07-19,2024-05-31]'::daterange, 310, 310, 15, TRUE, ''),
-( 'Mr', 'Yohan', 'Quantin', 'yohan85.quentin@gmail.com', 9, '[2021-07-10,2022-05-07]'::daterange, 380, 380, 15, TRUE, ''),
-( 'Melle', 'Marie', 'Lucas', '', 8, '[2021-09-03,2022-07-07]'::daterange, 435, 435, 15, TRUE, '');
+-- PERSONAS ( locataire ) :: REAL DATA
+INSERT INTO personas ( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
+( 'Melle', DEFAULT, 'Slasheuse. Travail dans un restaurant et pour l''église. Niveau Master en réseau info & étude en cours de théologie.', 'Celena', 'Silvera', DEFAULT, 'soojinren11@gmail.com', DEFAULT, DEFAULT, '' ),
+( 'Mr', DEFAULT, 'Employé de vigne. Aides avec le FSL ( ou FSA )', 'Jerôme', 'Renard', DEFAULT, 'fox037@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Origine Thouarsais. Salarié automobile ( Assistance Pneumatique Mobile )', 'Mathéo', 'Menguy', DEFAULT, 'math.menguy49@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Employé Mc Do. Matrixé Mc Do', 'Yohan', 'Dion', DEFAULT, 'yohan.dion46@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Apprenti Veto. Père Syndicaliste ( caricature ). Mère Infirmière Fonction Publique. Ennui DPE ? Clause de renoncement signée.', 'Anthonin', 'Pigné', DEFAULT, 'pigne.antonin@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Gérant Pizzeria Crousty ( à Montlouis ). Pour salarié ...', 'Tavarez', 'El Farisse', DEFAULT, 'el.rachid60@hotmail.fr', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Salarié Menuiserie. Départ pour logement social ( Touraine Habitat ).', 'Stéphane', 'Bernardini', DEFAULT, 's.bernardini99@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Chti. Apprenti Industrie Pharmaceutique ( terme Galénique ! ). Cadeaux au proprio, à l''ancienne. Départ & reconversion dans la gendarmerie.', 'Aldrick', 'Blot', DEFAULT, 'aldrick.blot@hotmail.fr', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Premier logement. Arrivé en formation dév web. Arrêt puis travail en restauration. Volonté ouverture de bar, mais financement KO. Bifurcation vers back-office assurance à Amboise.', 'Jessy', 'Vacher-Rouget', DEFAULT, 'jessy.vacher@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Aide à emménager ( erreur ). Personne sale et malodorante. Coach Pongiste ( club la ville aux dame ). FDP.', 'Didier', 'Launay', DEFAULT, 'didping@orange.fr', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Sous tutelle de l''UDAF 37', 'Johny', 'Gallois', DEFAULT, 'pbouchekioua@udaf37.fr', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Cavalier. Près de ses sous.', 'Yohan', 'Quantin', DEFAULT, 'yohan85.quentin@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Melle', DEFAULT, 'Arrivée employée LIDL. Dossier fragile. Chèques avance. Forcage cammion devant la porte....', 'Marie', 'Lucas', DEFAULT, '', DEFAULT, DEFAULT, '');
 
-INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
+
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
+( 1, 10, DEFAULT, '[2025-05-07,]'::daterange, 360, 360, 20, NULL, 'Logement nueuf à l''entrée.' ),
+( 2, 13, DEFAULT, '[2024-01-11,]'::daterange, 370, 370, 15, NULL, '' ),
+( 3, 11, DEFAULT, '[2025-02-26,]'::daterange, 360, 360, 20, NULL, 'Fume à l''intérieur ?' ),
+( 4, 11, DEFAULT, '[2024-03-15,2025-02-18]'::daterange, 355, 355, 15, 80, 'Caution en partie conservée.Insuffisances Ménage. Détecteur fumé changé. Nettoyage tapis.' ),
+( 5, 8, DEFAULT, '[2023-09-16,]'::daterange, 455, 455, 15, NULL, '' ),
+( 6, 11, DEFAULT, '[2023-06-03,2024-02-28]'::daterange, 335, 335, 15, 335, '' ),
+( 7, 12, DEFAULT, '[2021-12-15,2022-03-22]'::daterange, 415, 415, 15, 415, '' ),
+( 8, 8, DEFAULT, '[2022-08-20,2023-08-26]'::daterange, 435, 435, 15, 435, 'Reprise divers meuble SDB & entrée.' ),
+( 9, 9, DEFAULT, '[2022-05-15,2025-05-31]'::daterange, 385, 385, 15, 100, '' ),
+( 10, 13, DEFAULT, '[2021-07-08,2023-12-30]'::daterange, 335, 335, 15, 0, 'Clash serieux au mment de l''EDLS. Mais pas d''adresse pour le retour de caution ( 150 € prévu ). Insuffisances Ménage. Rideau Velux & Store fenêtre à changer.' ),
+( 11, 10, DEFAULT, '[2021-07-19,2024-05-31]'::daterange, 310, 310, 15, 0, 'Logement rendu détruit. Refait intégralement ( 9000 € avance trésorerie ! ). UDAF = MAFIA Institutionnelle.' ),
+( 12, 9, DEFAULT, '[2021-07-10,2022-05-07]'::daterange, 380, 380, 15, 280, 'Sortie houleuse. Insuffisance ménage classiques + siphon douche bouché par le ménage du locataire.' ),
+( 13, 8, DEFAULT, '[2021-09-03,2022-07-07]'::daterange, 435, 435, 15, 0, 'Situation OK jusqu''à arrivée petit ami. Gitan sorti de prison, pour des faits assez sérieux. Traffic de drogue. Fête. ... Dialogue impossible.' );
+
+
+
+INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 1, '2025-05-09', '[2025-05-09,2025-12-28]', DEFAULT, '', 'Crédit Agricole', '' ),
 ( 2, '2024-08-01', '[2024-01-13,2025-03-31]', DEFAULT, '', 'Macif', '' ),
 ( 2, '2025-05-22', '[2025-04-01,]', '2025-04-04', '', 'Macif', '' ),
@@ -185,21 +213,37 @@ INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree
 
 
 -- debut à 14
-INSERT INTO locataire( denomination, prenom, nom, email, fk_actif, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, est_entree_directe, note ) VALUES 
-( 'Melle', 'Lorada', 'Pichon', 'lorada1pichon@gmail.com', 2, '[2023-12-12,2024-02-24]'::daterange, 340, 680, 30, FALSE, ''),
-( 'Mr', 'Billy', 'Banc', 'darksopra@gmail.com', 1, '[2023-12-11, 2024-03-31]', 450, 900, 30, TRUE, ''),
-( 'Mr', 'Florentin', 'Hucault', 'florentinhucault95@gmail.com',  4, '[2024-02-03, 2024-06-06]', 340, 680, 50, TRUE, ''),
-( 'Mr', 'Gaetan', 'Abessolo', 'gaetan.abessolo@wabtec.com', 3, '[2024-02-03, 2024-08-26]', 330, 660, 30, FALSE, ''),
-( 'Mr', 'Vincent', 'Marida', 'vincentmaridat9@gmail.com', 2, '[2024-04-06,]'::daterange, 340, 680, 50, TRUE, ''),
-( 'Mr', 'Denis', 'Rognat', 'rognatdenis@gmail.com', 6, '[2024-05-01,]', 300, 600, 50, FALSE, ''),
-( 'Mr', 'Remi', 'Nallet', 'r.nallet8@gmail.com', 4, '[2024-10-07,2025-03-13]'::daterange, 340, 680, 50, FALSE, ''),
-( 'Mr', 'Brice', 'Rostal', 'brice.rosta@yahoo.fr', 5, '[2024-10-26,2025-02-10]'::daterange, 280, 560, 50, FALSE, ''),
-( 'Mr', 'Bernardo', 'Perrini', 'parrinibernardo@gmail.com', 3, '[2024-11-01,2025-03-08]'::daterange, 340, 680, 50, FALSE, ''),
-( 'Melle', 'Lucie', 'Beya', 'luciebeya.athenza@gmail.com', 1, '[2025-02-01,]'::daterange, 400, 800, 50, TRUE, 'Conflit de Valeur. Abus de confiance envers sa caution. Pas d''attestation d''assurance, malgrè moultes relances ... Abandon, mais motif légitime et sérieux pour une fin de bail / congé prématuré ( Autre option, activer l''engagement de la caution ( première à ce jour )). Ne fonctionne qu''hors cadre. Toxicomane et menteuse. Personne dangereuse, pour elle même principalement.   '),
-( 'Mr', 'Chris', 'Boulou', 'wilmailkrisboulou@gmail.com', 5, '[2025-02-14,]'::daterange, 280, 560, 50, FALSE, ''),
-( 'Melle', 'Noémie', 'Bourdeau-Venault', 'noemiebourdeau.v@gmail.com', 4, '[2025-06-01,]'::daterange, 340, 680, 50, FALSE, '');
+INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
+( 'Melle', DEFAULT, 'Educatrice spé avec la mairie. Ultra égoiste. Obèse. Boulet( te )!', 'Lorada', 'Pichon', DEFAULT, 'lorada1pichon@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Petit Homme. Salarié menuiserie. PB alccolémie. ', 'Billy', 'Banc', DEFAULT, 'darksopra@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Grand, Costaud, Golgoth, voix très douce et genre signe astrologique poisson.', 'Florentin', 'Hucault', DEFAULT, 'florentinhucault95@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Africain. Religieux catholique pratiquant. Démon incarné. Ingénieur Informatique ( CapGemini )', 'Gaetan', 'Abessolo', DEFAULT, 'gaetan.abessolo@wabtec.com', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Salarié Auchan. Gay. Exigent, maniaque.', 'Vincent', 'Marida', DEFAULT, 'vincentmaridat9@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Bon gars. Costaud. Très gentil. Travailleur. Equilibré. Force Tranquille.', 'Denis', 'Rognat', DEFAULT, 'rognatdenis@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Technicien de maintenance electro / info. Alcoolique, à la rue à l''entrée.', 'Remi', 'Nallet', DEFAULT, 'r.nallet8@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Guadeloupéen adopté. Education remarquable. DJ, sportif, beau spécimen. Employé de vigne.', 'Brice', 'Rostal', DEFAULT, 'brice.rosta@yahoo.fr', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Italien, gentil, rêveur, ancien employé CAF. Arrivée de PAris pour calme et emploi en centre d''appel.', 'Bernardo', 'Perrini', DEFAULT, 'parrinibernardo@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Melle', DEFAULT, 'Black. Toxicomane. Religieuse pratiquante catholique. Arrivée en situation d''urgence : pb ancien job, et ancienne coloc.', 'Lucie', 'Beya', DEFAULT, 'luciebeya.athenza@gmail.com', DEFAULT, DEFAULT, 'Conflit de Valeur. Abus de confiance envers sa caution. Pas d''attestation d''assurance, malgrè moultes relances ... Abandon, mais motif légitime et sérieux pour une fin de bail / congé prématuré ( Autre option, activer l''engagement de la caution ( première à ce jour )). Ne fonctionne qu''hors cadre. Toxicomane et menteuse. Personne dangereuse, pour elle même principalement.   '),
+( 'Mr', DEFAULT, 'Africain. Bonne personne. Slasheur. Serveur Restau Geuleton / Etude Logistique. Honnête, aime régler en éspèce.', 'Chris', 'Boulou', DEFAULT, 'wilmailkrisboulou@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Melle', DEFAULT, 'Jeune femme du crue. Intègre la coloc suite séparation ( lesbos ) et vente maison. Parcours commercial difficile. Horaire, RDV, retours difficiles à cadrer. Gentille. Aime l''équipe, sa bande de copain. Fille simpl & saine.', 'Noémie', 'Bourdeau-Venault', DEFAULT, 'noemiebourdeau.v@gmail.com', DEFAULT, DEFAULT, '');
 
-INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
+
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
+( 14, 2, DEFAULT, '[2023-12-12,2024-02-24]'::daterange, 340, 680, 30, 0, '+200 € Facturé virtuellement pour parquet rayé. Régul de charges.' ),
+( 15, 1, DEFAULT, '[2023-12-11, 2024-03-31]', 450, 900, 30, 0, 'Parti sans prévenir. Clef déposé ds BAL. 1 mois pris sur la caution & le reste déduits pour la régul de charges.' ),
+( 16, 4, DEFAULT, '[2024-02-03, 2024-06-06]', 340, 680, 340, 0, 'PB humidité. Conditions météo spécifiques ( vent & pluie orienté sur le pignon de la chambre. Fissue présente et bouchée depuis. Régul de charges.' ),
+( 17, 3, DEFAULT, '[2024-02-03, 2024-08-26]', 330, 660, 30, 0, 'Parti sans prévenir. Pertes ( 1 mois de loyer + charges hiver ).' ),  
+( 18, 2, DEFAULT, '[2024-04-06,]'::daterange, 340, 680, 50, NULL, 'Locataire exemplaire. 1 régul de charge déjà effectuée. Minorée.' ),  
+( 19, 6, DEFAULT, '[2024-05-01,]'::daterange, 300, 600, 50, NULL, 'Locataire exemplaire.1 régul de charge déjà effectuée. Minorée.' ),  
+( 20, 4, DEFAULT,  '[2024-10-07,2025-03-13]'::daterange, 340, 680, 50, 0, 'PB relationnel. Invente des pb ( bruit dans les murs ). Déni des remarques des autres. Plusieurs départ à cause de son attitude. Caution réglée en plusieurs fois. Locataire compliqué. Déformation pro. Remarques techniques. Se plaint souvent. Gros nettoyage au départ : murs noirs et odeurs. + charges.' ),
+( 21, 5, DEFAULT, '[2024-10-26,2025-02-10]'::daterange, 280, 560, 50, 100, 'Locataire exemplaire. Absent la plupart du temps.' ),  
+( 22, 3, DEFAULT, '[2024-11-01,2025-03-08]'::daterange, 340, 680, 50, 150, 'Locataire exemplaire. Déménagé pour une autre coloc à ML, à cause de Mr Nallet.' ),   
+( 23, 1, DEFAULT,  '[2025-02-01,]'::daterange, 400, 800, 50, NULL, 'Locataire menteuese. Pas d''attestation d''assurance. Absente la plupart du temps.' ),  
+( 24, 5, DEFAULT, '[2025-02-14,]'::daterange, 280, 560, 50, NULL, 'Locataire exemplaire.' ),  
+( 25, 4, DEFAULT, '[2025-06-01,]'::daterange, 280, 560, 50, NULL, 'Locataire exemplaire. PB odeur detecté dans la chambre. 1ere solution : achat deodorant... Efficacité à voir dans la durée.' ); 
+ 
+
+INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 14, '2023-12-15', '[2023-12-14,2024-12-14]', DEFAULT, '', 'CIC', '' ),
 ( 15, '2023-12-13', '[2023-12-14,2024-12-14]', DEFAULT, '', 'Lemonade', '' ),
 ( 16, '2024-02-19', '[2024-02-03,2025-03-02]', DEFAULT, '', 'Crédit Mutuel', '' ),
@@ -214,15 +258,23 @@ INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree
 ( 25, '2025-05-19', '[2025-05-30,2026-04-30]', DEFAULT, '', 'Thélem', '' );
 
 -- début : 26
-INSERT INTO locataire( denomination, prenom, nom, email, fk_actif, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, est_entree_directe, note ) VALUES 
-( 'Mr', 'Adrien', 'Thomas', 'annunaki49300@free.fr ', 48, '[2019-08-01,2022-06-30]'::daterange, 405, 405, 10, true, ''),
-( 'Mr', 'Etienne', 'Du Fay de Choisinet', 'edufaydechoisinet@gmail.com', 47, '[2021-09-05,2022-07-09]'::daterange, 275, 290, 15, true, ''),
-( 'Melle', 'Chloé', 'Guérin', 'c.guerin338@laposte.net', 47, '[2022-07-19,2024-07-17]'::daterange, 295, 295, 15, true, ''),
-( 'Melle', 'Laurene', 'Devaux', 'marc.devaux0412@orange.fr',47, '[2020-08-31,2021-09-04]'::daterange, 275, 275, 15, true, ''),
-( 'Mr', 'Johny', 'Dubien', 'dubienjohnny4@gmail.com', 48, '[2023-05-11,]'::daterange, 435, 450, 15, true, ''),
-( 'Melle', 'Mathilde', 'Champagne', 'm.champagne2002@gmail.com', 47, '[2024-09-07,]'::daterange, 335, 335, 15, true, '');
+INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
+( 'Mr', DEFAULT, 'Présent dans les murs. Toxicoman, kassos.', 'Adrien', 'Thomas', DEFAULT, 'annunaki49300@free.fr', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Origine aristo / particule. Apprenti, étudiant ?', 'Etienne', 'Du Fay de Choisinet', DEFAULT, 'edufaydechoisinet@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Melle', DEFAULT, 'Fille simplette. Employée Burger King. Parent simple. 2h pour remplir l''acte de cautionnement.', 'Chloé', 'Guérin', DEFAULT, 'c.guerin338@laposte.net', DEFAULT, DEFAULT, ''),
+( 'Melle', DEFAULT, 'Etudiante IFSI. Fille Jeune, simple et très sexy.', 'Laurene', 'Devaux', DEFAULT, 'marc.devaux0412@orange.fr', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Père de 3 garçons. Employé en menuiserie ( aimait son ancien employeur ).', 'Johny', 'Dubien', DEFAULT, 'dubienjohnny4@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Melle', DEFAULT, 'Etudiante en criminologie ( Forensic ) ou Biologie criminelle.', 'Mathilde', 'Champagne', DEFAULT, 'm.champagne2002@gmail.com', DEFAULT, DEFAULT, '');
 
-INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
+( 26, 29, DEFAULT, '[2019-08-01,2022-06-30]'::daterange, 405, 405, 10, 0, 'Impayés. Huissier. Jugement Tribunal Bressuire. Ordonnace d''expulsion. Dette annulée. Pas de dégradation.' ),
+( 27, 28, DEFAULT, '[2021-09-05,2022-07-09]'::daterange, 275, 290, 15, 200, 'Bon locataire.  Maman caution' ),
+( 28, 28, DEFAULT, '[2022-07-19,2024-07-17]'::daterange, 295, 295, 15, 150, 'Bon locataire.  Papa caution' ),
+( 29, 28, DEFAULT, '[2020-08-31,2021-09-04]'::daterange, 275, 275, 15, 275, 'Bonne locataire.  Maman caution' ),
+( 30, 29, DEFAULT, '[2023-05-11,]'::daterange, 435, 450, 15, NULL, 'Bon locataire. Beau Père Garant.' ),
+( 31, 28, DEFAULT, '[2024-09-07,]'::daterange, 335, 335, 15, NULL, 'Bonne locataire. Père Garant.' );
+
+INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 27, '2021-09-06', '[2021-09-06,2022-09-04]', DEFAULT, '', 'Mutuelle de Poitiers Assurance', '' ),
 ( 28, '2022-07-18', '[2022-07-21,2023-07-01]', DEFAULT, '', 'AXA', '' ),
 ( 29, '2022-07-18', '[2022-07-21,2023-07-01]', DEFAULT, '', 'Macif', '' ),
@@ -232,18 +284,31 @@ INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree
 
 
 -- debut 32
-INSERT INTO locataire( denomination, prenom, nom, email, fk_actif, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, est_entree_directe, note ) VALUES 
-( 'Mr', 'Vivien', 'Gaillard', 'vivien.gaillard07@gmail.com', 27, '[2024-07-27,]'::daterange, 360, 360, 30, true, 'Elec Fournie : +50€ ( total : 440 € )'),
-( 'Melle', 'Selma', 'Pirot', 'selmapirot53@gmail.com', 28, '[2025-02-27,]'::daterange, 320, 320, 15, true, 'Elec Fournie : +65€ ( total : 400 € )'),
-( 'Mme', 'Laurence', 'Leva', '', 34, '[2024-12-01,]'::daterange, 41.25, 50, 0, true, ''),
-( 'Mr', 'Bruno', 'Chartier', '', 35, '[2024-11-21,]'::daterange, 41.60, 50, 0, true, ''),
-( 'Sté', '', 'CORTE', 'contact@events37.fr', 35, '[2023-12-01,2024-11-01]'::daterange, 45.80, 50, 0, true, ''),
-( 'Mr', 'Abdelaziz', 'Zimmaro', '', 34, '[2023-11-02,2024-11-20]'::daterange, 45.80, 50, 0, true, ''),
-( 'Mr', 'Gérard', 'Lecroq', '', 30, '[2014-10-08,]'::daterange, 250, 250, 10, true, ''),
-( 'Mme', 'Erika', 'Santax Seve de Jardin', 'boem@live.fr', 26, '[2016-06-01,]'::daterange, 259, 259, 20, true, ''),
-( 'Sté', 'Guy Meunier', 'MMA', 'murielle.marechal@mma.fr', 32, '[1991-12-17,]'::daterange, 250, 250, 17.14, true, '');
+INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
+( 'Mr', DEFAULT, 'Apprenti Metallurgie à St G. Originaire de Descartes ?', 'Vivien', 'Gaillard', DEFAULT, 'vivien.gaillard07@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Melle', DEFAULT, 'Salariée EHPAD Argenton. Souhaite intégrer celui de St Gaultier.', 'Selma', 'Pirot', DEFAULT, 'selmapirot53@gmail.com', DEFAULT, DEFAULT, ''),
+( 'Mme', DEFAULT, 'Voisine Rue du centre. En départ vers Tunisie ( maghreb ). Mignonne.', 'Laurence', 'Leva', DEFAULT, '', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Maire de St. G. Voisin rue du centre. Vendeur important de pièces détachées moto.', 'Bruno', 'Chartier', DEFAULT, '', DEFAULT, DEFAULT, ''),
+( 'Sté', DEFAULT, 'Entrepreneur. Dirige la sté Event37. Ex patron de la guinguette de Montbazon. Constructeur de maison.', '', 'CORTE', DEFAULT, 'contact@events37.fr', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Black. Gorille. Entrepreneur bâtiment. Chef Equipe Alpha. Décédé dau pays dans un investissement sur optimisé, sous qualitatif qui s''est effondré.', 'Abdelaziz', 'Zimmaro', DEFAULT, '', DEFAULT, DEFAULT, ''),
+( 'Mr', DEFAULT, 'Kassos. Toxicomane. Ancien maître chien. Dans les murs. Ecorchés de la vie. Gentil bougre.', 'Gérard', 'Lecroq', DEFAULT, '', DEFAULT, DEFAULT, ''),
+( 'Mme', DEFAULT, 'Salariée EHPAD ST. Gaultier. Gauchiste de base.', 'Erika', 'Santax Seve de Jardin', DEFAULT, 'boem@live.fr', DEFAULT, DEFAULT, ''),
+( 'Sté', DEFAULT, 'Antenne du groupe MMA détenu par Mme Murielle Maréchal. Tenu par sa fille Charlotte.', 'Guy Meunier', 'MMA', DEFAULT, 'murielle.marechal@mma.fr', DEFAULT, DEFAULT, '');
 
-INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree, adresse_assuree, emetteur, note ) VALUES 
+
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
+( 32, 15, DEFAULT, '[2024-07-27,]'::daterange, 360, 360, 30, NULL, 'Elec Fournie : +50€ ( total : 440 € )' ),
+( 33, 16, DEFAULT, '[2025-02-27,]'::daterange, 320, 320, 15, NULL, 'Elec Fournie : +65€ ( total : 400 € )' ),
+( 34, 22, DEFAULT, '[2024-12-01,]'::daterange, 41.25, 50, 0, NULL, 'Paiement annuel.' ),
+( 35, 23, DEFAULT, '[2024-11-21,]'::daterange, 41.60, 50, 0, NULL, '' ),
+( 36, 23, DEFAULT, '[2023-12-01,2024-11-01]'::daterange, 45.80, 50, 0, NULL, 'Garage pour stockage matériels de construction. Projet maison bois au lac d''Eguzon.' ),
+( 37, 22, DEFAULT, '[2023-11-02,2024-11-20]'::daterange, 45.80, 50, 0, NULL, 'Garage pour stockage matériel recup de chantier. Niveau déchets. Rien à récupérer.' ),
+( 38, 18, DEFAULT, '[2014-10-08,]'::daterange, 250, 250, 10, NULL, 'Appartement ravagé.' ),
+( 39, 14, DEFAULT, '[2016-06-01,]'::daterange, 259, 259, 20, NULL, 'SDB refaite à neuf 11/2023. VMC ajoutée 02/2024 - cuisine & sdb.' ),
+( 40, 20, DEFAULT, '[1991-12-17,]'::daterange, 250, 250, 17.14, NULL, 'Bail Commercial. Rénov des WC RDC Tourelle pour eux.' );
+
+
+INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, adresse_assuree, emetteur, note ) VALUES 
 ( 32, '2025-05-22', '[2024-10-01,2025-09-30]', '', 'AXA', '' ),
 ( 33, '2025-02-28', '[2025-02-28,2026-02-01]', '', 'AXA', '' ),
 ( 38, '2021-07-06', '[2021-07-06,2022-07-01]', '', 'Filiassur', '' ),
@@ -252,13 +317,6 @@ INSERT INTO assurance_resp_civ ( fk_locataire, ts_date_emission, periode_assuree
 ( 39, '2025-06-05', '[2025-06-01,2026-06-01]', '', 'MMA', '' ),
 ( 40, '2025-06-23', '[2025-01-01,2026-12-31]', '', 'MMA', 'MMA Pro-PME' );;
 
--- DML : SITUATION LOCATIVE A DATE
-	-- selectionner les chambres libres
-	-- selectionner les chambres louées
--- DML : selectionner le revenu généré par un LOCATAIRE ( loyer mensuel / total, prov. charges mensuelles / totales )
--- DML : selectionner le revenu généré pour une CHAMBRE ( loyer mensuel / total, prov. charges mensuelles / totales )
--- DML calculer les revenus pour une période donnée
-
 
 -- disable trigger all / bugs in neon cloud... triggers seems to be auto added to users table / security / performance issues ... ?
 ALTER TABLE charges DISABLE TRIGGER ALL;
@@ -266,7 +324,7 @@ ALTER TABLE charges DISABLE TRIGGER ALL;
 
 -- CHARGES :: REAL DATA
     -- EAU : pas / peu de variation saisonnière. Linéaire au nombre d''occupant. Fractionnable. Donc moyenne basée sur les factures est OK
-INSERT INTO charges ( fk_type_charge, fk_bien, fk_locataire, date_emission, periode, montant, note, file_name ) VALUES 
+INSERT INTO charges ( fk_type_charge, fk_bien, fk_location, date_emission, periode, montant, note, file_name ) VALUES 
 ( 1, 1, null, '2023-11-21', '[2022-10-04, 2023-08-22)', 98.30, 'réelle', NULL ),
 --( 1, 1, null, '2024-05-10', '[2023-08-22, 2024-03-31)', 100.72, 'estimative', NULL ),
 --( 1, 1, null, '2024-11-18', '[2023-08-22, 2024-09-16]', 427.08, 'réelle', NULL ),
@@ -322,9 +380,9 @@ INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, 
 ( 8888, 1, '2026-05-01', '[2025-01-01, 2025-12-31]', 1000, NULL );
     
 -- EXCEPTION / SPECIFIC LOCATAIRE. Aucune saisonnalité. Décorrélée du nombre d''occupant. Non Fractionnable. A considérer telle quelle.'
-INSERT INTO charges ( fk_type_charge, fk_bien, fk_locataire, date_emission, montant, file_name, note  ) VALUES
-( 9999, 1, 1, '2024-03-05', 200, NULL, 'Parquet : reprises rayures' ),
-( 9999, 1, 7, '2025-03-10', 246, NULL, 'LRF : Ménage : couverture poussières / particules sur les murs et plafond. Parquet rayé' );
+INSERT INTO charges ( fk_type_charge, fk_bien, fk_location, date_emission, montant, file_name, note  ) VALUES
+( 9999, 1, 14, '2024-03-05', 200, NULL, 'Parquet : reprises rayures' ),
+( 9999, 1, 20, '2025-03-10', 246, NULL, 'LRF : Ménage : couverture poussières / particules sur les murs et plafond. Parquet rayé' );
 
 
     
@@ -363,7 +421,8 @@ TABLE primmo_bash_dev.ligne_regularisation_type;
 
 TRUNCATE primmo_bash_dev.bien cascade;
 TRUNCATE primmo_bash_dev.actif cascade;
-TRUNCATE primmo_bash_dev.locataire cascade;
+TRUNCATE primmo_bash_dev.personas cascade;
+TRUNCATE primmo_bash_dev.location cascade;
 TRUNCATE primmo_bash_dev.charges RESTART identity CASCADE;
 TRUNCATE TEST.REGULARISATION   CASCADE;
 TRUNCATE TEST.LIGNE_REGULARISATION RESTART identity cascade;

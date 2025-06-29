@@ -53,7 +53,7 @@
 \qecho INFOS REGULARISATIONS :
 
 -- on stocke les ids dans la var ids de psql
-SELECT array_to_string( array_agg( id ORDER BY id ), ' ' ) AS ids FROM :env_for_charges.regularisation WHERE fk_locataire = :id_colocataire \gset
+SELECT array_to_string( array_agg( id ORDER BY id ), ' ' ) AS ids FROM :env_for_charges.regularisation WHERE fk_location = :id_colocataire \gset
 
 -- :ids est exportée par le process psql ( accessible à psql & childs )
 -- si on a des regularisations :
@@ -70,7 +70,7 @@ SELECT array_to_string( array_agg( id ORDER BY id ), ' ' ) AS ids FROM :env_for_
 
 	\qecho MOYENNE DES CHARGES ( mensuel ) :
 
-	SELECT sum( total_charges_reelles_individuelles ) AS total_charges_reelles FROM test.regularisation WHERE fk_locataire = :id_colocataire \gset
+	SELECT sum( total_charges_reelles_individuelles ) AS total_charges_reelles FROM test.regularisation WHERE fk_location = :id_colocataire \gset
 
 	SELECT 
 		( :total_charges_reelles / (
@@ -106,7 +106,7 @@ select
 			total_charges_reelles_globalles::money	 
 		from test.regularisation 
 		where 
-			fk_locataire = %s and
+			fk_location = %s and
 			est_reelle 
 	', :id_colocataire ), 
 	format( 'select
@@ -121,4 +121,4 @@ select
 			l.est_reelle
 	', id ) 
 from test.regularisation r 
-where fk_locataire = :id_colocataire \gexec
+where fk_location = :id_colocataire \gexec

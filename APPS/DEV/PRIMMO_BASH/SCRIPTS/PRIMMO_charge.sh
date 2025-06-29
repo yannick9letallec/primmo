@@ -68,7 +68,7 @@ charge () {
 							sql="INSERT INTO ${SCHEMA}.charges ( fk_type_charge, fk_bien, date_emission, periode, montant, file_name, note ) VALUES ( ${type_charge}, ${prop_id}, '${date_emission}', '[ ${periode_debut}, ${periode_fin} )', ${montant}, '${file}', '${comment}');" 
 							;;
 						individuel)
-							sql="INSERT INTO ${SCHEMA}.charges ( fk_type_charge, fk_locataire, fk_bien, date_emission, montant, file_name, note ) VALUES ( ${type_charge}, ${loc_id}, ${prop_id}, '${date_emission}', ${montant}, '${file}', '${comment}');" 
+							sql="INSERT INTO ${SCHEMA}.charges ( fk_type_charge, fk_location, fk_bien, date_emission, montant, file_name, note ) VALUES ( ${type_charge}, ${loc_id}, ${prop_id}, '${date_emission}', ${montant}, '${file}', '${comment}');" 
 							;;
 					esac
 
