@@ -33,9 +33,9 @@ drop table if exists equipement_association_actif cascade;
 drop table if exists entretient cascade;
 
 
-DROP TYPE IF EXISTS denomination;
-DROP TYPE IF EXISTS app_role;
-DROP TYPE IF EXISTS entretient_statut;
+DROP TYPE IF EXISTS denomination cascade;
+DROP TYPE IF EXISTS app_role cascade;
+DROP TYPE IF EXISTS entretient_statut cascade;
 drop type IF EXISTS type_assurance_relance cascade;
 
 
