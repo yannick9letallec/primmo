@@ -130,8 +130,8 @@ $$
 STABLE LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.lire_derniere_date_regul;
-CREATE OR REPLACE FUNCTION lire_derniere_date_regul( location_id integer )
+DROP FUNCTION IF EXISTS primmo_bash_dev.lire_derniere_date_regul( int );
+CREATE OR REPLACE FUNCTION primmo_bash_dev.lire_derniere_date_regul( location_id integer )
 RETURNS date AS
 $$
  declare

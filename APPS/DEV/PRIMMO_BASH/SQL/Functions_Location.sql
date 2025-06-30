@@ -21,53 +21,71 @@ DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires( int, text, text, text
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires ( id_bien int )
 RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail text, fin_bail text, label_actif text ) AS 
 $$
-	select c.id, nom, prenom, lower( periode_occupation ) as debut_bail, 
-			case 
-				when upper( periode_occupation ) is not null then 
-					upper( periode_occupation )::text
-				else
-					'...'
-			end as fin_bail,
-			a.label
-			from location c 
-			inner join actif a on c.fk_actif = a.id 
-			inner join bien b on a.fk_bien = b.id
-			where b.id = id_bien 
-			order by c.id;
+	select 
+		l.id, 
+		p.nom, 
+		p.prenom, 
+		lower( periode_occupation ) as debut_bail, 
+		case 
+			when upper( periode_occupation ) is not null then 
+				upper( periode_occupation )::text
+			else
+				'... bail en cours ...'
+		end as fin_bail,
+		a.label
+	from location l
+	inner join personas p on p.id = l.fk_personas
+	inner join actif a on a.id = l.fk_actif
+	inner join bien b on b.id = a.fk_bien
+	where b.id = id_bien
+	order by l.id;
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
--- select primmo_bash_dev.lister_locataires( 4 );
+-- select primmo_bash_dev.lister_locataires( 1 );
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_presents( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_presents ( id_bien int )
 RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail date, label_actif text ) AS 
 $$
-select c.id, nom, prenom, lower( periode_occupation ), a.label
-			from location c 
-			inner join actif a on c.fk_actif = a.id 
-			inner join bien b on a.fk_bien = b.id
-			where b.id = id_bien 
-			and ( 
-				upper( periode_occupation ) is null
-				or 
-				( upper( periode_occupation ) is not null and periode_occupation @> current_date )
-			) 
-			order by c.id; 
+	select 
+		l.id, 
+		nom, 
+		prenom, 
+		lower( periode_occupation ), 
+		a.label
+	from location l
+	inner join actif a on a.id = l.fk_actif
+	inner join personas p on p.id = l.fk_personas
+	inner join bien b on b.id = a.fk_bien
+	where b.id = id_bien 
+	and ( 
+		upper( periode_occupation ) is null
+		or 
+		( upper( periode_occupation ) is not null and periode_occupation @> current_date )
+	) 
+	order by l.id; 
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
--- select primmo_bash_dev.lister_locataires_presents( 3 );
+--select primmo_bash_dev.lister_locataires_presents( 4 );
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_anciens( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_anciens ( id_bien int )
 RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail date, fin_bail date, label_actif text ) AS 
 $$
-select c.id, nom, prenom, lower( periode_occupation ), upper( periode_occupation ), a.label
-			from location c 
-			inner join actif a on c.fk_actif = a.id 
-			inner join bien b on a.fk_bien = b.id
-			where b.id = id_bien 
-			and current_date > upper( periode_occupation )  
-			order by c.id; 
+select 
+	l.id, 
+	nom, 
+	prenom, 
+	lower( periode_occupation ), 
+	upper( periode_occupation ), 
+	a.label
+from location l
+inner join actif a on a.id = l.fk_actif 
+inner join personas p on p.id = l.fk_personas
+inner join bien b on b.id =  a.fk_bien
+where b.id = id_bien 
+and current_date > upper( periode_occupation )  
+order by l.id; 
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 SELECT * from primmo_bash_dev.lister_locataires_anciens( 4 );
@@ -242,10 +260,11 @@ AS $$
 			a.label as label_,
 			primmo_bash_dev.total_provisions_payees_a_date( id_location )::numeric( 10, 2 ) as total_provisions_reglees,
 			( select count( id ) from  primmo_bash_dev.regularisation where fk_location = id_location ) as nb_regul -- avoid the aggregate constraint ( group by all projected columns )
-		from location c
-		inner join actif a on c.fk_actif = a.id
+		from location l
+		inner join actif a on a.id = l.fk_actif
+		inner join personas p on p.id = l.fk_personas
 		inner join bien b on b.id = a.fk_bien  
-		where c.id = id_location;
+		where l.id = id_location;
 $$ 
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 
@@ -473,22 +492,24 @@ $$
 	select loyer_mensuel_hc, provision_charge_mensuelle, loyer_total, 
 		concat( denomination, ' ', nom, ' ', prenom ),
 		concat( '_', nom, '_', prenom, '_'), 
-		adresse
+		a.adresse
 		into loyer_hc, provision_charges, montant_total, locataire_denomination, locataire_nom_prenom, adresse_locataire
 	from location l
 	inner join actif a on l.fk_actif = a.id 
+	inner join personas p on l.fk_personas = p.id 
 	where l.id = location_id;
 	
 
-	select 	config -> 'bailleur_adresse',
-			config -> 'bailleur_denomination_sociale',
-			config -> 'quittance_lieux',
-			config -> 'quittance_tpl'
-			into adresse_bailleur, bailleur_denomination, lieux_quittance, quittance_tpl
-			from location l 
-			inner join actif a on l.fk_actif = a.id 
-		inner join bien b on a.fk_bien = b.id 
-		where l.id = location_id;  
+	select 	
+		config -> 'bailleur_adresse',
+		config -> 'bailleur_denomination_sociale',
+		config -> 'quittance_lieux',
+		config -> 'quittance_tpl'
+	into adresse_bailleur, bailleur_denomination, lieux_quittance, quittance_tpl
+	from location l 
+	inner join actif a on l.fk_actif = a.id 
+	inner join bien b on a.fk_bien = b.id 
+	where l.id = location_id;  
 	-- END DATA INIT
  
 	-- si le locataire existe, on peut à minima, générer la première quittance
@@ -594,7 +615,7 @@ $$
 
 			quittance_periode =  TO_CHAR( mois_quittance_en_cours, 'YYYY-MM');
 
-			-- on primmo_bash_deve si on arrive sur la fin de bail
+			-- on primmo_bash_dev si on arrive sur la fin de bail
 			-- dernière quittance
 			raise notice 'Quittance : Traitement >> Mois en cours  : %, Fin Période : %.', mois_quittance_en_cours, date_fin_bail ; 
 			if TO_CHAR( mois_quittance_en_cours, 'YYYY-MM') = TO_CHAR( date_fin_bail, 'YYYY-MM') then
@@ -666,14 +687,15 @@ $$
  	 WITH loc AS (
 		select 
 			l.id,
-			nom, 
-			prenom,
+			p.nom, 
+			p.prenom,
 			count( q.id ) nb_quittance,
 			max( q.periode_couverte )  derniere_quittance
 		from location l
-		LEFT OUTER JOIN primmo_bash_dev.quittance q
+		inner join personas p on l.fk_personas = p.id
+		LEFT OUTER JOIN quittance q
 		ON q.fk_location = l.id
-		GROUP BY l.id
+		GROUP BY l.id, p.nom, p.prenom
 		order by id
 	) SELECT 
 		concat( 
@@ -681,9 +703,9 @@ $$
 			CASE WHEN nb_quittance = 0 THEN 
 				'QUITTANCABLE ! Aucune Quittance trouvée'
 			ELSE 
-				CASE WHEN primmo_bash_dev.quittance_periode_arret( l.id ) = derniere_quittance THEN 
+				CASE WHEN quittance_periode_arret( l.id ) = derniere_quittance THEN 
 						concat( 'A jour. ', l.nb_quittance, ' Quittance(s)' )
-					WHEN primmo_bash_dev.quittance_periode_arret( l.id ) > derniere_quittance THEN
+					WHEN quittance_periode_arret( l.id ) > derniere_quittance THEN
 						concat( 'QUITTANCABLE !. ', l.nb_quittance, ' Quittance(s). Dernière ( ', derniere_quittance, ' )' )
 					ELSE
 						'Functionnal Error. Improvable Business Rule  Design'
@@ -695,6 +717,7 @@ $$
 	FROM loc l;
 $$ LANGUAGE sql SET search_path TO primmo_bash_dev,public security DEFINER;
 COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Renvoi un statut simple des quittances par locataire. Formattage spécialisé pour GUM CHOOSE ';
+-- SELECT * FROM primmo_bash_dev.quittance_statut_from_gum( );
 
 
 DROP procedure IF EXISTS primmo_bash_dev.assurance_habitation_generer_relance ( integer ) CASCADE;
@@ -748,7 +771,7 @@ $$
 	into
 		assurance_relance_tpl,
 		bailleur_denomination
-	from primmo_bash_dev.bien limit 1;
+	from bien limit 1;
 
 	select 
 		concat_ws( ' ', denomination, nom, prenom ), 
@@ -757,6 +780,7 @@ $$
 		locataire_denomination, 
 		actif_adresse 
 	from location l		
+	inner join personas p on l.fk_personas = p.id
 	inner join actif a on l.fk_actif = a.id
 	where l.id = location_id;
 	
@@ -793,7 +817,7 @@ COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Atte
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.assurance_habitation_situation( ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.assurance_habitation_situation( )
-RETURNS table( loc_id int, denomination text, nom TEXT, statut text, id_assurance int, statut_relance text, info_locataire text, type_relance primmo_bash_dev.type_assurance_relance ) 
+RETURNS table( loc_id int, denomination text, nom TEXT, statut text, id_assurance int, statut_relance text, info_location text, type_relance primmo_bash_dev.type_assurance_relance ) 
 AS $$
 		-- upper( periode_assuree ) is null = reconduction tacite
 		-- todo : add actif assuré ( adresse )?
@@ -814,7 +838,7 @@ AS $$
 				fk_location,
 				-- max( ts_date_emission ) as date_emission,
 				max( upper( periode_assuree ) )::date as periode
-			from primmo_bash_dev.assurance_resp_civ
+			from assurance_resp_civ
 			where fk_location not in ( select id from contrat_reconduction_tacite )
 			group by grouping sets ( fk_location )
 			order by fk_location
@@ -827,9 +851,9 @@ AS $$
 			left outer join assurance_resp_civ_relance r on r.fk_location = l.id
 			group by l.id
 		) select
-			l.id,
-			l.denomination,
-			l.nom,
+			p.id,
+			p.denomination,
+			p.nom,
 			case 
 				when c.id is null and rt.id is null then
 					'[ KO ] Aucun Document.'
@@ -884,7 +908,7 @@ AS $$
 					E'Sortie proche ( ' || upper( l.periode_occupation ) || ' )'
 				else
 					'-'
-			end as info_locataire,
+			end as info_location,
 			case 
 				when c.id is null then
 					'D'::type_assurance_relance
@@ -916,6 +940,7 @@ AS $$
 				end as type_relance -- D( Défault ) / P( périmé ) / A ( Alerte )
 		from location l
 		inner join actif act on act.id = l.fk_actif
+		inner join personas p on p.id = l.fk_personas
 		left outer join relances r on r.loc_id = l.id
 		left outer join contrat_annuel_classique as c on l.id = c.fk_location
 		left outer join contrat_reconduction_tacite as rt on l.id = rt.id 
@@ -933,6 +958,9 @@ AS $$
 $$ 
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY definer volatile;
 COMMENT ON FUNCTION primmo_bash_dev.assurance_habitation_situation IS 'FUNCTION. Par défault filtre sur les locataires présents, et les actifs assurables, Renvoi la situation en regard de l''assurance habitaiton ( multirisque ).';
+
+
+
 
 \q
 				case 

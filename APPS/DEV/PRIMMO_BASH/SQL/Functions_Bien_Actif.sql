@@ -109,7 +109,7 @@ $$
  end
 $$
 LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
-SELECT * FROM primmo_bash_dev.colocation_calculer_taux_occupation_annuel( 1 );
+-- SELECT * FROM primmo_bash_dev.colocation_calculer_taux_occupation_annuel( 1 );
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.bien_nb_baux( int );
@@ -127,7 +127,7 @@ $$
 	order by a.id asc, nb_baux desc;
 $$
 LANGUAGE SQL SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
-SELECT * FROM primmo_bash_dev.bien_nb_baux( 4 );
+-- SELECT * FROM primmo_bash_dev.bien_nb_baux( 4 );
 
 
 /*
@@ -199,7 +199,7 @@ $$
  end
 $$
 LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
-SELECT * FROM primmo_bash_dev.actif_periodes_vacance( );
+-- ELECT * FROM primmo_bash_dev.actif_periodes_vacance( );
 
 
 -- PB : default parameters values are mapped to the corresponding table's one ... bad for maintenance.
@@ -236,7 +236,7 @@ $$
 
 $$
 LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
-SELECT * FROM primmo_bash_dev.actif_lister_reservation();
+-- SELECT * FROM primmo_bash_dev.actif_lister_reservation();
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.actif_declarer_inventaire_complet( int ) RESTRICT;
@@ -282,7 +282,7 @@ $$
 	order by statut desc, actif;
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-SELECT * FROM primmo_bash_dev.actif_lister_statut_inventaire( 2 );
+-- SELECT * FROM primmo_bash_dev.actif_lister_statut_inventaire( 2 );
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.entretient_ajouter( text, text, text, text, date, boolean, text, text ) RESTRICT;

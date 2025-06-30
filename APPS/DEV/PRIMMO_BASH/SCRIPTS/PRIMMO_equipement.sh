@@ -51,7 +51,7 @@ equipement(){
 			exec "$0"
 			;;
 		2)
-			id_actif=$( psql -U ${PG_USER} -d $DB --csv -tc "select concat_ws( ' ', b.label, '>', a.label, '(', count( a.id ), ')', ':', a.id ) from ${SCHEMA}.actif a inner join ${SCHEMA}.bien b on a.fk_bien = b.id inner join ${SCHEMA}.association_equipement ass on ass.fk_id_actif = a.id where ass.ts_date_fin is null group by b.label, a.id order by b.label, a.label" | gum choose --header="Choisissez la zone à inventorier :" --label-delimiter=":" )
+			id_actif=$( psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.prepa_equipement_lister_par_actif();" | gum choose --header="Choisissez la zone à inventorier :" --label-delimiter=":" )
 
 			psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.equipement_lister_par_actif( ${id_actif} )" | gum table  --columns='Categorie,Equipement,Marque,Reference,Nnumero Seéie,Prix Achat,Date Achat,Date Mise En Service, Entretient Obligatoire'
 

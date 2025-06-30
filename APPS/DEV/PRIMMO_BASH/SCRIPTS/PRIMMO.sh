@@ -4,6 +4,7 @@
 ## TODO :
 #	Modularisation
 #	CRUD ( insert / alter data ) --- Time To Bashly ?
+#	NIL ( Gestion des cas, avec absence de résultats )
 #	Charges / Régularisation : par (co)locataire ... filtrage par bien inutile
 #	ACTIFS :
 #		Periode vacances / taux occupation

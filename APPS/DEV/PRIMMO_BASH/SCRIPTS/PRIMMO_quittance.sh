@@ -55,7 +55,6 @@ quittance () {
 
 					# gestion des quittances à jour, on selectionne celles à envoyer par email.
 					id_quittances_a_envoyer=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( periode_couverte, ':', id ) from ${SCHEMA}.quittance where fk_location=${loc_id}" | gum choose --header="Envoyer des quittances par mail ?" --no-limit --label-delimiter=":" --output-delimiter=" " )
->>>>>>> 29565f5a (WIP refacto en cours ( normalisation table locataire > ( personas + location ). WIP dataset initial. Thinking in progress : ajout de TESTS ?)
 
 					ids=""
 					for id in ${id_quittances_a_envoyer}; do

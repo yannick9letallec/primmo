@@ -193,7 +193,6 @@ INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation
 ( 13, 8, DEFAULT, '[2021-09-03,2022-07-07]'::daterange, 435, 435, 15, 0, 'Situation OK jusqu''à arrivée petit ami. Gitan sorti de prison, pour des faits assez sérieux. Traffic de drogue. Fête. ... Dialogue impossible.' );
 
 
-
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 1, '2025-05-09', '[2025-05-09,2025-12-28]', DEFAULT, '', 'Crédit Agricole', '' ),
 ( 2, '2024-08-01', '[2024-01-13,2025-03-31]', DEFAULT, '', 'Macif', '' ),
@@ -210,6 +209,7 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 ( 11, '2022-12-06', '[2022-07-19,2023-07-19]', DEFAULT, '', 'Crédit Mutuel', '' ),
 ( 11, '2021-07-13', '[2021-07-19,2022-07-19]', DEFAULT, '', 'Crédit Mutuel', '' ),
 ( 13, '2021-08-18', '[2021-08-28,2022-08-27]', DEFAULT, '', 'Allianz', '' );
+
 
 
 -- debut à 14
@@ -267,12 +267,12 @@ INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance,
 ( 'Melle', DEFAULT, 'Etudiante en criminologie ( Forensic ) ou Biologie criminelle.', 'Mathilde', 'Champagne', DEFAULT, 'm.champagne2002@gmail.com', DEFAULT, DEFAULT, '');
 
 INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
-( 26, 29, DEFAULT, '[2019-08-01,2022-06-30]'::daterange, 405, 405, 10, 0, 'Impayés. Huissier. Jugement Tribunal Bressuire. Ordonnace d''expulsion. Dette annulée. Pas de dégradation.' ),
-( 27, 28, DEFAULT, '[2021-09-05,2022-07-09]'::daterange, 275, 290, 15, 200, 'Bon locataire.  Maman caution' ),
-( 28, 28, DEFAULT, '[2022-07-19,2024-07-17]'::daterange, 295, 295, 15, 150, 'Bon locataire.  Papa caution' ),
-( 29, 28, DEFAULT, '[2020-08-31,2021-09-04]'::daterange, 275, 275, 15, 275, 'Bonne locataire.  Maman caution' ),
-( 30, 29, DEFAULT, '[2023-05-11,]'::daterange, 435, 450, 15, NULL, 'Bon locataire. Beau Père Garant.' ),
-( 31, 28, DEFAULT, '[2024-09-07,]'::daterange, 335, 335, 15, NULL, 'Bonne locataire. Père Garant.' );
+( 26, 48, DEFAULT, '[2019-08-01,2022-06-30]'::daterange, 405, 405, 10, 0, 'Impayés. Huissier. Jugement Tribunal Bressuire. Ordonnace d''expulsion. Dette annulée. Pas de dégradation.' ),
+( 27, 47, DEFAULT, '[2021-09-05,2022-07-09]'::daterange, 275, 290, 15, 200, 'Bon locataire.  Maman caution' ),
+( 28, 47, DEFAULT, '[2022-07-19,2024-07-17]'::daterange, 295, 295, 15, 150, 'Bon locataire.  Papa caution' ),
+( 29, 47, DEFAULT, '[2020-08-31,2021-09-04]'::daterange, 275, 275, 15, 275, 'Bonne locataire.  Maman caution' ),
+( 30, 48, DEFAULT, '[2023-05-11,]'::daterange, 435, 450, 15, NULL, 'Bon locataire. Beau Père Garant.' ),
+( 31, 47, DEFAULT, '[2024-09-07,]'::daterange, 335, 335, 15, NULL, 'Bonne locataire. Père Garant.' );
 
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 27, '2021-09-06', '[2021-09-06,2022-09-04]', DEFAULT, '', 'Mutuelle de Poitiers Assurance', '' ),
@@ -297,15 +297,15 @@ INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance,
 
 
 INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
-( 32, 15, DEFAULT, '[2024-07-27,]'::daterange, 360, 360, 30, NULL, 'Elec Fournie : +50€ ( total : 440 € )' ),
-( 33, 16, DEFAULT, '[2025-02-27,]'::daterange, 320, 320, 15, NULL, 'Elec Fournie : +65€ ( total : 400 € )' ),
-( 34, 22, DEFAULT, '[2024-12-01,]'::daterange, 41.25, 50, 0, NULL, 'Paiement annuel.' ),
-( 35, 23, DEFAULT, '[2024-11-21,]'::daterange, 41.60, 50, 0, NULL, '' ),
-( 36, 23, DEFAULT, '[2023-12-01,2024-11-01]'::daterange, 45.80, 50, 0, NULL, 'Garage pour stockage matériels de construction. Projet maison bois au lac d''Eguzon.' ),
-( 37, 22, DEFAULT, '[2023-11-02,2024-11-20]'::daterange, 45.80, 50, 0, NULL, 'Garage pour stockage matériel recup de chantier. Niveau déchets. Rien à récupérer.' ),
-( 38, 18, DEFAULT, '[2014-10-08,]'::daterange, 250, 250, 10, NULL, 'Appartement ravagé.' ),
-( 39, 14, DEFAULT, '[2016-06-01,]'::daterange, 259, 259, 20, NULL, 'SDB refaite à neuf 11/2023. VMC ajoutée 02/2024 - cuisine & sdb.' ),
-( 40, 20, DEFAULT, '[1991-12-17,]'::daterange, 250, 250, 17.14, NULL, 'Bail Commercial. Rénov des WC RDC Tourelle pour eux.' );
+( 32, 27, DEFAULT, '[2024-07-27,]'::daterange, 360, 360, 30, NULL, 'Elec Fournie : +50€ ( total : 440 € )' ),
+( 33, 28, DEFAULT, '[2025-02-27,]'::daterange, 320, 320, 15, NULL, 'Elec Fournie : +65€ ( total : 400 € )' ),
+( 34, 34, DEFAULT, '[2024-12-01,]'::daterange, 41.25, 50, 0, NULL, 'Paiement annuel.' ),
+( 35, 35, DEFAULT, '[2024-11-21,]'::daterange, 41.60, 50, 0, NULL, '' ),
+( 36, 35, DEFAULT, '[2023-12-01,2024-11-01]'::daterange, 45.80, 50, 0, NULL, 'Garage pour stockage matériels de construction. Projet maison bois au lac d''Eguzon.' ),
+( 37, 34, DEFAULT, '[2023-11-02,2024-11-20]'::daterange, 45.80, 50, 0, NULL, 'Garage pour stockage matériel recup de chantier. Niveau déchets. Rien à récupérer.' ),
+( 38, 30, DEFAULT, '[2014-10-08,]'::daterange, 250, 250, 10, NULL, 'Appartement ravagé.' ),
+( 39, 26, DEFAULT, '[2016-06-01,]'::daterange, 259, 259, 20, NULL, 'SDB refaite à neuf 11/2023. VMC ajoutée 02/2024 - cuisine & sdb.' ),
+( 40, 32, DEFAULT, '[1991-12-17,]'::daterange, 250, 250, 17.14, NULL, 'Bail Commercial. Rénov des WC RDC Tourelle pour eux.' );
 
 
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, adresse_assuree, emetteur, note ) VALUES 

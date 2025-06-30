@@ -103,13 +103,13 @@ COMMENT ON FUNCTION primmo_bash_dev.calcul_nb_jours_prorata IS 'HELPER FUNCTION.
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.quittance_periode_arret( int ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_periode_arret( locataire_id int )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_periode_arret( location_id int )
 RETURNS text AS $$
 	declare 
 		date_fin_bail date;
 		d date;
 	BEGIN
-		date_fin_bail = date_fin_bail( locataire_id );
+		date_fin_bail = date_fin_bail( location_id );
 		
 		if date_fin_bail is not null then
 			d = date_fin_bail; 
@@ -122,6 +122,7 @@ RETURNS text AS $$
 $$
 LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
 COMMENT ON FUNCTION primmo_bash_dev.quittance_periode_arret IS 'HELPER FUNCTION. Renvoi la période d''arret des quittances. Si fin de bail connu : la période d''arrêt est la date de fin de bail. Sinon, on s''arrete à la période courrante';
-
-
 -- SELECT primmo_bash_dev.quittance_peeriode_arret( 3 );
+
+
+

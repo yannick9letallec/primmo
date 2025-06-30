@@ -2,22 +2,28 @@ Bonjour **{{ locataire_denomination }}**,
 
 
 
-après recherche, l'attestation d'assurance habitation ne figure pas dans votre dossier locatif.  
+sauf erreur de notre part, votre attestation d'assurance habitation semble absente de votre dossier.  
 
 
-Pour éviter toute situation délicate, je compte sur vous pour mettre à jour votre situation rapidement,  
+
+Pour éviter toute situation délicate, merci de mettre à jour votre situation rapidement,  
+
 
 
 Lors de votre demande, merci de bien préciser l'adresse suivante :  
+
+
 
 **{{ actif_adresse }}**  
 
   
  
-Pour rappel, l'absence d'attestation d'assurance habitation est un *motif de résiliation du bail*.  
+*Pour rappel, l'absence d'attestation d'assurance habitation est un motif de résiliation du bail*.  
 
 
-Merci d'avance de votre compréhension et de votre réactivité,   
+
+Merci d'avance de votre réactivité,   
+En vous souhaitant bonne reception,
 
 Cordialement    
 {{ bailleur_denomination }}  
