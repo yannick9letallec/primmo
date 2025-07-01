@@ -206,12 +206,12 @@ LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
 -- The keyword DEFAULT exists for INSERT clause but can not be used in any expression ( including coalesce ).
 DROP FUNCTION IF EXISTS primmo_bash_dev.actif_ajouter_reservation;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_ajouter_reservation( 
-	id_actif int, denomination_reservataire text, montant_arrhes NUMERIC DEFAULT 100.00, ts_date_creation timestamp DEFAULT now(), delais_validite_j int DEFAULT 30, note text DEFAULT '' )
+	id_actif int, denomination_reservataire text, montant_arrhes NUMERIC DEFAULT 100.00, ts_date_creation timestamp DEFAULT now(), ts_date_peremption date DEFAULT ( current_date + INTERVAL '1 month' ), note text DEFAULT '' )
 RETURNS void AS
 $$
 
-		insert into reservation ( fk_actif, denomination_reservataire, montant_arrhes, ts_date_creation, delais_validite_j, note ) values 
-		( id_actif, denomination_reservataire, montant_arrhes , ts_date_creation, delais_validite_j, note );
+		insert into reservation ( fk_actif, denomination_reservataire, montant_arrhes, ts_date_creation, ts_date_peremption, note ) values 
+		( id_actif, denomination_reservataire, montant_arrhes , ts_date_creation, ts_date_peremption, note );
 
 $$
 LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
@@ -227,12 +227,13 @@ $$
 			a.label,
 			denomination_reservataire,
 			ts_date_creation as date_creation,
-			ts_date_creation + delais_validite_j as date_peremption,
+			ts_date_peremption as date_peremption,
 			montant_arrhes as arrhes,
 			r.note
 		from reservation r
 		inner join actif a on a.id = r.fk_actif
-		inner join bien b on b.id = a.fk_bien;
+		inner join bien b on b.id = a.fk_bien
+		order by ts_date_peremption desc;
 
 $$
 LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
