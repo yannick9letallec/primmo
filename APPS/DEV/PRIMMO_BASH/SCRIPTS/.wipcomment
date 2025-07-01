@@ -1,0 +1,22 @@
+pour la confirmation d'une reservation.
+
+
+A transformer en :
+	- personas ( locataire et éventuellement garant )
+	- location
+
+
+A terme, répercuter le montant de la réservation au premier loyer ou au versement de la caution.
+
+Implique une reflexion sur les aspects CRUD et NIL data de l'aaplication.
+
+
+ANALYSE :
+	- 1 : selectionner une reservation 'active'
+	- 2 : de la créer 2 enregistrements :
+		- 1 dans personas
+		- 1 dans location
+
+	- revoir l'affichage des réservations.
+
+

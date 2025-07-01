@@ -210,7 +210,7 @@ CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_ajouter_reservation
 RETURNS void AS
 $$
 		insert into reservation ( fk_actif, denomination_reservataire, montant_arrhes, ts_date_creation, note ) values 
-		( id_actif, denomination_reservataire, montant_arrhes , ts_date_creation, note );
+		( id_actif, denomination_reservataire, montant_arrhes, ts_date_creation, note );
 $$
 LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
 
@@ -225,12 +225,13 @@ $$
 			a.label,
 			denomination_reservataire,
 			ts_date_creation as date_creation,
-			ts_date_creation + delais_validite_j as date_peremption,
+			ts_date_peremption as date_peremption,
 			montant_arrhes as arrhes,
 			r.note
 		from reservation r
 		inner join actif a on a.id = r.fk_actif
-		inner join bien b on b.id = a.fk_bien;
+		inner join bien b on b.id = a.fk_bien
+		order by ts_date_peremption desc;
 
 $$
 LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;

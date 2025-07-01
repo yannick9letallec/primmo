@@ -185,6 +185,7 @@ CREATE TABLE IF NOT EXISTS reservation (
   ts_date_creation date NOT NULL DEFAULT current_date,
   ts_date_peremption date GENERATED ALWAYS as ( ts_date_creation + INTERVAL '45 day' ) STORED,
   montant_arrhes NUMERIC not null default 100.00,
+  est_confirme boolean NOT NULL DEFAULT FALSE,
   note text NULL,
   	xtra_data jsonb NULL,
   	libre_1 text NULL,
