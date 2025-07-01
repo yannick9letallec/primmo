@@ -183,7 +183,7 @@ CREATE TABLE IF NOT EXISTS reservation (
   fk_actif integer REFERENCES actif ON DELETE NO ACTION ON UPDATE CASCADE, 
   denomination_reservataire text not null,
   ts_date_creation date NOT NULL DEFAULT current_date,
-  delais_validite_j int NOT NULL DEFAULT 30,
+  ts_date_peremption date GENERATED ALWAYS as ( ts_date_creation + INTERVAL '45 day' ) STORED,
   montant_arrhes NUMERIC not null default 100.00,
   note text NULL,
   	xtra_data jsonb NULL,

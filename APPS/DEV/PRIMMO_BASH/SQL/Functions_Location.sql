@@ -4,6 +4,8 @@
  * 		lister_locataires
  * 		lister_locataires_presents
  * 		lister_locataires_anciens
+ * 		lister_demande_conge_active
+ * 		enregistrer_demande_conge
  * 		locataire_existe
  * 		verbose_duration_bail
  * 		date_fin_bail
@@ -15,7 +17,6 @@
  * 		calcul_provisions_payees
  * 		quittance_generer
  */
-
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires( int, text, text, text, text, text ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires ( id_bien int )
@@ -44,29 +45,39 @@ LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 -- select primmo_bash_dev.lister_locataires( 1 );
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_presents( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_presents ( id_bien int )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_presents ( id_bien int DEFAULT 0 )
 RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail date, label_actif text ) AS 
 $$
-	select 
-		l.id, 
-		nom, 
-		prenom, 
-		lower( periode_occupation ), 
-		a.label
-	from location l
-	inner join actif a on a.id = l.fk_actif
-	inner join personas p on p.id = l.fk_personas
-	inner join bien b on b.id = a.fk_bien
-	where b.id = id_bien 
-	and ( 
-		upper( periode_occupation ) is null
-		or 
-		( upper( periode_occupation ) is not null and periode_occupation @> current_date )
-	) 
-	order by l.id; 
+	declare
+		w text = '';
+	begin
+		if id_bien <> 0 then
+			w = format( ' and b.id = %s', id_bien );
+		end if;
+
+		return query execute format( 'select 
+			l.id, 
+			nom, 
+			prenom, 
+			lower( periode_occupation ), 
+			a.label
+		from location l
+		inner join actif a on a.id = l.fk_actif
+		inner join personas p on p.id = l.fk_personas
+		inner join bien b on b.id = a.fk_bien
+		where 1 = 1
+		%s
+		and ( 
+			upper( periode_occupation ) is null
+			or 
+			( upper( periode_occupation ) is not null and periode_occupation @> current_date )
+		) 
+		order by l.id', w ); 
+	end
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
---select primmo_bash_dev.lister_locataires_presents( 4 );
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+select primmo_bash_dev.lister_locataires_presents( );
+
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_anciens( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_anciens ( id_bien int )
@@ -88,7 +99,58 @@ and current_date > upper( periode_occupation )
 order by l.id; 
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-SELECT * from primmo_bash_dev.lister_locataires_anciens( 4 );
+-- SELECT * from primmo_bash_dev.lister_locataires_anciens( 4 );
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.lister_demande_conge_active(  ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_demande_conge_active (  )
+RETURNS table( location_id int, label_bien text, label_actif text, nom TEXT, prenom TEXT, fin_bail date, delai_j int ) AS 
+$$
+	SELECT
+		l.id as location_id, 
+		b.label as label_bien,
+		a.label as label_actif,
+		nom,
+		prenom,
+		upper(periode_occupation),
+		upper(periode_occupation) - current_date as delai_j
+	FROM location l
+	inner join personas p on p.id = l.fk_personas
+	inner join actif a on a.id = l.fk_actif
+	inner join bien b on b.id = a.fk_bien
+	WHERE
+		upper(periode_occupation) IS NOT NULL
+		AND periode_occupation @> current_date
+	ORDER BY l.id;
+
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+SELECT * from primmo_bash_dev.lister_demande_conge_active( );
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.enregistrer_demande_conge( int, text ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.enregistrer_demande_conge ( id_locataire int, date_conge text )
+RETURNS void AS 
+$$
+	-- TODO : gérer la location - cas ou un locataire change de location. Jamais au 1/07/2025
+	UPDATE location
+	SET periode_occupation = daterange( lower(periode_occupation), date_conge::date )
+	WHERE fk_personas = id_locataire;
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+SELECT * from primmo_bash_dev.enregistrer_demande_conge( 3, '2025-07-30' );
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.annuler_demande_conge( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.annuler_demande_conge ( id_loc int )
+RETURNS void AS 
+$$
+	UPDATE location
+	SET periode_occupation = daterange( lower( periode_occupation ), NULL )
+	WHERE id = id_loc;
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+SELECT * from primmo_bash_dev.annuler_demande_conge(  );
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.locataire_existe ( int ) RESTRICT;

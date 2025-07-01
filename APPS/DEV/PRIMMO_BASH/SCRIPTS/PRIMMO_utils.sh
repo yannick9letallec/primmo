@@ -52,15 +52,17 @@ verifier_ulid(){
 verifier_date(){
 	# GREP Works With FILES !!!! Use SED for variables or hack with process substitution
 	# || [ ! grep -E '[0-9]{4}-[0-9]{2}-[0-9]{2}' <( echo "${1}" ) ]
-	if [ -z "${1}" ] || ! grep -E '[0-9]{4}-[0-9]{2}-[0-9]{2}' <( echo "${1}" );
+	if [ -z "${1}" ] || ! grep -E '[0-9]{4}-[0-9]{2}-[0-9]{2}' < <( echo "${1}" );
 	then	
 		echo -e "Date : Format non valide ..."
-		if ! gum confirm "Réessayer ? ( Merci de rentrer une date valide. Format : AAAA-MM-JJ )."
+		if ! gum confirm "Réessayer ? ( Merci de rentrer une date valide. Format iattendu : AAAA-MM-JJ )."
 		then
-			exec "$0"
+			exec "$0" 
+		else 
+			return 1
 		fi
 	else
-		return false
+		return 0
 	fi
 }
 verifier_id_actif(){

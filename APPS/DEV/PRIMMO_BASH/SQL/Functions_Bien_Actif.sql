@@ -205,14 +205,12 @@ LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
 -- PB : default parameters values are mapped to the corresponding table's one ... bad for maintenance.
 -- The keyword DEFAULT exists for INSERT clause but can not be used in any expression ( including coalesce ).
 DROP FUNCTION IF EXISTS primmo_bash_dev.actif_ajouter_reservation;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_ajouter_reservation( 
-	id_actif int, denomination_reservataire text, montant_arrhes NUMERIC DEFAULT 100.00, ts_date_creation timestamp DEFAULT now(), delais_validite_j int DEFAULT 30, note text DEFAULT '' )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_ajouter_reservation
+( id_actif int, denomination_reservataire text, montant_arrhes NUMERIC DEFAULT 100.00, ts_date_creation timestamp DEFAULT now(), note text DEFAULT '' )
 RETURNS void AS
 $$
-
-		insert into reservation ( fk_actif, denomination_reservataire, montant_arrhes, ts_date_creation, delais_validite_j, note ) values 
-		( id_actif, denomination_reservataire, montant_arrhes , ts_date_creation, delais_validite_j, note );
-
+		insert into reservation ( fk_actif, denomination_reservataire, montant_arrhes, ts_date_creation, note ) values 
+		( id_actif, denomination_reservataire, montant_arrhes , ts_date_creation, note );
 $$
 LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
 
@@ -236,7 +234,7 @@ $$
 
 $$
 LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
--- SELECT * FROM primmo_bash_dev.actif_lister_reservation();
+SELECT * FROM primmo_bash_dev.actif_lister_reservation();
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.actif_declarer_inventaire_complet( int ) RESTRICT;

@@ -9,6 +9,11 @@
 #	ACTIFS :
 #		Periode vacances / taux occupation
 
+
+# Un peu de fun ...
+figlet -ktWc PRIMMO
+
+
 # import des constantes et fonctions
 . ./PRIMMO_utils.sh
 . ./PRIMMO_propriete.sh

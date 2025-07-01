@@ -2,6 +2,7 @@
 .nx/installation
 .nx/cache
 **/.dbeaver/**
+**/.wip-comment
 
 # ARTEFACTS APPLICATIFS
 **/QUITTANCES/**

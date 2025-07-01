@@ -27,23 +27,23 @@ locataire() {
 			4) 
 				echo "LISTER CONGÉ ACTIFS :" 
 				
-				psql -U ${PG_USER} -d $DB --csv -t -c "select nom, prenom, upper( periode_occupation ) from ${SCHEMA}.locataire where upper( periode_occupation ) is not null and periode_occupation @> current_date order by id" | gum table --columns='NOM,PRENOM,DATE FIN DE BAIL' > /dev/null
-				
+				psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.lister_demande_conge_active();" | gum table --columns='LOCATION ID,LABEL BIEN,LABEL ACTIF,NOM,PRENOM,DATE FIN DE BAIL,DELAI J' > /dev/null
 			;;
 			5)
+				echo "DEMANDER CONGE :"
+
 				# or ( upper( periode_occupation ) is not null and periode_occupation @> current_date ) order by id
-				loc_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( nom, ' ', prenom, ':', id ) from ${SCHEMA}.locataire where upper( periode_occupation ) is null " | gum choose --header="Affecter la demande de congé au colcoataire :" --label-delimiter=":" )
+				loc_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat_ws( ' ',  nom, ' ', prenom, ':', id ) from ${SCHEMA}.lister_locataires_presents();" | gum choose --header="Affecter la demande de congé au colcoataire :" --label-delimiter=":" )
 
 				date_fin_bail=''
 				
 				date_fin_bail=$( gum input --placeholder "Date Fin de Bail Initiale ( YYYY-MM-DD ) ?" )
 
-				while verifier_date "${date_fin_bail}"; do
+				while ! verifier_date "${date_fin_bail}"; do
 					date_fin_bail=$( gum input --placeholder "Date Fin de Bail Initiale ( YYYY-MM-DD ) ?" )
 				done
 
-				er=$( gum spin --show-error --show-stderr --title "Ecriture des modifications en cours ..." -- psql -U ${PG_USER} -d $DB -c "update ${SCHEMA}.locataire set periode_occupation = daterange( lower( periode_occupation ), '${date_fin_bail}'::date ) where id = $loc_id;" 2>&1 )
-				if [ $? -eq 0 ]
+				if gum spin --show-error --show-stderr --title "Ecriture des modifications en cours ..." -- psql -U ${PG_USER} -d $DB -c "select ${SCHEMA}.enregistrer_demande_conge( ${loc_id}, '${date_fin_bail}' );" 2>&1
 				then
 					confirm_action "OK : Demande Congé Enregistrée."
 				else
@@ -55,7 +55,7 @@ locataire() {
 				echo "ANNULER DEMANDE CONGE"
 				echo -e "\t -> Baux en cours, avec congé : exprimé et annulable"
 				# on suppose que si la date de fin de bail est supérieure à la date courante, alors la demande de congé est ferme et définitive.
-				loc_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( nom, ' ', prenom, ':', id ) from ${SCHEMA}.locataire where upper( periode_occupation ) is not null and ( upper( periode_occupation ) >= current_date ) order by id" | gum choose --header="Quel est le locataire concerné par l'annulation de la demande de congé ?" --label-delimiter=":" )
+				loc_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat_ws( ' ', label_bien, label_actif, nom, prenom, ':', location_id ) from ${SCHEMA}.lister_demande_conge_active();" | gum choose --header="Quel est le locataire concerné par l'annulation de la demande de congé ?" --label-delimiter=":" )
 
 				if [ $? -eq 0 ] 
 				then
@@ -64,9 +64,7 @@ locataire() {
 					then
 						exec "$0"
 					else
-						er=$( gum spin --show-error --show-stderr --title "Ecriture des modifications en cours ..." -- psql -U ${PG_USER} -d $DB -c "update ${SCHEMA}.locataire set periode_occupation = daterange( lower( periode_occupation ), NULL ) where id = $loc_id;" 2>&1 )
-
-						if [ $? -eq 0 ]
+						if gum spin --show-error --show-stderr --title "Ecriture des modifications en cours ..." -- psql -U ${PG_USER} -d $DB -c "select ${SCHEMA}.annuler_demande_conge( ${loc_id});" 2>&1 
 						then
 							confirm_action "OK : Demande Congé Annulée."
 							
