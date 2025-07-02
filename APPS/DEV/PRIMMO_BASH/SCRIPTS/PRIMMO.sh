@@ -9,8 +9,10 @@
 #	ACTIFS :
 #		Periode vacances / taux occupation
 
+# 1st : verification des dépendances
+verifier_dependances
 
-# Un peu de fun ...
+# Un peu de flinquant / fun & clinquant ...
 figlet -ktWc PRIMMO
 
 
@@ -30,9 +32,6 @@ fi
 if [[ ! $ENV = 'prod' ]]; then
 	set -xveu -o pipefail
 fi
-
-
-
 
 # ############### TMP WORK ZONE
 #############################
