@@ -19,6 +19,6 @@ for id in ${loc_id}; do
 	echo -e "DESTINATAIRE(S) EMAIL : ${email_dest}"
 
 	msg=$( psql -U ${PG_USER} -d ${DB} -P format=unaligned -t -c "select email_corps from ${SCHEMA}.assurance_resp_civ_relance order by id desc limit 1" | pandoc -f markdown -t html )
-	mutt -d 5 -e "set content_type=text/html" -s "${email_subject}" ${email_dest} < <( echo "${msg}" )
+	mutt -d 5 -e "set content_type=text/html" -s "${email_subject}" < <( echo "${msg}" ) -- "${email_dest}"
 done
 
