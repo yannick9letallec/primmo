@@ -47,16 +47,20 @@ equipement(){
 			psql -U ${PG_USER} -d $DB --csv -t -c "select categorie, id_equipement, label, marque, reference, numero_serie from ${SCHEMA}.equipement_lister_a_associer()" | gum table  --print --columns='CATEGORIE,ID EQUIPEMENT,LABEL,MARQUE,REFERENCE,NUMERO SERIE'
 			exec "$0"
 			;;
-		1)
+		1) # equipement par categorie
 			id_categorie=$( psql -U ${PG_USER} -d $DB --csv -tc "select ${SCHEMA}.equipement_lister_qte_toutes_categories();" | gum choose --header="Choisissez votre Catégorie :" --label-delimiter=":" )
 
-			psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.equipement_lister_par_categorie( ${id_categorie} )" | gum table --columns='ID,Label Equipement,Label Actif,Marque,Reference,Nnumero Série,Prix Achat,Date Achat,Date Mise En Service,Entretient Obligatoire'
+			res=$( psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.equipement_lister_par_categorie( ${id_categorie} )" )
+
+			display_or_nil "${res}" "ID,Label Equipement,Label Actif,Marque,Reference,Nnumero Série,Prix Achat,Date Achat,Date Mise En Service,Entretient Obligatoire" "équipement dans cette catégorie"
 			exec "$0"
 			;;
-		2)
+		2) # equipement lister par actif
 			id_actif=$( psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.prepa_equipement_lister_par_actif();" | gum choose --header="Choisissez la zone à inventorier :" --label-delimiter=":" )
 
-			psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.equipement_lister_par_actif( ${id_actif} )" | gum table  --columns='Categorie,Equipement,Marque,Reference,Nnumero Seéie,Prix Achat,Date Achat,Date Mise En Service, Entretient Obligatoire'
+			res=$( psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.equipement_lister_par_actif( ${id_actif} )" )
+
+			display_or_nil "${res}" "Categorie,Equipement,Marque,Reference,Nnumero Seéie,Prix Achat,Date Achat,Date Mise En Service, Entretient Obligatoire" "équipement dans cet actif"
 
 			exec "$0"
 			;;
@@ -117,6 +121,7 @@ equipement(){
 			done
 
 			# $quoting madness. But Works with : '#()]}'.     All keyboard chars !
+			# $$ $quoting is the solution. Warning : PG specific !
 			psql -U ${PG_USER} -d $DB -c "select ${SCHEMA}.equipement_associer_actif( '$id_equip', $id_actif,  trim( \$bimz\$    ${msg}   \$bimz\$ ) )"; 
 
 			# psql -U ${PG_USER} -d $DB << EOF
@@ -125,7 +130,6 @@ equipement(){
 			# 	EXECUTE equip_assoc( '${id_equip}', ${id_actif}, \$\$${msg}\$\$ );
 			# 	DEALLOCATE equip_assoc;	
 # EOF
-
 
 			if [ $? -eq 0 ] 
 			then
@@ -141,7 +145,9 @@ equipement(){
 
 				
 			# TOUT is a state added by the APP to serve user's need
-			psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.entretient_lister( '${stat}' );" | gum table  --print --columns='CIBLE ENTRETIENT, STATUT, LABEL, DATE CREATION, DATE ENTRETIENT, REALISE PAR, EST ENTRETIENT PROFESSIONNEL, NOTE'                         
+			res=$( psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.entretient_lister( '${stat}' );" )                        
+
+			display_or_nil "${res}" "CIBLE ENTRETIENT, STATUT, LABEL, DATE CREATION, DATE ENTRETIENT, REALISE PAR, EST ENTRETIENT PROFESSIONNEL, NOTE" "entretient dans cette catégorie"
 
 			exec "$0"
 			;;
