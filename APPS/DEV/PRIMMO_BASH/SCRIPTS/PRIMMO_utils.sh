@@ -17,7 +17,7 @@ export email_test_1=kolenmen.yannick@gmail.com
 verifier_dependances(){
 	declare -a deps=( gum mutt figlet cowsay psql pg_dump pandoc )
 	for d in ${deps[@]}; do
-		if ! command -p which ${d} &> /dev/null 
+		if ! command -p type ${d} &> /dev/null 
 		then
 			echo -e "[ KO ] - The following dependency is missing : ${d}"
 			exit 1

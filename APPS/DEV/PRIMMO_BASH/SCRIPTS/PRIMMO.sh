@@ -9,16 +9,15 @@
 #	ACTIFS :
 #		Periode vacances / taux occupation
 
+# import des constantes et fonctions
+. ./PRIMMO_utils.sh
+. ./PRIMMO_propriete.sh
+
 # 1st : verification des dépendances
 verifier_dependances
 
 # Un peu de flinquant / fun & clinquant ...
 figlet -ktWc PRIMMO
-
-
-# import des constantes et fonctions
-. ./PRIMMO_utils.sh
-. ./PRIMMO_propriete.sh
 
 if [[ $ENV = 'prod' ]]; then
 	echo -e "ENVIRONNEMENT : PRODUCTION"
