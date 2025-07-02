@@ -9,25 +9,35 @@ locataire() {
 		case $A in
 			1)
 				echo "LISTER TOUT"
-				prop_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":" )
-				psql -U ${PG_USER} -d $DB --csv -tc "SELECT nom, prenom, debut_bail, fin_bail, label_actif FROM ${SCHEMA}.lister_locataires( $prop_id )" | gum table --columns='NOM,PRENOM,DEBUT BAIL, FIN BAIL,ACTIF' > /dev/null
+				prop_id=$( propriete_choisir )
+				res=$( psql -U ${PG_USER} -d $DB --csv -tc "SELECT nom, prenom, debut_bail, fin_bail, label_actif FROM ${SCHEMA}.lister_locataires( $prop_id )" ) 
+
+				display_or_nil "${res}" "NOM,PRENOM,DEBUT BAIL,FIN BAIL,ACTIF" "locataire(s) dans cette propriete"
 			;;
 			2)
 				echo "LISTER PRESENTS"
-				prop_id=$( psql -U ${PG_USER} -d $DB --csv -tc "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":" )
-				psql -U ${PG_USER} -d $DB --csv -tc "select nom, prenom, debut_bail, label_actif from ${SCHEMA}.lister_locataires_presents( $prop_id )" | gum table --columns='NOM,PRENOM,DEBUT BAIL,ACTIF'  > /dev/null
+				prop_id=$( propriete_choisir )
+				
+				res=$( psql -U ${PG_USER} -d $DB --csv -tc "select nom, prenom, debut_bail, label_actif from ${SCHEMA}.lister_locataires_presents( $prop_id )" )
+
+				display_or_nil "${res}" "NOM,PRENOM,DEBUT BAIL,BAIL,ACTIF" "locataire(s) présent(s) dans cette propriete"
 
 			;;
 			3)
 				echo "LISTER ANCIENS"
-				prop_id=$( psql -U ${PG_USER} -d $DB --csv -tc "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":" )
-				psql -U ${PG_USER} -d $DB --csv -tc "select nom, prenom, debut_bail , fin_bail, label_actif from ${SCHEMA}.lister_locataires_anciens( $prop_id )" | gum table --columns='NOM, PRENOM, DEBUT BAIL,FIN BAIL,ACTIF' > /dev/null
+				prop_id=$( propriete_choisir )
+
+				res=$( psql -U ${PG_USER} -d $DB --csv -tc "select nom, prenom, debut_bail , fin_bail, label_actif from ${SCHEMA}.lister_locataires_anciens( $prop_id )" ) 
+
+				display_or_nil "${res}" "NOM,PRENOM,DEBUT BAIL,FIN BAIL,ACTIF" "ancien(s) locataire(s) dans cette propriete"
 				
 			;;
 			4) 
 				echo "LISTER CONGÉ ACTIFS :" 
 				
-				psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.lister_demande_conge_active();" | gum table --columns='LOCATION ID,LABEL BIEN,LABEL ACTIF,NOM,PRENOM,DATE FIN DE BAIL,DELAI J' > /dev/null
+				res=$( psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.lister_demande_conge_active();" ) 
+
+				display_or_nil "${res}" "LOCATION ID,LABEL BIEN,LABEL ACTIF,NOM,PRENOM,DATE FIN DE BAIL,DELAI J" "congé(s) actif(s)"
 			;;
 			5)
 				echo "DEMANDER CONGE :"
@@ -36,7 +46,6 @@ locataire() {
 				loc_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat_ws( ' ',  nom, ' ', prenom, ':', id ) from ${SCHEMA}.lister_locataires_presents();" | gum choose --header="Affecter la demande de congé au colcoataire :" --label-delimiter=":" )
 
 				date_fin_bail=''
-				
 				date_fin_bail=$( gum input --placeholder "Date Fin de Bail Initiale ( YYYY-MM-DD ) ?" )
 
 				while ! verifier_date "${date_fin_bail}"; do
@@ -55,12 +64,13 @@ locataire() {
 				echo "ANNULER DEMANDE CONGE"
 				echo -e "\t -> Baux en cours, avec congé : exprimé et annulable"
 				# on suppose que si la date de fin de bail est supérieure à la date courante, alors la demande de congé est ferme et définitive.
-				loc_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat_ws( ' ', label_bien, label_actif, nom, prenom, ':', location_id ) from ${SCHEMA}.lister_demande_conge_active();" | gum choose --header="Quel est le locataire concerné par l'annulation de la demande de congé ?" --label-delimiter=":" )
+				loc_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat_ws( ' ', label_bien, label_actif, nom, prenom, ':', location_id ) from ${SCHEMA}.lister_demande_conge_active();" ) 
 
+				loc_id=$( choose_or_nil "${loc_id}" "Quel est le locataire concerné par l'annulation de la demande de congé ?" "congé(s) trouvé(s)" )
 				if [ $? -eq 0 ] 
 				then
-					gum confirm "Souhaitez vous poursuivre et valider l'annulation de demande de congé initiale ?"
-					if [ $? -eq 1 ] 
+					
+					if ! gum confirm "Souhaitez vous poursuivre et valider l'annulation de demande de congé initiale ?"
 					then
 						exec "$0"
 					else
