@@ -72,6 +72,20 @@ display_or_nil () {
 	fi
 }
 
+choose_or_nil () {
+	local data="${1}"
+	local head="${2}"
+	local domain="${3}"
+
+
+	if [[ -n ${1} ]]
+	then 
+		echo -e "${data}" | gum choose --header="${head}" --label-delimiter=':'
+	else
+		nil_data "Aucun(e) ${domain^^} trouvé(e)"
+	fi
+}
+
 choisir_actif_pour_statut_inventaire(){
 	sql="select concat_ws( ' ', label, ':', id ) note from ${SCHEMA}.actif a where 1=1 " 
 
