@@ -14,6 +14,7 @@ export PG_USER=yannick
 export email_test_0=yannick9letallec@gmail.com
 export email_test_1=kolenmen.yannick@gmail.com
 
+
 verifier_dependances(){
 	declare -a deps=( gum mutt figlet cowsay psql pg_dump pandoc )
 	for d in ${deps[@]}; do
@@ -23,6 +24,16 @@ verifier_dependances(){
 			exit 1
 		fi
 	done
+}
+
+
+# init the cowsay img files
+declare -txa cow_img_list
+cow_img_list=( $( ls /usr/share/cowsay/cows ) )
+
+nil_data(){
+	cow_img_ind=$(( $RANDOM % ${#cow_img_list[*]} ))
+	cowsay -f ${cow_img_list[$cow_img_ind]} "${*}"
 }
 
 lister_propriete(){
