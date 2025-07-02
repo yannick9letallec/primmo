@@ -37,7 +37,10 @@ equipement(){
 			exec "$0"
 			;;
 		11) # Liste des équipements non associés
-			psql -U ${PG_USER} -d $DB --csv -t -c "select categorie, id_equipement, label, marque, reference, numero_serie from ${SCHEMA}.equipement_lister_a_associer()" | gum table  --columns='CATEGORIE,ID EQUIPEMENT,LABEL,MARQUE,REFERENCE,NUMERO SERIE'
+			res=$( psql -U ${PG_USER} -d $DB --csv -t -c "select categorie, id_equipement, label, marque, reference, numero_serie from ${SCHEMA}.equipement_lister_a_associer()" )
+			
+			display_or_nil "${res}" "CATEGORIE,ID EQUIPEMENT,LABEL,MARQUE,REFERENCE,NUMERO SERIE" "equipement libre"
+				
 			exec "$0"
 			;;
 		12) # Liste des actifs complets / incoplets en terme d'inventaire équipement

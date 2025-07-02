@@ -6,12 +6,14 @@
 # 	DDT
 # 	Charges Partagées ? Eau ? Elec ?
 propriete(){
-		P=$(gum choose --header="Que souhaitez vous faire ?" --label-delimiter=":" "Lister:1" "Lister Actifs:4" "Réserver Actif:5" "Annuler Réservation Actif:6" "Lister Réservation Actif:7" "Confirmer Réservation Actif:8" "Actif Déclarer Inventaire Complet:9" "Actif Déclarer Inventaire Incomplet:12" "Actif Lister Statut Inventaire:11" "Retour:10" )
+		P=$(gum choose --header="Que souhaitez vous faire ?" --label-delimiter=":" "Lister Propriétées:1" "Lister Actifs:4" "Réserver Actif:5" "Annuler Réservation Actif:6" "Lister Réservation Actif:7" "Confirmer Réservation Actif:8" "Actif Déclarer Inventaire Complet:9" "Actif Déclarer Inventaire Incomplet:12" "Actif Lister Statut Inventaire:11" "Retour:10" )
 
 		case $P in
 			1)
-				psql -U ${PG_USER} -d $DB --csv -tc "select label, concat( surface_totale, ' m2' ) as surface, note, config -> 'propriete_adresse' as adresse from ${SCHEMA}.bien" | gum table --columns='LABEL,SURFACE, NOTE, ADRESSE' 
+				res=$( psql -U ${PG_USER} -d $DB --csv -tc "select label, concat( surface_totale, ' m2' ) as surface, note, config -> 'propriete_adresse' as adresse from ${SCHEMA}.bien where id > 11" )
+				display_or_nil "${res}" "LABEL,SURFACE, NOTE, ADRESSE" propriete
 			;;
+
 			2) # Ajouter ( affiner le modèle ... web app )
 
 				label=$( gum input --placeholder "Label ?" )
@@ -66,9 +68,9 @@ propriete(){
 			;;
 			4)
 				echo "Choisissez une propriété :"
-				prop_id=$( lister_propriete )
+				prop_id=$( propriete_choisir )
 
-				lister_actif $prop_id 
+				actif_lister $prop_id 
 
 				# A=$(gum choose --label-delimiter=':' "Lister:1" "Ajouter:2")
 				# case $A in
@@ -139,7 +141,9 @@ propriete(){
 				;;
 			7)
 				# Lister les réservation
-				psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.actif_lister_reservation()" | gum table --print --columns='PROPRIETE,ACTIF,DENOMINATION_RESERVATAIRE, DATE_CREATION, DATE_PEREMPTION, MONTANT_ARRHES, NOTE' 
+				res=$( psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.actif_lister_reservation()" ) 
+				display_or_nil "${res}" "PROPRIETE,ACTIF,DENOMINATION_RESERVATAIRE, DATE_CREATION, DATE_PEREMPTION, MONTANT_ARRHES, NOTE" reservation
+
 				;;
 			8) # Confirmer une réservation
 				;;
@@ -179,14 +183,16 @@ propriete(){
 
 				exec "$0"
 				;;
-			10)
+			11) # actif lister statut inventaire
+				echo "Choisissez une propriété :"
+				prop_id=$( propriete_choisir )
+
+				res=$( psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.actif_lister_statut_inventaire( ${prop_id} )" ) 
+
+				display_or_nil "${res}" "LABEL ACTIF, STATUT INVENTAIRE" inventaire
 				exec "$0"
 				;;
-			11)
-				echo "Choisissez une propriété :"
-				prop_id=$( lister_propriete )
-
-				psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.actif_lister_statut_inventaire( ${prop_id} )" | gum table --print --columns='LABEL ACTIF, STATUT INVENTAIRE'
+			10)
 				exec "$0"
 				;;
 		esac

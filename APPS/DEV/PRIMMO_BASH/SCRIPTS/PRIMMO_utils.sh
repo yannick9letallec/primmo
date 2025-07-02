@@ -32,22 +32,44 @@ declare -txa cow_img_list
 cow_img_list=( $( ls /usr/share/cowsay/cows ) )
 
 nil_data(){
+	msg="No Data - ${*}"
+	fort=$( fortune )
+	msg="${msg}  ${fort}" 
+
 	cow_img_ind=$(( $RANDOM % ${#cow_img_list[*]} ))
-	cowsay -f ${cow_img_list[$cow_img_ind]} "${*}"
+
+	cowsay -f ${cow_img_list[$cow_img_ind]} "${msg}"
 }
 
-lister_propriete(){
+propriete_choisir (){
 	psql -U ${PG_USER} -d $DB --csv -tc "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":" 
 }
 
-lister_actif(){
+actif_lister(){
 	sql="select label, concat( surface, ' m2' ), est_a_assurer, note from ${SCHEMA}.actif " 
 
 	if [[ -n $1 ]]; then
 		sql="${sql} where fk_bien = $1"
 	fi
 
-	psql -U ${PG_USER} -d $DB --csv -tc "${sql}" | gum table --columns='LABEL,SURFACE,A ASSURER,NOTE' --widths='30,30,10,180' 
+	res=$( psql -U ${PG_USER} -d $DB --csv -tc "${sql}" )
+
+	test_nil "${res}" "LABEL,SURFACE,A ASSURER,NOTE" actif
+}
+
+
+display_or_nil () {
+	local data="${1}"
+	local cols="${2}"
+	local domain="${3}"
+
+
+	if [[ -n ${1} ]]
+	then 
+		echo -e "${data}" | gum table --columns="${2}" # --widths='30,30,10,180' 
+	else
+		nil_data "Aucun(e) ${domain^^} trouvé(e)"
+	fi
 }
 
 choisir_actif_pour_statut_inventaire(){
