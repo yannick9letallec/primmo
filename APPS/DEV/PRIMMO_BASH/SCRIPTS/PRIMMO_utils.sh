@@ -14,10 +14,21 @@ export PG_USER=yannick
 export email_test_0=yannick9letallec@gmail.com
 export email_test_1=kolenmen.yannick@gmail.com
 
+verifier_dependances(){
+	declare -a deps=( gum mutt figlet cowsay psql pg_dump pandoc )
+	for d in ${deps[@]}; do
+		if ! command -p which ${d} &> /dev/null 
+		then
+			echo -e "[ KO ] - The following dependency is missing : ${d}"
+			exit 1
+		fi
+	done
+}
 
 lister_propriete(){
 	psql -U ${PG_USER} -d $DB --csv -tc "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":" 
 }
+
 lister_actif(){
 	sql="select label, concat( surface, ' m2' ), est_a_assurer, note from ${SCHEMA}.actif " 
 
@@ -27,6 +38,7 @@ lister_actif(){
 
 	psql -U ${PG_USER} -d $DB --csv -tc "${sql}" | gum table --columns='LABEL,SURFACE,A ASSURER,NOTE' --widths='30,30,10,180' 
 }
+
 choisir_actif_pour_statut_inventaire(){
 	sql="select concat_ws( ' ', label, ':', id ) note from ${SCHEMA}.actif a where 1=1 " 
 
@@ -50,6 +62,7 @@ verifier_ulid(){
 		fi
 	fi
 }
+
 verifier_date(){
 	# GREP Works With FILES !!!! Use SED for variables or hack with process substitution
 	# || [ ! grep -E '[0-9]{4}-[0-9]{2}-[0-9]{2}' <( echo "${1}" ) ]
@@ -66,6 +79,7 @@ verifier_date(){
 		return 0
 	fi
 }
+
 verifier_id_actif(){
 	id_actif=${1}
 	if [[ ${#id_actif} =~ [0-9]* ]];
@@ -76,6 +90,7 @@ verifier_id_actif(){
 		fi
 	fi
 }
+
 # arg 1 : message informatif
 # arg 2 : astuce ou message complémentaire
 confirm_action(){
