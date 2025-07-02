@@ -4,7 +4,8 @@
  * 		equipement_lister_par_actif
  * 		equipement_lister_a_associer
  * 		**equipement_lister_par_bien
- * 		equipement_lister_par_caategorie
+ * 		equipement_lister_qte_toutes_categories
+ * 		equipement_lister_par_categorie
  *		equipement_dissocier
  *		prepa_equipement_lister_par_actif 
  *		equipement_associer_actif
@@ -113,6 +114,27 @@ $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 select primmo_bash_dev.equipement_lister_par_bien( 4 );
 */
+DROP FUNCTION IF EXISTS primmo_bash_dev.equipement_lister_qte_toutes_categories() RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.equipement_lister_qte_toutes_categories( )
+RETURNS setof text AS 
+$$
+	SELECT 
+		concat_ws( ' ',
+				c.label, 
+				'(', 
+				count(e.id_equipement), 
+				')', 
+				':', 
+				c.id_categorie 
+		)
+	FROM primmo_bash_dev.categories_equipement c
+	LEFT OUTER JOIN primmo_bash_dev.equipement e ON e.fk_categorie_equipement = c.id_categorie 
+	GROUP by c.id_categorie
+	ORDER BY count( e.id_equipement ) desc; 
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+-- select * FROM primmo_bash_dev.equipement_lister_qte_toutes_categories( );
+
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.equipement_lister_par_categorie( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.equipement_lister_par_categorie ( id_cat int )

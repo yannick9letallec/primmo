@@ -45,9 +45,9 @@ equipement(){
 			exec "$0"
 			;;
 		1)
-			id_categorie=$( psql -U ${PG_USER} -d $DB --csv -tc "select concat_ws( ' ', c.label, '(', count( e.id_equipement ), ')', ':', c.id_categorie ) from ${SCHEMA}.categories_equipement c inner join ${SCHEMA}.equipement e on e.fk_categorie_equipement = c.id_categorie group by c.id_categorie;" | gum choose --header="Choisissez votre Catégorie :" --label-delimiter=":" )
+			id_categorie=$( psql -U ${PG_USER} -d $DB --csv -tc "select ${SCHEMA}.equipement_lister_qte_toutes_categories();" | gum choose --header="Choisissez votre Catégorie :" --label-delimiter=":" )
 
-			psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.equipement_lister_par_categorie( ${id_categorie} )" | gum table --columns='ID,Actif,Equipement,Marque,Reference,Nnumero Série,Prix Achat,Date Achat,Date Mise En Service,Entretient Obligatoire'
+			psql -U ${PG_USER} -d $DB --csv -t -c "select * from ${SCHEMA}.equipement_lister_par_categorie( ${id_categorie} )" | gum table --columns='ID,Label Equipement,Label Actif,Marque,Reference,Nnumero Série,Prix Achat,Date Achat,Date Mise En Service,Entretient Obligatoire'
 			exec "$0"
 			;;
 		2)

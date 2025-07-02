@@ -76,7 +76,7 @@ $$
 	end
 $$
 LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-select primmo_bash_dev.lister_locataires_presents( );
+--select primmo_bash_dev.lister_locataires_presents( );
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_anciens( int ) RESTRICT;
@@ -125,7 +125,7 @@ $$
 
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-SELECT * from primmo_bash_dev.lister_demande_conge_active( );
+--SELECT * from primmo_bash_dev.lister_demande_conge_active( );
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.enregistrer_demande_conge( int, text ) RESTRICT;
@@ -138,7 +138,7 @@ $$
 	WHERE fk_personas = id_locataire;
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-SELECT * from primmo_bash_dev.enregistrer_demande_conge( 3, '2025-07-30' );
+--SELECT * from primmo_bash_dev.enregistrer_demande_conge( 3, '2025-07-30' );
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.annuler_demande_conge( int ) RESTRICT;
@@ -150,7 +150,7 @@ $$
 	WHERE id = id_loc;
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-SELECT * from primmo_bash_dev.annuler_demande_conge(  );
+--SELECT * from primmo_bash_dev.annuler_demande_conge(  );
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.locataire_existe ( int ) RESTRICT;
