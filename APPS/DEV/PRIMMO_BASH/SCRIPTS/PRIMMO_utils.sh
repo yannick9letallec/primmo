@@ -16,7 +16,7 @@ export email_test_1=kolenmen.yannick@gmail.com
 
 
 verifier_dependances(){
-	declare -a deps=( gum mutt figlet cowsay psql pg_dump pandoc )
+	declare -a deps=( gum mutt figlet cowsay psql pg_dump pandoc lolcat )
 	for d in ${deps[@]}; do
 		if ! command -p type ${d} &> /dev/null 
 		then
@@ -32,13 +32,16 @@ declare -txa cow_img_list
 cow_img_list=( $( ls /usr/share/cowsay/cows ) )
 
 nil_data(){
+	# TODO : play with cowsay 
+	# 	eyes ( -e + 2 chars )
+	#	dead ( -d ) -- ko with random ascii images
 	msg="No Data - ${*}"
 	fort=$( fortune )
 	msg="${msg}  ${fort}" 
 
 	cow_img_ind=$(( $RANDOM % ${#cow_img_list[*]} ))
 
-	cowsay -f ${cow_img_list[$cow_img_ind]} "${msg}"
+	cowsay -f ${cow_img_list[$cow_img_ind]} "${msg}" | lolcat
 }
 
 propriete_choisir (){
@@ -76,13 +79,15 @@ choose_or_nil () {
 	local data="${1}"
 	local head="${2}"
 	local domain="${3}"
-
+	local limit="${4:-"--limit=1"}"
 
 	if [[ -n ${1} ]]
 	then 
-		echo -e "${data}" | gum choose --header="${head}" --label-delimiter=':'
+		echo -e "${data}" | gum choose --header="${head}" --label-delimiter=':' ${limit}
+		return "${data}"
 	else
 		nil_data "Aucun(e) ${domain^^} trouvé(e)"
+		return 1
 	fi
 }
 

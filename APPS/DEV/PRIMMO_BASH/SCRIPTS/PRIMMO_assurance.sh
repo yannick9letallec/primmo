@@ -25,10 +25,13 @@ assurance () {
 			2)
 				gum spin --show-error --show-stderr --title "... TODO ...( Dans un but d'analyse : nombre de défaults, typologie ( D/P/A), périodes non couvertes ...) " -- sleep 3
 				;;
-			3)
-				export loc_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( nom, ' | ', statut, ' | ', statut_relance, ' | ', type_relance, ':', loc_id ) from ${SCHEMA}.assurance_habitation_situation() where statut ~ 'KO'" | gum choose --header="Rappel attestation d'Assurance :" --label-delimiter=":" --no-limit --output-delimiter=" " )
+			3) # relancer la demande d'attestation d'assurance
+				export loc_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( nom, ' | ', statut, ' | ', statut_relance, ' | ', type_relance, ':', loc_id ) from ${SCHEMA}.assurance_habitation_situation() where statut ~ 'KO'" ) 
 
-				if [[ -n "${loc_id}" ]] 
+				loc_id=$( choose_or_nil "${loc_id}" "Rappel attestation d'Assurance :" "relance(s) necessaire(s) trouvé(s)" --no-limit )
+
+
+				if [[ $? -eq 0 ]] 
 				then
 					if gum spin --show-error --show-stderr --title "[ En Cours ] Envoi email, Relance Attestation Assurance " -- bash -c './PRIMMO_envoyer_email_relance_attestation_assurance.sh 2>&1' 
 					then
@@ -40,7 +43,6 @@ assurance () {
 					echo -e 'Aucun locataire / location selectionné pour la relance. Sortie.'
 					exec "${0}"
 				fi
-
 
 
 				# 1 - affihcher le statut des relances.
