@@ -41,6 +41,26 @@ export PG_USER=yannick
 export email_test_0=yannick9letallec@gmail.com
 export email_test_1=kolenmen.yannick@gmail.com
 
+verifier_dependances(){
+	declare -a deps=( gum mutt figlet cowsay psql pg_dump pandoc )
+	for d in ${deps[@]}; do
+		if ! command -p type ${d} &> /dev/null 
+		then
+			echo -e "[ KO ] - The following dependency is missing : ${d}"
+			exit 1
+		fi
+	done
+}
+
+
+# init the cowsay img files
+declare -txa cow_img_list
+cow_img_list=( $( ls /usr/share/cowsay/cows ) )
+
+nil_data(){
+	cow_img_ind=$(( $RANDOM % ${#cow_img_list[*]} ))
+	cowsay -f ${cow_img_list[$cow_img_ind]} "${*}"
+}
 
 lister_propriete(){
 	psql -U ${PG_USER} -d $DB --csv -tc "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":" 
