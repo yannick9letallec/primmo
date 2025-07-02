@@ -760,8 +760,12 @@ $$
 		GROUP BY l.id, p.nom, p.prenom
 		order by id
 	) SELECT 
-		concat( 
-			'> ', l.nom, ' ', prenom, '. ',
+		concat_ws (
+			' ', 
+			'> ', 
+			l.nom, 
+			l.prenom, 
+			'.',
 			CASE WHEN nb_quittance = 0 THEN 
 				'QUITTANCABLE ! Aucune Quittance trouvée'
 			ELSE 
@@ -773,8 +777,8 @@ $$
 						'Functionnal Error. Improvable Business Rule  Design'
 					END 
 			END,
-			' ',
-			':', l.id
+			':', 
+			l.id
 		)
 	FROM loc l;
 $$ LANGUAGE sql SET search_path TO primmo_bash_dev,public security DEFINER;

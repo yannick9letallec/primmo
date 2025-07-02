@@ -1,7 +1,7 @@
 \set work_schema primmo_bash_dev
 
-\set quittance_tpl `cat ./Files/templates/quittance_fichier.md`
-\set quittance_email_tpl `cat ./Files/templates/quittance_email.md`
+\set quittance_tpl `cat ./SCRIPTS/Files/templates/quittance_fichier.md`
+\set quittance_email_tpl `cat ./SCRIPTS/Files/templates/quittance_email.md`
 
 \echo '!! DEV ONLY SCRIPT !! \n'
 
@@ -24,7 +24,7 @@ SELECT CASE WHEN :'sup_quit' = 'y' THEN TRUE ELSE FALSE END AS sup_files \gset
 
 \if :sup_files
 	\echo '\n\t > [TODO ] Fichiers de Quittances : Suppression'
-	\! rm ./Files/QUITTANCES/*
+	\! rm ./SCRIPTS/Files/QUITTANCES/*
 \else
 	\echo '\n\t > Fichiers de Quittances : Conservation'
 \endif 

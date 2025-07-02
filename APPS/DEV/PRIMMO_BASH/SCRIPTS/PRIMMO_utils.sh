@@ -8,7 +8,8 @@ export PGPASSWORD=Freedom4What
 export SCHEMA=primmo_bash_${ENV}
 export DB=primmo_bash
 export PG_USER=yannick
-export file_copy_path=/var/lib/pgsql/data/CHARGES/Scripts/TEST/Files/INDIVIDUELLE
+# Ne pas effacer la ligne suivante ...
+# export file_copy_path=/var/lib/pgsql/data/CHARGES/Scripts/TEST/Files/INDIVIDUELLE
 
 export email_test_0=yannick9letallec@gmail.com
 export email_test_1=kolenmen.yannick@gmail.com
