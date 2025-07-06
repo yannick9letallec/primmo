@@ -10,7 +10,7 @@ propriete(){
 
 		case $P in
 			1)
-				res=$( psql -U ${PG_USER} -d $DB --csv -tc "select label, concat( surface_totale, ' m2' ) as surface, note, config -> 'propriete_adresse' as adresse from ${SCHEMA}.bien where id > 11" )
+				res=$( psql -U ${PG_USER} -d $DB --csv -tc "select label, concat( surface_totale, ' m2' ) as surface, note, config -> 'propriete_adresse' as adresse from ${SCHEMA}.bien" )
 				display_or_nil "${res}" "LABEL,SURFACE, NOTE, ADRESSE" propriete
 			;;
 

@@ -9,13 +9,6 @@ charge () {
 				res=$( psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.charges_lister( ${prop_id} );" )
 
 				display_or_nil "${res}" "LABEL BIEN,LABEL TYPE CHARGE,REF,DATE EMISSION,PERIODE,MONTANT,NOTE" charge
-
-				if [ -s tmp_result ] && [ $( wc -l tmp_result | cut -f1 -d" " ) -gt 1 ];
-				then
-					cat tmp_result | gum table --no-hide-count > /dev/null
-				else 
-					gum spin --show-error --show-stderr --title "Aucune charge collective." -- sleep 3
-				fi
 			;;
 			2)
 				echo "Ajouter une charge :"
