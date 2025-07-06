@@ -57,7 +57,7 @@ LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEF
 -- SELECT primmo_bash_dev.charge_est_facturee_sur_annee ( 3, 2024 );
 
 
-DROP FUNCTION IF EXISTS charges_sont_facturees_sur_annee( integer );
+DROP FUNCTION IF EXISTS primmo_bash_dev.charges_sont_facturees_sur_annee( integer );
 CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_sont_facturees_sur_annee(  arg_type_charge integer = 999999 )
 RETURNS table( annee int, type_charge int, label TEXT, est_completude_annuelle boolean, periode_annuelle daterange ) AS
 $$
@@ -128,8 +128,8 @@ LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEF
 -- SELECT * FROM primmo_bash_dev.charges_sont_facturees_sur_annee ( 1 );
 
 
-DROP FUNCTION IF EXISTS verifier_factures_sont_adjacentes;
-CREATE OR REPLACE FUNCTION verifier_factures_sont_adjacentes()
+DROP FUNCTION IF EXISTS primmo_bash_dev.verifier_factures_sont_adjacentes;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.verifier_factures_sont_adjacentes()
 RETURNS boolean AS
 $$
  DECLARE
@@ -146,8 +146,8 @@ LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEF
 -- VRAI, si à la date de fin de bail, toutes les factures sont présentes
 -- FAUX sinon
 -- TODO : lier les charges aux biens / actifs
-DROP FUNCTION IF EXISTS charges_sont_cloturables;
-CREATE OR REPLACE FUNCTION charges_sont_cloturables( id_locataire integer )
+DROP FUNCTION IF EXISTS primmo_bash_dev.charges_sont_cloturables;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_sont_cloturables( id_locataire integer )
 RETURNS boolean AS
 $$
  declare
@@ -196,8 +196,8 @@ $$
 LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STABLE;
 
 
-DROP FUNCTION IF EXISTS charges_sont_cloturees( int );
-CREATE OR REPLACE FUNCTION charges_sont_cloturees( IN locataire_id integer )
+DROP FUNCTION IF EXISTS primmo_bash_dev.charges_sont_cloturees( int );
+CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_sont_cloturees( IN locataire_id integer )
 RETURNS boolean AS
 $$
  	select EST_CHARGE_CLOTURE from primmo_bash_dev.LOCATION C where id = locataire_id;
@@ -205,8 +205,8 @@ $$
 LANGUAGE sql VOLATILE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
 
 
-DROP FUNCTION IF EXISTS charge_point_de_situation;
-CREATE OR REPLACE FUNCTION charge_point_de_situation( IN locataire_id integer default null, IN est_forcee boolean DEFAULT false, IN montant integer DEFAULT 0 )
+DROP FUNCTION IF EXISTS primmo_bash_dev.charge_point_de_situation;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.charge_point_de_situation( IN locataire_id integer default null, IN est_forcee boolean DEFAULT false, IN montant integer DEFAULT 0 )
 RETURNS numeric as
 $$
 	DECLARE 	
@@ -226,8 +226,8 @@ $$
 LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' security DEFINER;
 
 
-DROP FUNCTION IF EXISTS charges_sont_periodes_fusionnables ;
-CREATE OR REPLACE FUNCTION charges_sont_periodes_fusionnables( type_facture integer )
+DROP FUNCTION IF EXISTS primmo_bash_dev.charges_sont_periodes_fusionnables ;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_sont_periodes_fusionnables( type_facture integer )
 RETURNS boolean AS
 $$
  declare
