@@ -1,18 +1,4 @@
 #!/bin/bash
-#
-#
-# 1st : verification des dépendances
-verifier_dependances(){
-	declare -a deps=( gum mutt figlet cowsay psql pg_dump pandoc )
-	for d in ${deps[@]}; do
-		if ! command -p type ${d} &> /dev/null 
-		then
-			echo -e "[ KO ] - The following dependency is missing : ${d}"
-			exit 1
-		fi
-	done
-}
-verifier_dependances
 
 
 if [[ $ENV = 'prod' ]]; then
@@ -28,19 +14,30 @@ fi
 
 
 # DB Config
-#
 export PGPASSWORD=Freedom4What
-
-
 export SCHEMA=primmo_bash_${ENV}
 export DB=primmo_bash
 export PG_USER=yannick
-# Ne pas effacer la ligne suivante ...
-# export file_copy_path=/var/lib/pgsql/data/CHARGES/Scripts/TEST/Files/INDIVIDUELLE
 
 export email_test_0=yannick9letallec@gmail.com
 export email_test_1=kolenmen.yannick@gmail.com
 
+# Ne pas effacer la ligne suivante ...
+# export file_copy_path=/var/lib/pgsql/data/CHARGES/Scripts/TEST/Files/INDIVIDUELLE
+
+
+# 1st : verification des dépendances
+verifier_dependances(){
+	declare -a deps=( gum mutt figlet cowsay psql pg_dump pandoc )
+	for d in ${deps[@]}; do
+		if ! command -p type ${d} &> /dev/null 
+		then
+			echo -e "[ KO ] - The following dependency is missing : ${d}"
+			exit 1
+		fi
+	done
+}
+verifier_dependances
 
 # init the cowsay img files
 declare -txa cow_img_list
@@ -79,7 +76,6 @@ actif_lister(){
 	test_nil "${res}" "LABEL,SURFACE,A ASSURER,NOTE" actif
 }
 
-
 display_or_nil () {
 	local data="${1}"
 	local cols="${2}"
@@ -89,36 +85,6 @@ display_or_nil () {
 	if [[ -n ${1} ]]
 	then 
 		echo -e "${data}" | gum table --columns="${2}" # --widths='30,30,10,180' 
-	else
-		nil_data "Aucun(e) ${domain^^} trouvé(e)"
-	fi
-}
-
-choose_or_nil () {
-	local data="${1}"
-	local head="${2}"
-	local domain="${3}"
-	local limit="${4:-"--limit=1"}"
-
-	if [[ -n ${1} ]]
-	then 
-		echo -e "${data}" | gum choose --header="${head}" --label-delimiter=':' ${limit}
-		return "${data}"
-	else
-		nil_data "Aucun(e) ${domain^^} trouvé(e)"
-		return 1
-	fi
-}
-
-choose_or_nil () {
-	local data="${1}"
-	local head="${2}"
-	local domain="${3}"
-
-
-	if [[ -n ${1} ]]
-	then 
-		echo -e "${data}" | gum choose --header="${head}" --label-delimiter=':'
 	else
 		nil_data "Aucun(e) ${domain^^} trouvé(e)"
 	fi
