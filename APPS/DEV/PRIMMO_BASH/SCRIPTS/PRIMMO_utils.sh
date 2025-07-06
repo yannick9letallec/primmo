@@ -22,7 +22,7 @@ elif [[ $ENV = 're7' ]]; then
 	trap ‘echo DEBUG $LINENO‘ DEBUG
 elif [[ $ENV = 'dev' ]]; then
 	echo -e "ENVIRONNEMENT : DEV"
-	trap ‘echo DEBUG $LINENO‘ DEBUG
+	trap "echo DEBUG $LINENO" DEBUG
 fi
 
 
