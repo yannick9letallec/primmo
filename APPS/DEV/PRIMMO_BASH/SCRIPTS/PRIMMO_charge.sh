@@ -4,8 +4,11 @@ charge () {
 
 		case $A in
 			1)
-				prop_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --label-delimiter=":" --header="Choisissez la propriété a affecter :" )
-				psql -U ${PG_USER} -d $DB --csv -c "select * from ${SCHEMA}.charges where fk_bien = ${prop_id}" -o tmp_result 
+				prop_id=$( lister_propriete )
+
+				res=$( psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.charges_lister( ${prop_id} );" )
+
+				display_or_nil "${res}" "LABEL BIEN,LABEL TYPE CHARGE,REF,DATE EMISSION,PERIODE,MONTANT,NOTE" charge
 
 				if [ -s tmp_result ] && [ $( wc -l tmp_result | cut -f1 -d" " ) -gt 1 ];
 				then
