@@ -59,6 +59,10 @@ nil_data(){
 	cowsay -f ${cow_img_list[$cow_img_ind]} "${msg}" | lolcat
 }
 
+lister_propriete(){
+	psql -U ${PG_USER} -d $DB --csv -tc "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":"
+}
+
 propriete_choisir (){
 	psql -U ${PG_USER} -d $DB --csv -tc "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":" 
 }
@@ -103,6 +107,34 @@ choose_or_nil () {
 	else
 		nil_data "Aucun(e) ${domain^^} trouvé(e)"
 		return 1
+	fi
+}
+
+choose_or_nil () {
+	local data="${1}"
+	local head="${2}"
+	local domain="${3}"
+
+
+	if [[ -n ${1} ]]
+	then 
+		echo -e "${data}" | gum choose --header="${head}" --label-delimiter=':'
+	else
+		nil_data "Aucun(e) ${domain^^} trouvé(e)"
+	fi
+}
+
+choose_or_nil () {
+	local data="${1}"
+	local head="${2}"
+	local domain="${3}"
+
+
+	if [[ -n ${1} ]]
+	then 
+		echo -e "${data}" | gum choose --header="${head}" --label-delimiter=':'
+	else
+		nil_data "Aucun(e) ${domain^^} trouvé(e)"
 	fi
 }
 
