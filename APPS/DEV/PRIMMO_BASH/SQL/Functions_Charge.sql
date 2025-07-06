@@ -4,6 +4,7 @@
  * 	
  *
  * LISTE :
+ * 		charges_lister
  * 		charge_est_facturee_sur_annee
  * 		charges_sont_facturees_sur_annee
  * 		verifier_factures_sont_adjacentes
@@ -13,6 +14,31 @@
  * 		charges_sont_periodes_fusionnables
  * 		
  */
+DROP FUNCTION IF EXISTS primmo_bash_dev.charges_lister( integer );
+CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_lister(id_bien integer)
+RETURNS TABLE(label_bien text, label_type_charge text, ref text, date_emission date, periode daterange, montant numeric, note text) 
+LANGUAGE SQL PARALLEL SAFE SECURITY DEFINER SET search_path TO 'primmo_bash_dev'
+AS $$
+	SELECT
+		b.label,
+		tc.label,
+		c.reference_facture,
+		c.date_emission::date,
+		c.periode,
+		c.montant,
+		c.note
+	FROM
+		charges c
+	INNER JOIN type_charge tc ON
+		tc.id = c.fk_type_charge
+	INNER JOIN BIEN B ON
+	B.id = c.fk_bien
+	WHERE
+	fk_bien = id_bien
+	ORDER BY
+	tc.label,
+	c.periode DESC;
+$$;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.charge_est_facturee_sur_annee ( integer, numeric );
