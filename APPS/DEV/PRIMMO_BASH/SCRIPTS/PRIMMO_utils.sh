@@ -1,5 +1,21 @@
 #!/bin/bash
 #
+#
+# 1st : verification des dépendances
+verifier_dependances
+
+
+if [[ $ENV = 'prod' ]]; then
+	echo -e "ENVIRONNEMENT : PRODUCTION"
+elif [[ $ENV = 're7' ]]; then
+	echo -e "ENVIRONNEMENT : RE7"
+	trap ‘echo DEBUG $LINENO‘ DEBUG
+elif [[ $ENV = 'dev' ]]; then
+	echo -e "ENVIRONNEMENT : DEV"
+	trap ‘echo DEBUG $LINENO‘ DEBUG
+fi
+
+
 # DB Config
 #
 export PGPASSWORD=Freedom4What

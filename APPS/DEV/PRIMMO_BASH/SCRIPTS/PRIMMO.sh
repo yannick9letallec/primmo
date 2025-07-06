@@ -13,19 +13,9 @@
 . ./PRIMMO_utils.sh
 . ./PRIMMO_propriete.sh
 
-# 1st : verification des dépendances
-verifier_dependances
 
 # Un peu de flinquant / fun & clinquant ...
 figlet -ktWc PRIMMO
-
-if [[ $ENV = 'prod' ]]; then
-	echo -e "ENVIRONNEMENT : PRODUCTION"
-elif [[ $ENV = 'dev' ]]; then
-	echo -e "ENVIRONNEMENT : DEV"
-elif [[ $ENV = 're7' ]]; then
-	echo -e "ENVIRONNEMENT : RE7"
-fi
 
 
 if [[ ! $ENV = 'prod' ]]; then
