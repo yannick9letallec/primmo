@@ -1,0 +1,13 @@
+\set ON_ERROR_ROLLBACK 1
+\set ON_ERROR_STOP true
+\set QUIET 1
+\unset ECHO
+\pset format unaligned
+\pset tuples_only on
+\pset pager off
+
+
+SELECT plan(1);
+SELECT pass( 'My test passed, w00t!' );
+SELECT * FROM finish();
+
