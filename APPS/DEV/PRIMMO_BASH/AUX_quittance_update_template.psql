@@ -2,29 +2,61 @@
 
 \set quittance_tpl `cat ./SCRIPTS/Files/templates/quittance_fichier.md`
 \set quittance_email_tpl `cat ./SCRIPTS/Files/templates/quittance_email.md`
+\set quittances_files `ls -A ./SCRIPTS/Files/QUITTANCES/*`
+\set dir_quittances_nb `ls -A ./SCRIPTS/Files/QUITTANCES/ | wc -l`
 
-\echo '!! DEV ONLY SCRIPT !! \n'
+\echo "!! DEV / TESTING ENV ONLY SCRIPT !! \n" 
 
+-- LIP : 
+--	to_jsonb is required on loaded tpl, as they may contain special chars ( which may break code at psql level first, then at json parsing time )
+--  	jsonb_set : allow to work on one property at a time
+
+\echo 'PART 1 : resetting quittances templates'
 \echo '1 > MAJ des templates des quittances ( fichier attaché & corps de l''email )'
 UPDATE 
 	:work_schema.bien 
 SET 
-	config = config || hstore( 'quittance_tpl', :'quittance_tpl' ) || hstore( 'quittance_email_tpl', :'quittance_email_tpl' )
-WHERE id IN ( 1, 2, 3 );
+	config = jsonb_set( config, '{quittance_tpl}', to_jsonb( :'quittance_tpl'::text ) );
+
+\echo '2 > MAJ des templates des emails dequittances ( fichier attaché & corps de l''email )'
+UPDATE 
+	:work_schema.bien 
+SET 
+	config = jsonb_set( config, '{quittance_email_tpl}', to_jsonb( :'quittance_email_tpl'::text  ) );
 
 
-\echo '2 > Suppression des quittances déjà générées'
-TRUNCATE TABLE primmo_bash_dev.quittance RESTART IDENTITY;
+\echo '\n\n\n'
 
 
-\prompt 'Supprimer les fichiers de quittances existants ( ! TOUS LES FICHIERS !!! ) ? ( y/N )' sup_quit 
+\echo 'PART 2 : take opportunity to reset quittances data & files ( mainly for dev & testing env )'
+\echo '3 > Suppression des quittances déjà générées'
+\prompt '3.1 : Supprimer les données de quittances existants ( DB DATA ) ? ( y/N )' sup_data 
+SELECT CASE WHEN :'sup_data' = 'y' THEN TRUE ELSE FALSE END AS sup_order \gset
 
-SELECT CASE WHEN :'sup_quit' = 'y' THEN TRUE ELSE FALSE END AS sup_files \gset
-
-
-\if :sup_files
-	\echo '\n\t > [TODO ] Fichiers de Quittances : Suppression'
-	\! rm ./SCRIPTS/Files/QUITTANCES/*
+\if :sup_order
+	\echo '\n\t > DATA : Quittances : Suppression'
+	TRUNCATE TABLE :work_schema.quittance RESTART IDENTITY;
 \else
-	\echo '\n\t > Fichiers de Quittances : Conservation'
+	\echo '\n\t > DATA : Quittances : Conservation'
 \endif 
+
+
+\prompt '3.2 : Supprimer les fichiers de quittances existants ( ! TOUS LES FICHIERS !!! ) ? ( y/N )' sup_quit 
+SELECT CASE WHEN :'sup_quit' = 'y' THEN TRUE ELSE FALSE END AS sup_order \gset
+SELECT CASE WHEN :'dir_quittances_nb' > 0 THEN TRUE ELSE FALSE END AS quittances_st_supprimables \gset
+
+\if :sup_order
+	\if :quittances_st_supprimables 
+		select :'dir_quittances_nb' as files_to_rm \gset
+
+		\echo "\n\t > Fichiers de Quittances : Suppression"
+		\! rm ./SCRIPTS/Files/QUITTANCES/*
+	\else
+		\echo "Aucun fichier de quittance à supprimer"
+	\endif
+\else
+	\echo '\n\t > NOOP : Fichiers de Quittances ( Conservation )'
+\endif 
+
+
+

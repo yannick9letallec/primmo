@@ -13,7 +13,8 @@ SET search_path TO primmo_bash_dev, public;
 \i Data_Initialisation.sql
 \i Data_Equipement.sql
 \i Data_Reservations_Relances.sql
-
+\i Data_Infos_Bail.sql
+\i Data_Regularisation.sql
 
 
 -- REGULARISATIONS
