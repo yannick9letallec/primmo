@@ -9,63 +9,96 @@ TRUNCATE LIGNE_REGULARISATION RESTART identity cascade;
 -- TRUNCATE ligne_regularisation_type RESTART identity CASCADE ;
 
 
-\set quittance_tpl `cat ../Files/templates/quittance_fichier.md`
-\set quittance_email_tpl `cat ../Files/templates/quittance_email.md`
-\set assurance_email_alerte_tpl `cat ../Files/templates/assurance_attestation-relance_email_alerte.md`
-\set assurance_email_perime_tpl `cat ../Files/templates/assurance_attestation-relance_email_perime.md`
-\set assurance_email_default_tpl `cat ../Files/templates/assurance_attestation-relance_email_default.md`
+\set quittance_tpl `cat ../SCRIPTS/Files/templates/quittance_fichier.md`
+\set quittance_email_tpl `cat ../SCRIPTS/Files/templates/quittance_email.md`
+\set assurance_email_alerte_tpl `cat ../SCRIPTS/Files/templates/assurance_attestation-relance_email_alerte.md`
+\set assurance_email_perime_tpl `cat ../SCRIPTS/Files/templates/assurance_attestation-relance_email_perime.md`
+\set assurance_email_default_tpl `cat ../SCRIPTS/Files/templates/assurance_attestation-relance_email_default.md`
 
 
 -- BIEN
 INSERT INTO bien ( label, surface_totale, mise_en_service, teom, config, note ) VALUES 
-( 'Montlouis Maison', 200, '01-12-2023', 911, hstore( 
-	ARRAY[ ['charges_obligatoires', '1,2,3'], 
-			[ 'propriete_adresse', '30 rue du Maréchal Foch, N°7, 37 270 Montlouis sur Loire' ],
-			[ 'bailleur_adresse', '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire'], 
-			[ 'bailleur_denomination_sociale', 'Mr Yannick Le Tallec' ],
-			[ 'quittance_lieux', 'Montlouis sur Loire' ],
-			[ 'quittance_tpl', :'quittance_tpl' ],
-			[ 'quittance_email_tpl', :'quittance_email_tpl' ],
-			[ 'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl' ],
-			[ 'assurance_email_perime_tpl', :'assurance_email_perime_tpl' ],
-			[ 'assurance_email_default_tpl', :'assurance_email_default_tpl' ]
-		] ), 
+( 'Montlouis Maison', 200, '01-12-2023', 911, jsonb_build_object( 
+		'charges_recuperables', 
+			jsonb_build_object( 
+				'regularisation_mode_cloture', 'sur_provision',
+				'delais_saisie_factures', '30',
+				'charges', jsonb_build_object(
+					'1', jsonb_build_object(  
+						'depuis', '2020-01-01',
+							'config', jsonb_build_object(
+									'fournisseur', 'Ville de Montlouis ( Syndicat de l''eau )',
+									'periodicite', '4',
+									'type_synthetisation', 'forfaitaire',
+									'type_facturation','mix ( réel / estimatif )'	
+								)
+					),
+					'2', jsonb_build_object(  
+						'depuis', '2020-01-01',
+							'config', jsonb_build_object(
+									'fournisseur', 'Sowee',
+									'periodicite', '1',
+									'type_synthetisation', 'n-1',
+									'type_facturation','reel'	
+								)
+					),
+					'3', jsonb_build_object(  
+						'depuis', '2020-01-01',
+							'config', jsonb_build_object(
+									'fournisseur', 'EDF',
+									'periodicite', '2',
+									'type_synthetisation', 'n-1',
+									'type_facturation','reel'	
+								)
+						)
+				)
+		), 
+		'propriete_adresse', '30 rue du Maréchal Foch, N°7, 37 270 Montlouis sur Loire',
+		'bailleur_adresse', '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire', 
+		'bailleur_denomination_sociale', 'Mr Yannick Le Tallec',
+		'quittance_lieux', 'Montlouis sur Loire',
+		'quittance_tpl', :'quittance_tpl',
+		'quittance_email_tpl', :'quittance_email_tpl',
+		'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl',
+		'assurance_email_perime_tpl', :'assurance_email_perime_tpl',
+		'assurance_email_default_tpl', :'assurance_email_default_tpl'
+	), 
 'Colocation de 7 chambres' ),
-( 'Montlouis Atelier', 180, '01-07-2022', NULL, hstore( 
-	ARRAY[ [ 'propriete_adresse', '30 rue du Maréchal Foch, 37 270 Montlouis sur Loire' ],
-			[ 'bailleur_adresse', '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire'],
-			[ 'bailleur_denomination_sociale', 'Mr Yannick Le Tallec' ],
-			[ 'quittance_lieux', 'Montlouis sur Loire' ],
-			[ 'quittance_tpl', :'quittance_tpl' ],
-			[ 'quittance_email_tpl', :'quittance_email_tpl' ],
-			[ 'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl' ],
-			[ 'assurance_email_perime_tpl', :'assurance_email_perime_tpl' ],
-			[ 'assurance_email_default_tpl', :'assurance_email_default_tpl' ]
-		] ),
+( 'Montlouis Atelier', 180, '01-07-2022', NULL, jsonb_build_object( 
+	     'propriete_adresse', '30 rue du Maréchal Foch, 37 270 Montlouis sur Loire' ,
+		 'bailleur_adresse', '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire',
+		 'bailleur_denomination_sociale', 'Mr Yannick Le Tallec' ,
+		 'quittance_lieux', 'Montlouis sur Loire' ,
+		 'quittance_tpl', :'quittance_tpl' ,
+		 'quittance_email_tpl', :'quittance_email_tpl' ,
+		 'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl' ,
+		 'assurance_email_perime_tpl', :'assurance_email_perime_tpl' ,
+		 'assurance_email_default_tpl', :'assurance_email_default_tpl' 
+	),
 'Ensemble de 6 studios découpés dans ancien atelier' ),
-( 'Saint Gaultier', 180, '01-07-2022', NULL, hstore( 
-	ARRAY[ [ 'propriete_adresse', '38 rue Grande, 36 800 Saint Gaultier' ],
-			[ 'bailleur_adresse', '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire'],
-			[ 'bailleur_denomination_sociale', 'Mr Yannick Le Tallec' ],
-			[ 'quittance_lieux', 'Saint Gaultier' ],
-			[ 'quittance_tpl', :'quittance_tpl' ],
-			[ 'quittance_email_tpl', :'quittance_email_tpl' ],
-			[ 'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl' ],
-			[ 'assurance_email_perime_tpl', :'assurance_email_perime_tpl' ],
-			[ 'assurance_email_default_tpl', :'assurance_email_default_tpl' ]
-		] ),
+( 'Saint Gaultier', 180, '01-07-2022', NULL, jsonb_build_object( 
+		'propriete_adresse', '38 rue Grande, 36 800 Saint Gaultier',
+		'bailleur_adresse', '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire',
+		'bailleur_denomination_sociale', 'Mr Yannick Le Tallec',
+		'quittance_lieux', 'Saint Gaultier',
+		'quittance_tpl', :'quittance_tpl',
+		'quittance_email_tpl', :'quittance_email_tpl',
+		'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl',
+		'assurance_email_perime_tpl', :'assurance_email_perime_tpl',
+		'assurance_email_default_tpl', :'assurance_email_default_tpl'
+	),
 'Ensemble de logements ( 2 garages, 6 apartements, 2 commerces et réserve de croissance en comble de 125m2 environs.' ),
-( 'Thouars', 180, '01-05-2021', NULL, hstore( 
-	ARRAY[ [ 'propriete_adresse', '25 bis rue de la Porte au µPRévost, 79 100 Thouars' ],
-			[ 'bailleur_adresse', '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire'],
-			[ 'bailleur_denomination_sociale', 'SCI Kolenmen. Gérant : Mr Yannick Le Tallec' ],
-			[ 'quittance_lieux', 'Thouars' ],
-			[ 'quittance_tpl', :'quittance_tpl' ],
-			[ 'quittance_email_tpl', :'quittance_email_tpl' ],
-			[ 'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl' ],
-			[ 'assurance_email_perime_tpl', :'assurance_email_perime_tpl' ],
-			[ 'assurance_email_default_tpl', :'assurance_email_default_tpl' ]
-		] ),
+( 'Thouars', 180, '01-05-2021', NULL, jsonb_build_object ( 
+		'propriete_adresse', '25 bis rue de la Porte au µPRévost, 79 100 Thouars',
+		'bailleur_adresse', '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire',
+		'bailleur_denomination_sociale', 'SCI Kolenmen. Gérant : Mr Yannick Le Tallec',
+		'quittance_lieux', 'Thouars',
+		'quittance_tpl', :'quittance_tpl',
+		'quittance_email_tpl', :'quittance_email_tpl',
+		'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl',
+		'assurance_email_perime_tpl', :'assurance_email_perime_tpl',
+		'assurance_email_default_tpl', :'assurance_email_default_tpl'
+	),
 'Ensemble de 2 apartements ( RDC : studio 29 m2, Et : Duplex : 63 m2 ). Cave en sous sol.' );
 
 
@@ -221,19 +254,19 @@ INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance,
 ( 'Melle', DEFAULT, 'Jeune femme du crue. Intègre la coloc suite séparation ( lesbos ) et vente maison. Parcours commercial difficile. Horaire, RDV, retours difficiles à cadrer. Gentille. Aime l''équipe, sa bande de copain. Fille simpl & saine.', 'Noémie', 'Bourdeau-Venault', DEFAULT, 'noemiebourdeau.v@gmail.com', DEFAULT, DEFAULT, '');
 
 
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
-( 14, 2, DEFAULT, '[2023-12-12,2024-02-24]'::daterange, 340, 680, 30, 0, '+200 € Facturé virtuellement pour parquet rayé. Régul de charges.' ),
-( 15, 1, DEFAULT, '[2023-12-11, 2024-03-31]', 450, 900, 30, 0, 'Parti sans prévenir. Clef déposé ds BAL. 1 mois pris sur la caution & le reste déduits pour la régul de charges.' ),
-( 16, 4, DEFAULT, '[2024-02-03, 2024-06-06]', 340, 680, 340, 0, 'PB humidité. Conditions météo spécifiques ( vent & pluie orienté sur le pignon de la chambre. Fissue présente et bouchée depuis. Régul de charges.' ),
-( 17, 3, DEFAULT, '[2024-02-03, 2024-08-26]', 330, 660, 30, 0, 'Parti sans prévenir. Pertes ( 1 mois de loyer + charges hiver ).' ),  
-( 18, 2, DEFAULT, '[2024-04-06,]'::daterange, 340, 680, 50, NULL, 'Locataire exemplaire. 1 régul de charge déjà effectuée. Minorée.' ),  
-( 19, 6, DEFAULT, '[2024-05-01,]'::daterange, 300, 600, 50, NULL, 'Locataire exemplaire.1 régul de charge déjà effectuée. Minorée.' ),  
-( 20, 4, DEFAULT,  '[2024-10-07,2025-03-13]'::daterange, 340, 680, 50, 0, 'PB relationnel. Invente des pb ( bruit dans les murs ). Déni des remarques des autres. Plusieurs départ à cause de son attitude. Caution réglée en plusieurs fois. Locataire compliqué. Déformation pro. Remarques techniques. Se plaint souvent. Gros nettoyage au départ : murs noirs et odeurs. + charges.' ),
-( 21, 5, DEFAULT, '[2024-10-26,2025-02-10]'::daterange, 280, 560, 50, 100, 'Locataire exemplaire. Absent la plupart du temps.' ),  
-( 22, 3, DEFAULT, '[2024-11-01,2025-03-08]'::daterange, 340, 680, 50, 150, 'Locataire exemplaire. Déménagé pour une autre coloc à ML, à cause de Mr Nallet.' ),   
-( 23, 1, DEFAULT,  '[2025-02-01,]'::daterange, 400, 800, 50, NULL, 'Locataire menteuese. Pas d''attestation d''assurance. Absente la plupart du temps.' ),  
-( 24, 5, DEFAULT, '[2025-02-14,]'::daterange, 280, 560, 50, NULL, 'Locataire exemplaire.' ),  
-( 25, 4, DEFAULT, '[2025-06-01,]'::daterange, 280, 560, 50, NULL, 'Locataire exemplaire. PB odeur detecté dans la chambre. 1ere solution : achat deodorant... Efficacité à voir dans la durée.' ); 
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
+( 14, 2, DEFAULT, 2, '[2023-12-12,2024-02-24]'::daterange, 340, 680, 30, 0, '+200 € Facturé virtuellement pour parquet rayé. Régul de charges.' ),
+( 15, 1, DEFAULT, 2, '[2023-12-11, 2024-03-31]', 450, 900, 30, 0, 'Parti sans prévenir. Clef déposé ds BAL. 1 mois pris sur la caution & le reste déduits pour la régul de charges.' ),
+( 16, 4, DEFAULT, 2, '[2024-02-03, 2024-06-06]', 340, 680, 340, 0, 'PB humidité. Conditions météo spécifiques ( vent & pluie orienté sur le pignon de la chambre. Fissue présente et bouchée depuis. Régul de charges.' ),
+( 17, 3, DEFAULT, 2, '[2024-02-03, 2024-08-26]', 330, 660, 30, 0, 'Parti sans prévenir. Pertes ( 1 mois de loyer + charges hiver ).' ),  
+( 18, 2, DEFAULT, 2, '[2024-04-06,]'::daterange, 340, 680, 50, NULL, 'Locataire exemplaire. 1 régul de charge déjà effectuée. Minorée.' ),  
+( 19, 6, DEFAULT, 2, '[2024-05-01,]'::daterange, 300, 600, 50, NULL, 'Locataire exemplaire.1 régul de charge déjà effectuée. Minorée.' ),  
+( 20, 4, DEFAULT, 2, '[2024-10-07,2025-03-13]'::daterange, 340, 680, 50, 0, 'PB relationnel. Invente des pb ( bruit dans les murs ). Déni des remarques des autres. Plusieurs départ à cause de son attitude. Caution réglée en plusieurs fois. Locataire compliqué. Déformation pro. Remarques techniques. Se plaint souvent. Gros nettoyage au départ : murs noirs et odeurs. + charges.' ),
+( 21, 5, DEFAULT, 2, '[2024-10-26,2025-02-10]'::daterange, 280, 560, 50, 100, 'Locataire exemplaire. Absent la plupart du temps.' ),  
+( 22, 3, DEFAULT, 2, '[2024-11-01,2025-03-08]'::daterange, 340, 680, 50, 150, 'Locataire exemplaire. Déménagé pour une autre coloc à ML, à cause de Mr Nallet.' ),   
+( 23, 1, DEFAULT, 2, '[2025-02-01,]'::daterange, 400, 800, 50, NULL, 'Locataire menteuese. Pas d''attestation d''assurance. Absente la plupart du temps.' ),  
+( 24, 5, DEFAULT, 2, '[2025-02-14,]'::daterange, 280, 560, 50, NULL, 'Locataire exemplaire.' ),  
+( 25, 4, DEFAULT, 2, '[2025-06-01,]'::daterange, 280, 560, 50, NULL, 'Locataire exemplaire. PB odeur detecté dans la chambre. 1ere solution : achat deodorant... Efficacité à voir dans la durée.' ); 
  
 
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
