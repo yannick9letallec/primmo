@@ -17,25 +17,33 @@ RETURNS TRIGGER as $$
  BEGIN
   raise notice 'FUNCTION : f_trg_charges_insert WKS ! ';
   raise notice 'Type charge : %', NEW.fk_type_charge;
+
   -- TODO : on vérifie que les dates sont bien adjacentes
+
  SELECT id, periode INTO rid, periode_charge FROM charges WHERE fk_type_charge = NEW.fk_type_charge AND id != NEW.id ORDER BY id DESC LIMIT 1;
 
  IF FOUND THEN  
+
 	raise notice 'FUND :) ';
  	IF NOT NEW.periode -|- periode_charge THEN
-	  if new.fk_type_charge = 1 then
+
+		-- cas impossible. En attente d'une solution spécifique EAU ( estimative / réelle )
+	  	if new.fk_type_charge = 11111 then
 			raise notice 'EAU / Traitement spécifique ( facture estimative et réelles sur la même période ) ';
-	  else
- 	  	raise exception 'Last ID : %, nouvel id : %, Périodes non adjacentes ... ancienne : %, nouvelle : %, inexistante : %', 
-			rid, NEW.id, periode_charge, NEW.periode, OLD.periode;
-	  end if;
+ 	 	ELSIF new.fk_type_charge = 9999 or new.fk_type_charge = 7777 THEN
+ 			raise notice 'Charges Exceptionnelles ( collective ou individuelle ). RAF. '; 	
+	  	else 
+ 	  		raise exception 'Type Charge : %. Last ID : %, nouvel id : %, Périodes non adjacentes ... ancienne : %, nouvelle : %, inexistante : %', 
+			 new.fk_type_charge, rid, NEW.id, periode_charge, NEW.periode, OLD.periode;
+	  	end if;
+
  	 ELSE
- 	  raise NOTICE 'Adjacente OK ( % ) avec la dernière période ( % ) présédente pour le même type de charges ... Continuation.', 
+ 	  	raise NOTICE 'Adjacente OK ( % ) avec la dernière période ( % ) présédente pour le même type de charges ... Continuation.', 
 		NEW.periode, periode_charge;  
  	END IF;
 
  ELSE
-	raise notice 'NOT FUND :( ';
+	raise notice 'NOT FUND :( ( Premier insert pour ce type de charge ).';
  END IF;
 
   -- recherche des charges cloturables
