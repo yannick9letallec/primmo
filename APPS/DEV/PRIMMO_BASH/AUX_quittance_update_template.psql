@@ -2,8 +2,9 @@
 
 \set quittance_tpl `cat ./SCRIPTS/Files/templates/quittance_fichier.md`
 \set quittance_email_tpl `cat ./SCRIPTS/Files/templates/quittance_email.md`
-\set quittances_files `ls -A ./SCRIPTS/Files/QUITTANCES/*`
-\set dir_quittances_nb `ls -A ./SCRIPTS/Files/QUITTANCES/ | wc -l`
+\set quittances_files `ls -A ./SCRIPTS/Files/QUITTANCES`
+\set dir_quittances_nb `ls -A ./SCRIPTS/Files/QUITTANCES | wc -l`
+
 
 \echo "!! DEV / TESTING ENV ONLY SCRIPT !! \n" 
 
