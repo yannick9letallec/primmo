@@ -14,7 +14,7 @@ propriete(){
 				display_or_nil "${res}" "LABEL,SURFACE, NOTE, ADRESSE" propriete
 			;;
 
-			2) # Ajouter ( affiner le modèle ... web app )
+			2) #TODO : Ajouter ( affiner le modèle ... web app )
 
 				label=$( gum input --placeholder "Label ?" )
 				surface=$( gum input --placeholder "Surface Totale, en m2 ?" )
@@ -38,7 +38,7 @@ propriete(){
 				
 				if gum confirm "Souhaitez vous poursuivre et enregistrer les informations ?"
 				then
-					er=$( gum spin --show-error --show-stderr --title "Ecriture des données en cours ..." -- psql -U ${PG_USER} -d $DB -c "INSERT INTO ${SCHEMA}.bien ( label, surface_totale, mise_en_service, teom, config, note ) VALUES ( '${label}', '${surface}', '${date_mise_en_service}', '${teom}', hstore( 'charges_obligatoires', '${charges_arr}' ), '${comment}');" 2>&1 )
+					er=$( gum spin --show-error --show-stderr --title "Ecriture des données en cours ..." -- psql -U ${PG_USER} -d $DB -c "INSERT INTO ${SCHEMA}.bien ( label, surface_totale, mise_en_service, teom, config, note ) VALUES ( '${label}', '${surface}', '${date_mise_en_service}', '${teom}', hstore( 'charges_collectives_obligatoires', '${charges_arr}' ), '${comment}');" 2>&1 )
 
 					if [ $? -eq 0 ] 
 					then
@@ -51,14 +51,14 @@ propriete(){
 				fi
 
 			;;
-			3) # "Modifier Les Charges Obligatoires:3" // affiner le modele / 
+			3) # TODO : "Modifier Les Charges Obligatoires:3" // affiner le modele / 
 				# choix de la propriété
 				prop_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété à impacter :" --label-delimiter=":" )
 
 				charges_oblig=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat(  label, ':', id ) from ${SCHEMA}.type_charge" | gum choose --header="Quelles sont les nouvelles charges obligatoires ?" --no-limit --label-delimiter=":")
 				charges_arr=$( echo $charges_oblig | sed 's/ /,/g' )
 					
-				er=$( gum spin --show-error --show-stderr --title "Enregistrement des modifications en cours ..." -- psql -U ${PG_USER} -d $DB -c "UPDATE ${SCHEMA}.bien set config = '\"charges_obligatoires\" => \"ARRAY[ $charges_arr ]\" ' where id = $prop_id;" 2>&1 )
+				er=$( gum spin --show-error --show-stderr --title "Enregistrement des modifications en cours ..." -- psql -U ${PG_USER} -d $DB -c "UPDATE ${SCHEMA}.bien set config = '\"charges_collectives_obligatoires\" => \"ARRAY[ $charges_arr ]\" ' where id = $prop_id;" 2>&1 )
 				if [ $? -eq 0 ]
 				then
 					confirm_action "OK : Modification Data."  "Attentionx aux impacts sur les charges et les réguls. Nouveau cas : changement de charges obligatoires en cours de route. ( ex : remplacement chaudière par pompe à chaleur )"
