@@ -8,6 +8,7 @@
  * 		charge_est_facturee_sur_annee
  * 		charges_sont_facturees_sur_annee
  * 		verifier_factures_sont_adjacentes
+ * 		verifier_factures_sont_completes
  * 		charges_sont_cloturables
  * 		charges_sont_cloturees
  * 		charge_point_de_situation
@@ -79,7 +80,7 @@ $$
 	return est_couverture_ok;
  end
 $$
-LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo_bash_dev SECURITY DEFINER;
 -- SELECT primmo_bash_dev.charge_est_facturee_sur_annee ( 3, 2024 );
 
 
@@ -150,22 +151,163 @@ $$
    return;
  end
 $$
-LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo_bash_dev SECURITY DEFINER;
 -- SELECT * FROM primmo_bash_dev.charges_sont_facturees_sur_annee ( 1 );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.verifier_factures_sont_adjacentes;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.verifier_factures_sont_adjacentes()
+DROP FUNCTION IF EXISTS primmo_bash_dev.verifier_factures_sont_adjacentes( int, int );
+CREATE OR REPLACE FUNCTION primmo_bash_dev.verifier_factures_sont_adjacentes( bien_id int, tc int )
+RETURNS boolean AS
+$$
+ 	/*
+     RAISE NOTICE 'FUNCTION : verifier_factures_sont_adjacentes pour un bien donné !';
+ 	 * ALGO
+ 	 * precondition :
+ 	 * 		le bien dispose de charges recuperables
+ 	 * 
+ 	 * 	pour chaque type de charge recuperables :
+ 	 * 		on cherche à vérifier, que les factures sont bien adjacentes depuis la date de mise en service
+ 	 */
+
+	/* LIP SQL.
+	*	Nested CTE. The recurse's base case is made from the result of another CTE ( allowing to work the initial dataset ).
+	* 	Recusrives part of CTE must be defined 1st. As understood.
+	* 		+ only inner join ( outer join ko )
+			+ limit clause is not possible 
+	* 	UNION -> ordering is placed at the end of the query block ( can't sub ordering )
+	*
+	*	range_agg ( if card = 1, no gaps, but can overlap )
+	*	range_intersect_agg ( search common periode shared by the ranges in arguments )
+	*	range_merge ( merge range from min( lower ) to max( upper )
+
+	* Testing -|- is a an interline related pb, hence like hierarchical date, temporal data can be work with recursivity ( with dates as pivot point )
+	*/
+	WITH RECURSIVE r_cte AS (
+		-- première CTE ( non recursive ) pour injecter un jeu de données triées dans la cte recursive 
+		with first_id as (
+			SELECT 
+				fk_type_charge, 
+				id, 
+				periode AS p 
+			FROM charges 
+			where fk_type_charge = tc order by id limit 1
+		)
+		SELECT fk_type_charge, id, p FROM first_id f 
+ 
+		UNION
+ 
+		SELECT 
+			c.fk_type_charge, 
+			c.id, 
+			c.periode as p 
+		FROM charges c 
+		inner join r_cte r on r.fk_type_charge = c.fk_type_charge  
+		where  
+			r.id < c.id 
+			and
+		  	r.p -|- c.periode
+	) SELECT 
+		case when ( select count(*) FROM r_cte  ) = ( select count(*) from charges where fk_type_charge = tc ) then
+			TRUE
+		ELSE
+			FALSE
+		end case;
+$$
+LANGUAGE sql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+SELECT verifier_factures_sont_adjacentes( 1, 1 );
+
+
+-- Pour vérifier la bonne saisie, tenant compte de la périodicité des factures et d'un délai de saisie, des factures pour toutes les charges récupérables d'un bien donné.
+-- PARAM : date_j a utiliser uniquement pour les tests
+DROP FUNCTION IF EXISTS primmo_bash_dev.charges_verifier_factures_sont_saisies( int );
+CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_verifier_factures_sont_saisies( bien_id int, d_jour date default current_date )
 RETURNS boolean AS
 $$
  DECLARE
-   
+	types_charges int[];
+	charge int;
+	conf jsonb; 
+	date_mise_en_service date;
+	fact_range datemultirange;
+	delai_saisi_facture int;
+	delai_derniere_facture int;
+	fk_periodicite_facture text;
+	periodicite_facture int;
+	limite_max int; -- valeur statique ( stocke le delai maximale en j au dela duquel on considère incomplet / à actualiser le stock de facture ). On y ajoute la periodicite facture + une marge
  BEGIN
-     RAISE NOTICE 'FUNCTION : verifier_factures_sont_adjacentes WKS !';
-RETURN TRUE;
+ 	/*
+ 	* ALGO
+ 	* precondition :
+ 	* 		le bien dispose de charges recuperables
+ 	* 
+ 	* 	pour chaque type de charge recuperables :
+ 	* 		on cherche à vérifier, que les factures sont bien adjacentes
+ 	* 
+ 	*/
+    RAISE NOTICE 'FUNCTION : charges_verifier_factures_sont_saisies ( param #1 : bien_id )!';
+	
+	if ( select ( select config -> 'charges_recuperables' from bien where id = bien_id ) is null ) then
+		raise exception '[ ERROR ] - Aucune charge récupérable pour le bien à traiter : %', bien_id;
+	end if;
+
+	select 
+		mise_en_service,
+		config -> 'charges_recuperables',
+		config -> 'charges_recuperables' ->> 'delais_saisie_factures'
+	into 
+		date_mise_en_service, 
+		conf,
+		delai_saisi_facture
+	from bien b
+	where id = bien_id;
+	
+	for charge in ( select jsonb_object_keys( jsonb_path_query( conf, '$.charges' ) ) )
+	loop
+		raise notice 'LOOP sur types_charges ... en cours : %. %.', charge, pg_typeof( charge );
+
+		fact_range = ( select range_agg( periode ) from charges where fk_bien = bien_id and fk_type_charge = charge );
+		if fact_range is null then
+			raise notice '[ KO ] - Aucune facture de charge saisie pour le bien à traiter : %, et le type de charge : %.', bien_id, charge;
+			return false;
+		end if;
+		/*
+			* LIP. PG ARRAYs <> forms : ( string_to_array, ARRAY[], ( '{ ... }' )::text[] ). Some only accept litteral, some accept variables. Depending of how the parser works. 
+				fk_periodicite_facture = ( select conf #>> ( '{' || 'charges,' || charge || ',config,periodicite' || '}' )::text[] as C from bien where id = 1  );
+		*/
+		fk_periodicite_facture = ( select conf #>> string_to_array( 'charges,' || charge || ',config,periodicite', ',' ) from bien where id = bien_id  );
+		periodicite_facture = ( select delai_j from periodicite where id_periodicite = fk_periodicite_facture::int );
+
+		raise notice 'FACT Range :%. Date mise en service: %. fk_periodicite_facture: %. periodicite_facture : %.', fact_range, date_mise_en_service, fk_periodicite_facture, periodicite_facture;
+
+		if ( select count( * ) from unnest( fact_range ) ) > 1 then
+			raise warning 'Les factures ne sont pas contigues ( cas rarissime, car un insert trigger vérifie cela ). : %.', fact_range;
+			return false;
+		end if;
+
+		-- sortie si la date de mise en service n'est pas dans le span des factures
+		if ( not fact_range @> date_mise_en_service ) then
+			raise warning 'La date de mise en service n''est pas incluse dans le srange des factures. : ';
+			return false;
+		end if;
+
+		delai_derniere_facture = d_jour - upper( fact_range );
+		limite_max = periodicite_facture + delai_saisi_facture;
+		
+		if delai_derniere_facture > limite_max then
+			raise warning 'delai_derniere_facture : %. limite_max : %.', delai_derniere_facture, limite_max;
+			return false;
+		end if;
+	
+	end loop;
+
+	--
+
+	raise warning '[ OK ] - Tous les cas d''échecs précédents identifiés sont purgés !';
+	RETURN TRUE;
 END
 $$
 LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+-- SELECT verifier_factures_sont_saisies( 1 );
 
 
 -- SSI on a une date de fin de bail pour un locataire donné
@@ -173,7 +315,7 @@ LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEF
 -- FAUX sinon
 -- TODO : lier les charges aux biens / actifs
 DROP FUNCTION IF EXISTS primmo_bash_dev.charges_sont_cloturables;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_sont_cloturables( id_locataire integer )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_sont_cloturables( id_location integer )
 RETURNS boolean AS
 $$
  declare
@@ -186,20 +328,20 @@ $$
  begin
 	 raise notice 'FONCTION : Charges sont cloturables';
   
-	 est_cloture = ( SELECT est_charge_cloture FROM location AS c WHERE id = id_locataire );
+	 est_cloture = ( SELECT est_charge_cloture FROM location AS c WHERE id = id_location );
 	 if est_cloture then 
-	 	raise notice '% Charges déjà cloturée pour le locataire id : %', tab_char,  id_locataire;
+	 	raise notice '% Charges déjà cloturée pour le locataire id : %', tab_char,  id_location;
 		return false;
 	 end if;
 
-    date_fin_bail = ( select upper( periode_occupation) from location where id = id_locataire );
+    date_fin_bail = ( select upper( periode_occupation) from location where id = id_location );
    
   -- la date de fin de bail doit etre incluse dans au moins une période, pour tout type de factures ;
   if date_fin_bail is null then 
-		raise notice '% Bail en cours pour le locataire : %', tab_char, id_locataire; 
+		raise notice '% Bail en cours pour le locataire : %', tab_char, id_location; 
 		return false;
   else 
-		raise notice '% Bail Terminé pour le locataire : %. Fin bail : %', tab_char, id_locataire, date_fin_bail; 
+		raise notice '% Bail Terminé pour le locataire : %. Fin bail : %', tab_char, id_location, date_fin_bail; 
 	if ( select exists( 
 	      select 
 			count(*) 
@@ -209,17 +351,17 @@ $$
 			-- and fk_type_charge = ANY ( type_charge_requis )
 	      	having count(*) = nb_type_charge_requis )
    ) then
- 		raise notice '% Toutes les factures sont disponibles pour le locataire id : %', tab_char, id_locataire;
+ 		raise notice '% Toutes les factures sont disponibles pour le locataire id : %', tab_char, id_location;
 		return true;
     else
-		raise notice '% Factures manquantes pour le locataire id : %', tab_char, id_locataire; 
+		raise notice '% Factures manquantes pour le locataire id : %', tab_char, id_location; 
 		return false;
   	end if;
   end if;
     
  end
 $$
-LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STABLE;
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STABLE;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.charges_sont_cloturees( int );
@@ -228,7 +370,7 @@ RETURNS boolean AS
 $$
  	select EST_CHARGE_CLOTURE from primmo_bash_dev.LOCATION C where id = locataire_id;
 $$
-LANGUAGE sql VOLATILE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE sql VOLATILE SET search_path TO primmo_bash_dev SECURITY DEFINER;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.charge_point_de_situation;
@@ -249,7 +391,7 @@ $$
 		-- delta : cp - pp
 	end
 $$
-LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' security DEFINER;
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.charges_sont_periodes_fusionnables ;
@@ -275,7 +417,7 @@ $$
    return sont_adjacentes;
  end
 $$
-LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 
 
 /*

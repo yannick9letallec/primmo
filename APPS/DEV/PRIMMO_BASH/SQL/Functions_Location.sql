@@ -218,7 +218,7 @@ $$
    select upper( periode_occupation ) from location where id = location_id;
 $$
 LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-
+SELECT date_fin_bail( 10 ) IS NOT null;
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.nb_locataires_present( d );
 CREATE OR REPLACE FUNCTION primmo_bash_dev.nb_locataires_present( d date default current_date )
@@ -412,86 +412,69 @@ $$
 $$
 LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
 
--- PARTITION BY NB_jours_total
+
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.calcul_provisions_payees( integer, date );
 CREATE OR REPLACE FUNCTION primmo_bash_dev.calcul_provisions_payees ( location_id integer, date_nouvelle_regul date DEFAULT now() )
 RETURNS numeric AS
 $$
+ /*  
+  * On cherche les dates limites, les bornes de la période à calculer.... RECHERCHE DE BORNES
+  *  ANALYSE DES CAS :
+  * 	date_debut =
+  * 		régul absente  : date_debut_bail
+  * 		regul presente : date_dernière_regul
+  * 	date_fin =
+  * 		date_nouvelle_regul : si nouvelle régul et bail en cours
+  * 		date_fin_bail 		: si nouvelle régul et bail terminé 
+  */
  declare
   date_debut_calcul date;
   date_fin_calcul date;
   date_fin_bail date;
-  m numeric;
+  m numeric( 10,2 );
  BEGIN
 	 raise notice 'FONCTION : calcul charges provisionnées';
-	 /* REPRISE 
-	  * 
-	  * On cherche les dates limites, les bornes de la période à calculer.... RECHERCHE DE BORNES
-	  *  CAS :
-	  * 	date_debut =
-	  * 		régul absente  : date_debut_bail
-	  * 		regul presente : date_dernière_regul
-	  * 	date_fin =
-	  * 		date_nouvelle_regul : si nouvelle régul et bail en cours
-	  * 		date_fin_bail 		: si nouvelle régul et bail terminé 
-	  * */
-	 
-	 -- date_debut_periode
+ 
 	 date_fin_bail = date_fin_bail( location_id );
 	
 	 IF regularisation_est_presente( location_id ) THEN
 	 	raise notice 'Régularisation présente : date debut = dernière date de regul';
-	 
-	 	IF date_fin_bail IS NULL THEN
-	 		date_debut_calcul = lire_derniere_date_regul( location_id ) + 1;
-	 	ELSE	 	
-	 		IF date_nouvelle_regul >= date_fin_bail THEN  
-	 			date_debut_calcul = date_fin_bail;
-	 		ELSE
-	 			date_debut_calcul = lire_derniere_date_regul( location_id ) + 1;
-	 		END IF;
-	 	END IF;
+		date_debut_calcul = lire_derniere_date_regul( location_id ) + 1;
 	 ELSE
 	 	raise notice 'Régularisation absente : date debut = date début de bail du (co)locataire';
 	 	date_debut_calcul = ( select lower( periode_occupation ) from location where id = location_id );
 	 END IF;
+
 	
-	select upper( periode_occupation ) INTO date_fin_bail from location where id = location_id;
-	
-	-- date_fin_periode
 	IF date_fin_bail IS NULL THEN
 		raise notice 'Bail en cours : date fin = date nouvelle regul ( default to now() )';
 		date_fin_calcul = date_nouvelle_regul;
  	ELSE
  		raise notice 'Bail terminé : ';
-/*
- 		IF date_nouvelle_regul >= date_fin_bail THEN
-	 		raise notice '\t date de régul demandée postérieure à la date de fin du bail : date fin = date fin de bail';
-  			date_fin_calcul = date_fin_bail;
-  		ELSE
-  			date_fin_calcul = date_nouvelle_regul;
-	 	END IF;
-*/
 		date_fin_calcul = date_fin_bail;
 	 END IF;
      	
  	raise notice 'date debut calcul : %, date fin calcul : %', date_debut_calcul, date_fin_calcul;
- 
-	select provision_charge_mensuelle * ( extract( years from age (date_fin_calcul, date_debut_calcul ) ) * 12 )
-	    +
-    ( provision_charge_mensuelle * extract( month from age ( date_fin_calcul, date_debut_calcul ) ) )
-    	+
-    ( ( provision_charge_mensuelle / 30.5 ) * extract( day from age( date_fin_calcul, date_debut_calcul ) ) ) 
-		into m
-	from location  
-	where id = location_id;
+ 	raise notice '%', pg_typeof( date_debut_calcul );
+
+
+ 	-- calcul effectif des provisions réglées par un locataire pour une location donnée.
+	EXECUTE format( 'select provision_charge_mensuelle * ( extract( years from age ( %1$L, %2$L ) ) * 12 )
+		    +
+	    ( provision_charge_mensuelle * extract( month from age ( %1$L, %2$L ) ) )
+	    	+
+	    ( ( provision_charge_mensuelle / 30.5 ) * extract( day from age( %1$L, %2$L ) ) ) 
+		from location  
+		where id = %s', 
+	date_fin_calcul, date_debut_calcul, location_id )
+	into m;
        
    return m;
  end
 $$
 LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
-
+select primmo_bash_dev.calcul_provisions_payees( 10 );
 
 /*
  * l'algo choisi présuppose qu'il n'y a pas d'impayé. Donc, pour tout mois écoulé, une quittance est fournissable.
@@ -566,7 +549,7 @@ $$
 		config -> 'bailleur_adresse',
 		config -> 'bailleur_denomination_sociale',
 		config -> 'quittance_lieux',
-		config -> 'quittance_tpl'
+		config ->> 'quittance_tpl'
 	into adresse_bailleur, bailleur_denomination, lieux_quittance, quittance_tpl
 	from location l 
 	inner join actif a on l.fk_actif = a.id 

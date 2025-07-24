@@ -2,20 +2,22 @@
 /*
  * TODO :
  * 	
- *	
- *
  * LISTE :
+ * 
  * 		regularisation_est_presente
  * 		regularisations_pertinentes
  * 		regularisation_est_pertinente
  * 		lire_derniere_date_regul
- * 		location_lire_regularisation
+ * 		regularisation_lister
  * 		location_lire_lignes_regularisations
+ * 		regularisation_precondition_calcul
+ * 		regularisation_creer
  * 		regularisation_moteur_de_calcul
- * 		
+ * 		regularisation_date_ideale_cloture
+ *  		
  */
-DROP FUNCTION IF EXISTS primmo_bash_dev.regularisation_est_presente;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_est_presente( location_id integer )
+DROP FUNCTION IF EXISTS regularisation_est_presente;
+CREATE OR REPLACE FUNCTION regularisation_est_presente( location_id integer )
 RETURNS boolean AS
 $$
  declare
@@ -29,14 +31,14 @@ $$
 	return regularisation_existe;
  end
 $$
-LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo_bash_dev SECURITY DEFINER;
 
 
 /*
  * Recherche et information des locataire pour qui une régularisation est pertinente
  */
-DROP FUNCTION IF EXISTS primmo_bash_dev.regularisations_pertinentes;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisations_pertinentes()
+DROP FUNCTION IF EXISTS regularisations_pertinentes;
+CREATE OR REPLACE FUNCTION regularisations_pertinentes()
 RETURNS boolean AS
 $$
  declare
@@ -44,7 +46,7 @@ $$
 	
  end
 $$
-LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo_bash_dev SECURITY DEFINER;
 
 /*
  * Pertinentes si : 
@@ -55,8 +57,8 @@ LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEF
  * 		sinon
  * 			des factures existent, qui sont ultérieurs à la date de début de bail 
  */
-DROP FUNCTION IF EXISTS primmo_bash_dev.regularisation_est_pertinente;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_est_pertinente( id_location integer, date_regul text default now() )
+DROP FUNCTION IF EXISTS regularisation_est_pertinente;
+CREATE OR REPLACE FUNCTION regularisation_est_pertinente( id_location integer, date_regul text default now() )
 RETURNS boolean AS
 $$
  declare
@@ -69,16 +71,28 @@ $$
 	date_fin_bail date;
 	periode_location_a_recouvrir daterange; 
 	periode_charges daterange;
+	bien_id int;
  BEGIN
 	 RAISE notice 'FONCTION : Charges Sont Pertinentes.';
-	
+	 bien_id = ( SELECT
+					b.id
+				FROM
+					bien b
+				INNER JOIN actif a ON
+					b.id = a.fk_bien
+				INNER JOIN LOCATION l ON
+					l.fk_actif = a.id
+				WHERE
+					l.id = id_location );
+					
+
 	-- PRECONDITIONS & SORTIES
-	 SELECT EXISTS ( SELECT id FROM location AS c WHERE id = id_location ) INTO location_existe ;
+	 SELECT EXISTS ( SELECT id FROM location WHERE id = id_location ) INTO location_existe ;
 	 IF NOT location_existe THEN 
 	 	RAISE EXCEPTION '% [ KO ] - Location demandée inexistante.', tab_char;
 	 END IF;
 	
-	 est_cloture = ( SELECT est_charge_cloture FROM location AS c WHERE id = id_location );
+	 est_cloture = ( SELECT est_charge_cloture FROM location WHERE id = id_location );
 	 if est_cloture then 
 	 	return false;
 	 end if;
@@ -87,17 +101,24 @@ $$
 	 	RAISE notice '% Charges cloturables, donc pertinentes.', tab_char;
 	 	return true;
 	 end if;
-		
+
+	
 	-- selection de la periode la plus élargie possible des charges disponibles
-	periode_charges  = ( select daterange( min( lower( periode ) ), max( upper( periode ) ) ) from charges where EST_FRACTIONNABLE );
+	periode_charges  = ( select daterange( min( lower( periode ) ), max( upper( periode ) ) ) from charges c inner join bien b on b.id = c.fk_bien where b.id = bien_id );
 	
 	-- absence de charges
-	if upper( periode_charges ) - lower( periode_charges ) is null THEN
+	-- if upper( periode_charges ) - lower( periode_charges ) is null THEN
+	if ( upper( periode_charges ) is null AND lower( periode_charges ) is null ) OR ( isempty( periode_charges ) ) THEN
 		RAISE notice '% Aucunes charges disponibles. Régularisation non pertinente.', tab_char;
 		return false;
 	end if;
+
+	-- cas : aucune charge : le daterange n'est pas considéré empty ( isempty returns false ). isempty() returns true when lower = upper and not included ... so same day
+	if ( upper( periode_charges ) is null AND lower( periode_charges ) is null ) then 
+		periode_charges = daterange( '1900-01-01', '1900-01-01', '[)' );
+	end if;
 	
-	id_regul = ( select max(id) from TEST.REGULARISATION where FK_COLOCATAIRE = id_location );
+	id_regul = ( select max(id) from REGULARISATION where FK_LOCATION = id_location );
 	IF id_regul IS NOT NULL THEN
 		-- contient au moin un type de charge
 		-- pour ceux absents remonter dans les regul eventuellement jusqu'au début du bail
@@ -107,7 +128,7 @@ $$
 		RETURN regularisation_moteur_de_calcul( id_location, 'est_pertinent' );
 	else  
 		-- pas de régul. On cherche des dates de facture supérieures à la date de début de bail du locataire
-		date_debut_bail = ( select lower( PERIODE_OCCUPATION  ) from TEST.COLOCATAIRE C where id = id_location );
+		date_debut_bail = ( select lower( PERIODE_OCCUPATION ) from LOCATION where id = id_location );
 
 		raise notice '% Regularisation non trouvée pour la location : %', id_location, tab_char;
 		raise notice '% Utilisation du début de bail pour la recherche de pertinence : %', date_debut_bail, tab_char;
@@ -127,11 +148,11 @@ $$
 	end if;
  end 
 $$
-STABLE LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+STABLE LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.lire_derniere_date_regul( int );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.lire_derniere_date_regul( location_id integer )
+DROP FUNCTION IF EXISTS lire_derniere_date_regul( int );
+CREATE OR REPLACE FUNCTION lire_derniere_date_regul( location_id integer )
 RETURNS date AS
 $$
  declare
@@ -148,38 +169,61 @@ $$
   return d;
  end
 $$
-LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STABLE;
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STABLE;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.location_lire_regularisation( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.location_lire_regularisation( id_location int )
-RETURNS text  	
+DROP FUNCTION IF EXISTS regularisation_lister( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION regularisation_lister( id_bien int )
+RETURNS TABLE
+( id int, bien_actif text, locataire text, date_regul date, credit_bailleur money, montant_reel_demande money, charges_provisionnees_a_date money, total_individuel money, total_global money, est_soldee boolean )
 AS $$
-	declare
-		rec record;
-	begin
-			raise notice 'FO?CTION : location_lire_regularisation';
-			return 'zoooom';
-	end;
+	SELECT
+		r.id as regul_id,
+		concat( b.label, ' / ', a.label ),
+		concat( p.nom, ' - ', p.prenom ),
+		r.ts_date_regularisation::date,
+		r.credit_bailleur_sur_provision::money,
+		r.montant_reel_demande::money,
+		r.total_charges_provisionnees::money,
+		r.total_charges_reelles_individuelles::money,
+		r.total_charges_reelles_globalles::money,
+		r.est_soldee
+	FROM
+		regularisation r
+	INNER JOIN location l ON l.id = r.fk_location
+	INNER JOIN personas p ON p.id = l.fk_personas
+	INNER JOIN actif a ON a.id = l.fk_actif
+	INNER JOIN bien b ON b.id = a.fk_bien
+	WHERE b.id = id_bien;
 $$ 
-LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER IMMUTABLE;
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER stable;
+-- SELECT * FROM primmo_bash_dev.regularisation_lister( 1 )
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.location_lire_lignes_regularisations( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.location_lire_lignes_regularisations( id_regularisation int )
-RETURNS SETOF primmo_bash_dev.ligne_regularisation --table( id_regul date, provision_de_charge_affectee_a_la_periode_de_regul NUMERIC, total_individuel NUMERIC, total_charges_reelles_globalles NUMERIC )
+DROP FUNCTION IF EXISTS location_lire_lignes_regularisations( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION location_lire_lignes_regularisations( id_regularisation int )
+RETURNS table( id int, type_charge_label text, type_ligne_regul_label text, total money, total_individuel money, date_arret date, note text )
 AS $$
 		select
-			l.*
-		from primmo_bash_dev.ligne_regularisation l 
-		inner join primmo_bash_dev.regularisation r on r.id = l.fk_regularisation
-		where r.id = 5;
+			l.id,
+			tc.label as type_charge,
+			lrt.label as type_ligne_regul,
+			l.montant_total::money,
+			l.montant_individuel::money,
+			l.ts_date_arret::date,
+			l.note
+		from ligne_regularisation l 
+		inner join regularisation r on r.id = l.fk_regularisation
+		inner join type_charge tc on tc.id = l.fk_type_charge
+		inner join ligne_regularisation_type lrt on lrt.id = l.fk_ligne_regularisation_type
+		where r.id = id_regularisation;
 $$ 
-LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER IMMUTABLE;
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER IMMUTABLE;
+-- SELECT * FROM primmo_bash_dev.location_lire_lignes_regularisations( 1 )
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.regularisation_precondition_calcul( int );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_precondition_calcul( IN location_id integer )
+DROP FUNCTION IF EXISTS regularisation_precondition_calcul( int );
+CREATE OR REPLACE FUNCTION regularisation_precondition_calcul( IN location_id integer )
 RETURNS boolean AS
 $$
  begin
@@ -198,9 +242,8 @@ $$
 	return true;
  end
 $$
-LANGUAGE plpgsql VOLATILE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE plpgsql VOLATILE SET search_path TO primmo_bash_dev SECURITY DEFINER;
 -- SELECT primmo_bash_dev.regularisation_precondition_calcul( 7 );
-
 
 
 DROP TYPE IF EXISTS regularisation_out_type CASCADE;
@@ -222,17 +265,20 @@ LANGUAGE plpgsql VOLATILE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
 */
 
 
-DROP FUNCTION IF EXISTS regularisation_creer_pour_location( int );
-CREATE OR REPLACE FUNCTION regularisation_creer_pour_location( IN location_id integer  )
+
+/*
+ * PROXY FUNCTION : Pre Hook pour regularisation_moteur_de_calcul
+ */
+DROP FUNCTION IF EXISTS regularisation_creer( int );
+CREATE OR REPLACE FUNCTION regularisation_creer( IN location_id integer  )
 RETURNS regularisation_out_type AS
 $$
  declare
   montant_regul numeric := 0;
   oResult regularisation_out_type;
  begin
-	raise notice 'FONCTION regularisation_creer_pour_location ( version standart - pas forfait, de moyenne ... ). ';
+	raise notice 'FONCTION regularisation_creer ( version standart - pas forfait, de moyenne ... ). ';
 	-- PRE CONDITIONS & SORTIES ...
-
 
 	if not regularisation_precondition_calcul( location_id ) then
 		oResult.msg = 'KO - Les préconditions pour un appel de charge, réel ou fictif ne sont pas remplies pour le location : ' || location_id || '. ( voir notifications / logs ).';
@@ -244,7 +290,6 @@ $$
   -- regularisation_moteur_de_calcul = fonction en tronc commun avec est_pertinente
   PERFORM regularisation_moteur_de_calcul( location_id, 'calcul' );
   
-
   montant_regul = ( select credit_bailleur_sur_provision from regularisation where FK_COLOCATAIRE = location_id ORDER BY id DESC LIMIT 1 ); 
 
   raise notice 'A REGLER : %', montant_regul;
@@ -254,14 +299,16 @@ $$
   return oResult;
 end
 $$
-LANGUAGE plpgsql VOLATILE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE plpgsql VOLATILE SET search_path TO primmo_bash_dev SECURITY DEFINER;
 
 
 /*
- * calcul : permet d'adapter le retour de la fonction suivant la fonction d'appel
+ * algo_type :
+ * 		calcul : permet d'adapter le retour de la fonction suivant la fonction d'appel
+ * 		pertinence : 
  */
 DROP FUNCTION IF EXISTS regularisation_moteur_de_calcul;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_moteur_de_calcul( IN location_id integer, algo_type TEXT, d date DEFAULT null )
+CREATE OR REPLACE FUNCTION regularisation_moteur_de_calcul( IN location_id integer, algo_type TEXT, date_appel date DEFAULT current_date )
 RETURNS boolean AS
 $$
 	DECLARE
@@ -291,19 +338,19 @@ $$
 	    total_reel numeric := 0;
 	    total_global numeric := 0;
 	    total_global_ind numeric:= 0;
-	    type_charges integer[] = ARRAY[ 1, 2, 3, 8888, 9999 ]; -- appeler la table de config // ARRAY[ 1, 2, 3, 9999 ];
+	    type_charges integer[] = ARRAY[ 1, 2, 3, 8888, 9999, 0000 ]; -- appeler la table de config // ARRAY[ 1, 2, 3, 9999 ];
 	BEGIN
 	raise notice 'FONCTION : regularisation_moteur_de_calcul';
 
 	regularisation_est_cloturable = charges_sont_cloturables( location_id );
 	regularisation_existe := regularisation_est_presente( location_id );
 
-	id_old_regularisation = ( select max(id) from TEST.REGULARISATION where fk_location = location_id );
 	select lower ( periode_occupation ), upper ( periode_occupation ) INTO date_debut_bail, date_fin_bail from location where id = location_id;
 
 	IF algo_type = 'calcul' THEN 
-		provisions_payees = calcul_provisions_payees( location_id, current_date );
+		provisions_payees = calcul_provisions_payees( location_id, date_appel );
 
+		-- pre insert
 		insert into regularisation ( fk_location, ts_date_regularisation, total_charges_provisionnees ) values
 		( location_id, date_regul, provisions_payees ) returning id into id_new_regularisation;
 	
@@ -317,12 +364,15 @@ $$
 	<<types_charges>>
 	FOREACH c IN ARRAY type_charges
 	LOOP
-		select daterange( min( lower( periode ) ), max( upper( periode ) ) ) into periode_charges from charges where fk_type_charge = c AND EST_FRACTIONNABLE;
-	/*
+		periode_charges = ( select daterange( min( lower( periode ) ), max( upper( periode ) ) ) from charges where fk_type_charge = c );
+
+		/*
 		IF date_fin_bail IS NOT NULL THEN
 			periode_charges = '[ lower( periode_charges ), date_fin_bail ]'::daterange; 
-		END IF;*/
+		END IF;
+		*/
 	 
+
 		IF algo_type = 'calcul' THEN
 			IF NOT regularisation_est_cloturable THEN 
 				date_fin_iteration = upper( periode_charges );
@@ -337,7 +387,9 @@ $$
 			END IF;
 		END IF;
 		
+
 		IF regularisation_existe THEN 
+			id_old_regularisation = ( select max(id) from REGULARISATION where fk_location = location_id );
 			raise notice 'Regul Existe : %', id_old_regularisation;
 		
 			-- si un type de charge est absent
@@ -365,10 +417,12 @@ $$
 						IF  r.date_arret::date + 1 <@ periode_charges THEN
 							raise notice 'L apériode du type charge inclus la deernière  date arret du type charge + 1  ...';
 							CASE 
-								WHEN algo_type = 'est_pertinent' THEN 
+								WHEN algo_type = 'pertinence' THEN 
 										RETURN TRUE;
 								WHEN algo_type = 'calcul' THEN 
 										date_debut_iteration = r.date_arret::date + 1;
+								else
+									null;
 							END CASE;
 						END IF; 
 					ELSE
@@ -376,10 +430,12 @@ $$
 						IF  r.date_arret::date + 1 <@ periode_charges AND r.date_arret::date + 1 < date_fin_bail THEN 
 							raise notice 'La dernière date d arret du type charge + 1 jour précède la fin du bail et est incluse dans la période élargie du type charge  ...';						
 							CASE 
-								WHEN algo_type = 'est_pertinent' THEN 
+								WHEN algo_type = 'pertinence' THEN 
 										RETURN TRUE;
 								WHEN algo_type = 'calcul' THEN 
 										date_debut_iteration = r.date_arret::date + 1;
+								else
+									null;
 							END CASE;
 						ELSE
 							raise notice 'La date arret de la période élargie de validité du type de charge est postérieure à la date de fin de bail. RAF  ';
@@ -396,18 +452,22 @@ $$
 			
 					IF lower_inf( periode_charges ) OR upper_inf( periode_charges ) THEN
 							CASE 
-								WHEN algo_type = 'est_pertinent' THEN
+								WHEN algo_type = 'pertinence' THEN
 									CONTINUE;
 								WHEN algo_type = 'calcul' THEN
-									date_debut_iteration = date_debut_bail;										
+									date_debut_iteration = date_debut_bail;	
+								else
+									null;									
 							END CASE;
 					ELSE 
 						IF  date_debut_bail::date <@ periode_charges THEN 
 							CASE 
-								WHEN algo_type = 'est_pertinent' THEN
+								WHEN algo_type = 'pertinence' THEN
 									RETURN TRUE;
 								WHEN algo_type = 'calcul' THEN
 									date_debut_iteration = date_debut_bail;										
+								else
+									null;
 							END CASE;
 						END IF;
 					END IF;					
@@ -421,7 +481,7 @@ $$
 				IF date_arret_charge::date + 1 <@ periode_charges THEN 
 					raise notice 'Une nouvelle facture est disponible, sur la période de charge suivante : %', periode_charges;
 					CASE 
-						WHEN algo_type = 'est_pertinent' THEN 
+						WHEN algo_type = 'pertinence' THEN 
 							IF date_arret_charge::date + 1 < date_fin_bail OR date_fin_bail IS NULL THEN 
 								raise notice 'Bail en cours, ou date_arret_charge < date_fin_bail';
 								RETURN TRUE;
@@ -442,13 +502,15 @@ $$
 							ELSE 
 								date_fin_iteration = upper( periode_charges );
 							END IF;
+						else
+									null;
 					END CASE;
 				ELSE
 					raise notice 'Pas de nouvelles facture disponible';
 					CONTINUE;
 					/*
 					CASE 
-						WHEN algo_type = 'est_pertinent' THEN NULL; -- ON doit laisser l'algo avancer
+						WHEN algo_type = 'pertinence' THEN NULL; -- ON doit laisser l'algo avancer
 						WHEN algo_type = 'calcul' THEN 
 							raise notice 'RAF - Continue LOOP !';
 							CONTINUE;	
@@ -468,6 +530,11 @@ $$
 
 	    	<<periode>>
 	 		LOOP -- temporelle : sur la période ( date debut --- date fin )
+				nb_jour = nb_jour + 1 ;
+		    	nb_loc = ( select nb_locataires_present( d_current ) );	
+		        montant_j  = ( select montant_journalier from charges where d_current::date <@ periode::daterange and fk_type_charge = c );
+
+
 				-- Specifique Charges Individuelles Exceptionnelles
 				if c = 9999 then
 					total_reel = ( select sum( montant ) from charges c where fk_type_charge = 9999 and daterange( date_debut_iteration, date_fin_iteration ) @> c.date_emission::date );	
@@ -479,14 +546,17 @@ $$
 
 					exit periode;
 				end if; 
+				-- Specifique Charges Collectives Exceptionnelles
+				/* TODO : IF 0000 */
 
-				nb_jour = nb_jour + 1 ;
+		
+				-- Spécifique TEOM
+				/* TODO : IF 8888 */
 
-		    	nb_loc = ( select nb_locataires_present( d_current ) );	
-		        montant_j  = ( select montant_journalier from charges where d_current::date <@ periode::daterange and fk_type_charge = c );
 
 				-- pas de facture sur la période, on base le calcul sur un montant arbitraire / forfaitaire / moyenné
-				if montant_j is null then 
+				-- TODO : uniquement si le bail est terminé et que lea regul n'est pas cloturable ( toutes les charges ne sont pas encore facturées )
+				if montant_j is null and date_fin_bail is not null then 
 
 					raise notice '---- Pas de facture disponible';
 					-- dans le cas de l'eau, montant forfaitaire individuel et journalier.
@@ -549,10 +619,12 @@ $$
 				EXIT periode when d_current = date_fin_iteration;
 
 		        d_current = d_current + 1;
+		
+				raise notice '/////////////////////////////////////////////////////////////';
+				raise notice '                   LOOP : Temporel                        ';
+				raise notice '/////////////////////////////////////////////////////////////';
       		END LOOP; -- sur période
  		
-			/* TODO : Traiter le cas des charges facturées directement au locataire */
-
       		raise notice 'Type charge : %, Date debut bail : %, Date fin bail : %, Debut Iteration : %, Fin Iteration : %, date courante dans la boucle : %', c, date_debut_bail, date_fin_bail, date_debut_iteration, date_fin_iteration, d_current;   
       
 			ligne_regularisation_type = 1; -- on réinitialise à la valeur par défault
@@ -562,11 +634,12 @@ $$
 			nb_jour = 0 ;
    
 			raise notice '/////////////////////////////////////////////////////////////';
+			raise notice '                   LOOP : Type Charge                        ';
 			raise notice '/////////////////////////////////////////////////////////////';
  		END IF; 
 	END LOOP; 
 
-	IF algo_type = 'est_pertinent' THEN
+	IF algo_type = 'pertinence' THEN
  		-- aucune pertinence trouvée dans la boucle précédente, dédiées aux charges
  		RETURN false;
  	END IF; 
@@ -590,4 +663,280 @@ $$
     RETURN TRUE;
 	END
 $$
-LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' security DEFINER;
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+
+
+-- LIP / Validation de schéma JSON ( une extension dédiée existe )
+DROP FUNCTION IF EXISTS regularisation_date_ideale_cloture( int );
+CREATE OR REPLACE FUNCTION regularisation_date_ideale_cloture ( id_location int )
+RETURNS date as $$
+ declare
+	bien_id int;
+	charge int;
+	fact_range daterange;
+	bail_periode daterange;
+	date_fin_bail date;
+	d date;
+	date_prochaine_disponibilite date;
+	d_emission date;
+	dates_disponibilites date[];
+	date_butoir date;
+	date_theorique_cloture_naturelle date; -- date ultime d'emission / saisie d'une facture de charge récupérable 
+	delai_saisi_facture int;
+	caution_delai_rbst_legal text; 
+	marge_rbst interval = '1 month'; 
+	fk_periodicite_facture int;
+	periodicite_facture int;
+	delta_bail_prochaine_facture_max int = 0;
+	regularisation_mode_cloture text; -- 'sur_provision' ( optimiser / accelerer le traitement ) // 'sur_facture' ( 3 ans de délai à réception de toutes les factures, avec obligation de justifier au locataire l'appel de regul ) )
+	t int; -- tmp data 
+BEGIN
+	date_fin_bail = date_fin_bail( id_location );
+	if date_fin_bail is null then
+		raise exception '[ KO ] - Bail en cours. Cloture de Regularisation impossible.';
+	end if;
+
+
+	bien_id = ( SELECT b.id FROM bien b INNER JOIN actif a ON b.id = a.fk_bien
+					INNER JOIN LOCATION l ON l.fk_actif = a.id
+					WHERE l.id = id_location );
+	if not charges_verifier_factures_sont_saisies( bien_id ) then
+		raise exception '[ KO ] - Saisie factures en retard.';
+	end if;
+	-- FIN DES CAS DE SORTIE INITIAUX
+
+
+	select
+		config -> 'charges_recuperables' ->> 'delais_saisie_factures',
+		config -> 'charges_recuperables' ->> 'regularisation_mode_cloture'
+	into 
+		delai_saisi_facture,
+		regularisation_mode_cloture
+	from bien b
+	where id = bien_id;
+
+	bail_periode = ( select periode_occupation from location where id = id_location );
+
+/*
+		On considère qu'une date idéale n'a d'interet que sur des regul de cloture ... La presence ou l'absence d'une regul est donc un critère de choix sans importance.
+		On pourrait chercher une date ideale avec un bail en cours. SAns etre impossible, ce travail sur les dates aurait lieu dans le cadre d'un context perpetuellement glissant.
+		De plus, on considère pertinente une régul des lors qu'au moins une nouvelle facture est dispo ... 
+		 -- ABSENCE DE REGUL :
+		if not regul_existe then
+		else
+			raise notice 'TODO : ++++ REGUL <> NULL.';
+			NULL;
+		end if;
+*/
+
+	for charge in ( select jsonb_object_keys( ( config  -> 'charges_recuperables' -> 'charges' ) ) from bien where id = bien_id )
+	loop
+		select 
+			daterange( min( lower( periode ) ), max( upper( periode ) ) ),
+			 max( date_emission )
+		into fact_range, d_emission
+		from charges where fk_bien = bien_id and fk_type_charge = charge;
+
+		fk_periodicite_facture = ( select config -> 'charges_recuperables' #>> string_to_array( 'charges,' || charge || ',config,periodicite', ',' ) from bien where id = bien_id  );
+		periodicite_facture = ( select delai_j from periodicite where id_periodicite = fk_periodicite_facture::int );
+
+		raise notice 'BAIL : %. FACT RANGE : %. TYPE CHARGE : %.', bail_periode, fact_range, charge;
+	/*
+	*/
+		if fact_range @> bail_periode then -- 
+			raise notice '---- BAIL inclus dans la periode de facture pour les charges : %.', charge;
+			raise notice '---- RAF pour ce type de charge. Attente facture inutile. Cloture naturelle OK ( pas de synthetisation ): %.', charge;
+			dates_disponibilites = dates_disponibilites || ( upper( fact_range ) + delai_saisi_facture ); 
+		else
+			raise notice 'CAS NORMAL / recherche de date + choix de synthetisation..';
+			raise notice '---- BAIL non-inclus dans la periode de facture pour les charges ( report ) : %.', charge;
+			date_prochaine_disponibilite = ( select d_emission + periodicite_facture + delai_saisi_facture );
+			
+			-- on garde le delta max pour arriver à une cloture naturelle
+			t = date_prochaine_disponibilite - ( select upper( bail_periode ) );
+			if t > delta_bail_prochaine_facture_max then
+				delta_bail_prochaine_facture_max = t; 
+			end if; 
+
+			raise notice 'date_prochaine_disponibilite : %. delta_bail_prochaine_facture : %.', date_prochaine_disponibilite, delta_bail_prochaine_facture_max;	 
+
+			dates_disponibilites = dates_disponibilites || date_prochaine_disponibilite;
+		end if;
+	end loop;
+	
+	caution_delai_rbst_legal = ( select config ->> 'caution_delai_rbst' as del from type_bail where id = 1 );
+	date_theorique_cloture_naturelle = ( select max( del ) from unnest( dates_disponibilites ) AS del ); 
+
+	raise notice 'caution_delai_rbst_legal : %.', caution_delai_rbst_legal ;
+	raise notice 'delta_bail_prochaine_facture_max : %.', delta_bail_prochaine_facture_max;
+	raise notice 'date_theorique_cloture_naturelle : %.', date_theorique_cloture_naturelle;
+	raise notice 'dates_disponibilites : %.', dates_disponibilites;	
+	raise notice 'regularisation_mode_cloture  : %.', regularisation_mode_cloture ;
+
+	case 
+		when regularisation_mode_cloture = 'sur_provision' then 
+			raise notice 'REGUL MODE = SUR PROVISION';
+
+			if date_theorique_cloture_naturelle < ( date_fin_bail + caution_delai_rbst_legal::interval + marge_rbst ) then
+				raise notice 'REGUL NATURELLE ( possible, mais scenario rare )';	
+				return date_theorique_cloture_naturelle;
+			end if;
+
+			if ( select date_butoir > all ( dates_disponibilites ) ) then
+				-- 100% synthetique ( aucune facture ne sera dispo avant la date_butoir ). Cloturable immédiatement
+				-- TODO : voir si la charge est 'synthetisable' ( en fonction du mode de synthese et des données dispo )
+				-- on suppose que oui !
+				raise notice 'REGUL 100%% SYNTHETIQUE';	
+				return current_date;
+			end if;
+
+			raise notice 'REGUL A SYNTHETISER';
+			raise notice E'\t Recherche de la date la plus proche de la limite ( dfb + delai_legal + marge acceptable )';
+				-- on cherche la date d'emission de la derniere facture qui rentre dans le range ( delai_rbst_legal + marge_rbst )
+				-- on commence par trier le tableau qui contient les dates en fonction des types de charge
+				dates_disponibilites = ( select array( select tab from unnest( dates_disponibilites ) as t(tab) order by tab asc ) );
+				raise notice E'\t dates_disponibilites SORT ASC: %.', dates_disponibilites;	
+
+
+				t = 1;
+				foreach d in ARRAY dates_disponibilites
+				loop 
+					raise notice E'\t\t in loop. t: %. d : %. Date butoir : %.', t, d, date_fin_bail + caution_delai_rbst_legal::interval + marge_rbst;	
+					raise notice E'\t\t .elem : %. ', dates_disponibilites[ t ];
+
+					if d > ( date_fin_bail + caution_delai_rbst_legal::interval + marge_rbst ) then
+						raise notice E'\t\t cas de regul naturelle trouvée ( date de dispo de prochaine fact < date butoir de rbst ).'; 	
+						return dates_disponibilites[ t - 1 ]; -- TODO : test toutes les charges à synthetiser 
+					end if;
+					
+					t = t + 1;
+				end loop;
+
+		else
+			raise notice 'REGUL MODE = HORS PROVISION ( on cherche la date, ou, avec les conditions actuelles, toutes les factures seront théoriquement dispo ( si saisies ).';
+			return date_theorique_cloture_naturelle;
+	end case;
+ 
+	
+ END;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
+COMMENT ON FUNCTION primmo_bash_dev.regularisation_date_ideale_cloture( int ) IS 'pre conditions : bail  terminé ( ou date fin bail présente ) & ( charges à jour & adjacentes ). 
+-- on cherche à profiter de la caution versee pour gérer la dernière regularisartion de charges.
+		--> +++ : simmlifification 
+			-- permet de solder la caution
+			-- restituer au locataire 
+			-- intégreer la regul des charges au plus tot
+			-- alègement mental, limite le suivi, les relances etc
+		--> --- 
+			-- limite de conformité 1 ( le rbst de la caution & la regul des charges sont 2 opérations différentes )
+			-- limite de conformité 2 ( le délai pour que la regul soit effective, peut dépasser le délai légal ).
+			-- une petite marge est acceptable, dans le sens ou un locataire ne se plaindra pas.
+			-- Mais, cela peut mettre le locataire en difficulté ( en attente de sa caution ) 
+			-- impose une solution de ''synthétisation des charges
+	 
+	  En prenant la config du bien, on connaît :
+	  		les type Charge récupérables à considérer
+	  		les périodicités des types de charges récupérables
+
+	  IDEE :
+	  		pour toute charge recupérable : si date fin bail n''est pas incluse dans la dernière période facturée
+	  		alors :
+	  			on cherche la prochaine échéance ( max( upper( periode ) ) ) 
+	  			on confirme que la dfb est bien incluse dans la période ( ce qui doit etre le cas à 100% )
+	  			on stocke la date_prochaine_echeance dans [ date_optimmisee ]
+	  
+	  		en sortie de boucle, [ date_disponibilite ] contient ttes les échéances qand à la disponibilité des factures à venir
+	  		en extraire date_disponibilite_madate_theorique_cloture_naturelleue_cloture_naturelle entre la dfb et la date_disponibilite_max
+	  
+	  		-> On raporte ça au délai légal
+	  			- CLEF DU SPECTACLE -
+	 	 			avec la date optimée :
+	 					on saura exactement :	
+	 						chiffrer naturellement les charges facturables au réel ( facture disponible et incluant la dfb ).
+	 						synthétiser les charges dont le délai de disponibilité des factures est trop long ( hos délai légal )
+	 					lors de la cloture des charges, elle donne le choix de :
+	 						pour temporiser la regul de cloture à la date optimisée ( minimise la synthétisation / maximise la naturalisation )
+	 						choix UI ? Algo decisionnel ?
+	 						de valider la clôture à la date demandée ( le miw naturel / synthetique dépends des conditions )
+	 				
+	  
+	  		-> Confusion entre le rbst de la caution et la gestion des charges récupérables / provisions ( clause dans le bail ) 
+			on s''ajoute une marge ( paramétrée dans le code à 30j )
+	  
+';
+SELECT regularisation_date_ideale_cloture( 23 );
+
+
+/*
+DROP FUNCTION IF EXISTS regularisation_date_ideale_cloture;
+CREATE OR REPLACE FUNCTION regularisation_date_ideale_cloture ( location_id int )
+RETURNS void as $$
+ DECLARE 
+	dfb date;
+	date_debut_recherche date;
+	date_prochaine_disponibilite date;
+	date_disponibilite_max date;
+	date_disponibilite date[];
+	date_theorique_cloture_naturelle int;
+ BEGIN
+	 * 		bail  terminé ( ou date fin bail présente )
+	dfb = ( SELECT date_fin_bail( location_id ) );
+	if dfb is null then
+		raise exception '[ KO ] - La date fin de bail n''est pas nulle.' using hint = 'La date fin de bail doit etre définie pour permettre une recherche de date idéale pour la régularisaztion.'; 
+	end if;
+	 * 		charges à jour & adjacentes
+
+
+	/*
+	 * ALGO
+	 * pre conditions : 
+	 * 
+	 * 
+	 * variable :
+	 * 
+	 * 
+	 * En prenant la config du bien, on connaît :
+	 * 		les type Charge récupérables à considérer
+	 * 		les périodicités des types de charges récupérables
+	 *  
+	 * 
+	 * LEVIER PRINCIPAL : ( présence ou pas de régul )
+	 * SANS REGUL :
+	 *		par type charge => date debut recherche = date debut bail
+	 * AVEC REGUL(S) :
+	 *		par type charge => date debut recherche = dernière date d'arrêt
+	 * 
+	 * 
+	 * IDEE :
+	 * 		pour toute charge recupérable : si date fin bail n'est pas incluse dans la dernière période facturée
+	 * 		alors :
+	 * 			on cherche la prochaine échéance ( max( upper( periode ) ) ) 
+	 * 			on confirme que la dfb est bien incluse dans la période ( ce qui doit etre le cas à 100% )
+	 * 			on stocke la date_prochaine_echeance dans [ date_optimmisee ]
+	 * 
+	 * 		en sortie de boucle, [ date_disponibilite ] contient ttes les échéances qand à la disponibilité des factures à venir
+	 * 		en extraire date_disponibilite_max permet d'obtenir ldate_theorique_cloture_naturelle entre la dfb et la date_disponibilite_max
+	 * 
+	 * 		-> On raporte ça au délai légal
+	 * 			- CLEF DU SPECTACLE -
+	 *	 			avec la date optimée :
+	 *					on saura exactement :	
+	 *						chiffrer naturellement les charges facturables au réel ( facture disponible et incluant la dfb ).
+	 *						synthétiser les charges dont le délai de disponibilité des factures est trop long ( hos délai légal )
+	 *					lors de la cloture des charges, elle donne le choix de :
+	 *						pour temporiser la regul de cloture à la date optimisée ( minimise la synthétisation / maximise la naturalisation )
+	 *						choix UI ? Algo decisionnel ?
+	 *						de valider la clôture à la date demandée ( le miw naturel / synthetique dépends des conditions )
+	 *				
+	 * 
+	 * 		-> Confusion entre le rbst de la caution et la gestion des charges récupérables / provisions ( clause dans le bail )
+	 * 
+	 * 
+	 * 		 
+	 */ 
+	EXCEPTION
+		when others then 
+			RAISE ExCEPTION 'Kinda EXception Test' USING HINT = 'Provide a value of at least 10';
+ END;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
+*/

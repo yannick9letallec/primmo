@@ -5,6 +5,7 @@
  *	actif_tx_occupztion1
  *
  * LISTE :
+ * 		bien_lister_avec_charges_collectives_regularisables
  * 		colocation_calculer_taux_occupation_annuel
  * 		actif_nb_baux
  * 		actif_periodes_vacance
@@ -111,7 +112,21 @@ $$
 LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
 -- SELECT * FROM primmo_bash_dev.colocation_calculer_taux_occupation_annuel( 1 );
 
-
+DROP FUNCTION IF EXISTS primmo_bash_dev.bien_lister_avec_charges_collectives_regularisables();
+CREATE OR REPLACE FUNCTION primmo_bash_dev.bien_lister_avec_charges_collectives_regularisables ()
+RETURNS table( id int, bien_label text ) AS
+$$
+   		select 
+			id,
+			label
+		from bien
+		where config ? 'charges_recuperables'
+		order by id ASC
+$$
+LANGUAGE SQL SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
+SELECT * FROM primmo_bash_dev.bien_lister_avec_charges_collectives_regularisables(  );
+		
+		
 DROP FUNCTION IF EXISTS primmo_bash_dev.bien_nb_baux( int );
 CREATE OR REPLACE FUNCTION primmo_bash_dev.bien_nb_baux ( id_bien int = 1 )
 RETURNS table( id_bien int, id_actif int, LABEL TEXT, nb_baux int ) AS
@@ -130,6 +145,30 @@ LANGUAGE SQL SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
 -- SELECT * FROM primmo_bash_dev.bien_nb_baux( 4 );
 
 
+DROP FUNCTION IF EXISTS primmo_bash_dev.bien_valider_etat_facture ( int );
+CREATE OR REPLACE FUNCTION primmo_bash_dev.bien_valider_etat_facture( id_bien int = 1 )
+RETURNS table( id_bien int, id_actif int, LABEL TEXT, nb_baux int ) AS
+$$
+	/*
+	 * obtenir les charges_recuperables ( si null noop / sortie )
+	 * 1 - verif adjacence
+	 * 		si ok / TRUE
+	 * 		si KO : exit / error ? / msg
+	 * 2 - verif completude
+	 *	 	si ok / TRUE
+	 * 		si KO : exit / error ? / msg 
+	 */
+	select 
+		distinct id_bien as id_bien,
+		a.id as id_actif, 
+		a.label,
+		count( periode_occupation ) over ( partition by a.id ) as nb_baux
+	from primmo_bash_dev.location c
+	right outer join primmo_bash_dev.actif a on c.fk_actif = a.id
+	where a.fk_bien = id_bien
+	order by a.id asc, nb_baux desc;
+$$
+LANGUAGE SQL SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
 /*
 DROP FUNCTION IF EXISTS primmo_bash_dev.bien_bilan_occupation;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.bien_bilan_occupation( )
