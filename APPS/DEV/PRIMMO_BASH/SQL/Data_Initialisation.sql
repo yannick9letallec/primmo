@@ -126,7 +126,7 @@ INSERT INTO actif ( label, fk_bien, surface, est_a_assurer, adresse, note ) VALU
 ( 'Studio 1', 2, 38, TRUE, '28 bis rue du Maréchal Foch, Studio 1, 37 270 Montlouis sur Loire', 'RAS' ),
 ( 'Studio 2', 2, 30, TRUE, '28 bis rue du Maréchal Foch, Studio 2, 37 270 Montlouis sur Loire', '06/2025 : Fenetres à changer à la prochaîne relocation. Dont vasistas SDB. SDB sur vide sanitaire ( puisard ? ). S''y trouve une pompe eau grise, jamais servie ( raccordement passe par la SDB : tuyeau PVC 100mm. ). SDB : Pas d''humidité au plafond, mais équipements métallisés oxydés ( du à la nature froide de la matière. ). Inter SDB HS > Applique avec intérupteur.' ),
 ( 'Studio 3', 2, 20, TRUE, '30 rue du Maréchal Foch, Studio 3, 37 270 Montlouis sur Loire', 'PHOTOS A FAIRE !!! Refait à neuf, fenêtre, coffre, sdb, cuisine, au 01/05/2025. Suite locataire UDAF.' ),
-( 'Studio 4', 2, 20, TRUE, '30 rue du Maréchal Foch, Studio 4, 37 270 Montlouis sur Loire', 'Changer les fenêtres ?' ),
+( 'Studio 4', 2, 20, TRUE, '30 rue du Maréchal Foch, Studio 4, 37 270 Montlouis sur Loire', 'Changer les fenêtres ?. Double vitrage Bois( origine ). 6 ventaux. Meuble Dressing bas de gamme laissé par un locataire. SDB equipéee d''origine sauf cabine de douche : 1er prix 70*70 ( à priori Leroy Merlin ).' ),
 ( 'Studio 5', 2, 28, TRUE, '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire', 'Changer les fenêtres ?' ),
 ( 'Studio 6', 2, 22, TRUE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
 ( 'Local Technique', 1, 20, FALSE, '30 rue du Maréchal Foch, Studio 6, 37 270 Montlouis sur Loire', '' ),
