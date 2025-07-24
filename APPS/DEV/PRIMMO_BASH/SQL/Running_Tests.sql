@@ -367,21 +367,20 @@ CREATE OR REPLACE FUNCTION primmo_bash_test.unit_test_regularisation_date_ideale
 RETURNS SETOF text as $$
  declare
  BEGIN
+	-- le code erreur P0001 ne fonctionne pas ... on laisse à null
 	return query SELECT throws_ok( $aze$ perform regularisation_date_ideale_cloture( 23 ) $aze$, null, '0.0 - Loc id 23 - Bail en cours. Cloture impossible > ERROR' );
 
 	return query SELECT lives_ok( $aze$ UPDATE location SET periode_occupation = daterange( lower( periode_occupation ), current_date ) where id = 23 $aze$, 'PREPA - on génère une fin de bail pour la loc id 2311.' );
 	return query SELECT ok( regularisation_date_ideale_cloture( 23 ) is not null, '1.0 - Loc id 23 - Bail Terminé. Cloture possible. La fonction retourne une valeur.' );	
 	return query SELECT isa_ok( regularisation_date_ideale_cloture( 23 ), 'date', '1.1 - Loc id 23 - Bail Terminé. Cloture possible. La fonction retourne un type date' );
-/*
 
 	-- TEST LIVE D. Rognat ( date fin de bail ancienne, regul cloture 100% naturelle
-	return query SELECT lives_ok( $aze$ UPDATE location SET periode_occupation = daterange( lower( periode_occupation ), '2025-02-02' ) where id = 19 $aze$, 'PREPA - on génère une date fin de bail incluse dans toutes les charges recuperables.' );
+	return query SELECT lives_ok( $aze$ UPDATE location SET periode_occupation = daterange( lower( periode_occupation ), '2025-02-02' ) where id = 19 $aze$, 'PREPA - LOC ID : 19 - on génère une date fin de bail incluse dans toutes les charges recuperables.' );
 	return query SELECT ok( regularisation_date_ideale_cloture( 19 ) = '2025-05-01', '2.0 - Loc id 19 - Bail Terminé. Cloture possible. La fonction retourne une date fixe & déterminable, basée sur les factures connues.' );		
 
-	return query SELECT lives_ok( $aze$ UPDATE location SET periode_occupation = daterange( lower( periode_occupation ), current_date ) where id = 19 $aze$, 'PREPA - on génère une date fin de bail increcente, imposant une cloture synthetique.' );
-	return query SELECT ok( regularisation_date_ideale_cloture( 19 ) > current_date &&  regularisation_date_ideale_cloture( 19 ) < current_date + interval '6 month', '2.1 - Loc id 19 - Bail Terminé. Cloture possible. La fonction retourne une date comprise entre la date courante et les 6 prochains mois...' );
-*/
-	/*
+	return query SELECT lives_ok( $aze$ UPDATE location SET periode_occupation = daterange( lower( periode_occupation ), current_date ) where id = 19 $aze$, 'PREPA - LOC ID : 19 - on génère une date fin de bail increcente, imposant une cloture synthetique.' );
+	return query SELECT ok( regularisation_date_ideale_cloture( 19 ) > current_date AND regularisation_date_ideale_cloture( 19 ) < ( current_date + interval '6 month' ), '2.1 - Loc id 19 - Bail Terminé. Cloture possible. La fonction retourne une date comprise entre la date courante et les 6 prochains mois...' );
+/*
 			TEST CASES
 			les cas de sortie :
 				fin de bail null 
