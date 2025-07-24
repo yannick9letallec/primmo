@@ -7,3 +7,7 @@
 # ARTEFACTS APPLICATIFS
 **/QUITTANCES/**
 **/a_virer*
+**/*.data
+
+
+.gitignore
