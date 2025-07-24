@@ -10,7 +10,7 @@ psql -U ${PG_USER} -d ${DB} -F'|' -P format=unaligned -tc "${1}" | while IFS='|'
 
 	# echo $quittance_nom_fichier
 
-	echo -e ${fichier} | pandoc --wrap=preserve -f markdown -t pdf -o "${quittance_dest_repo}/${nom_fichier}" 
+	pandoc --wrap=preserve -f markdown -t pdf -o "${quittance_dest_repo}/${nom_fichier}" <(echo -e ${fichier} )
 	if [ $? -eq 0 ] 
 	then
 		confirm_action "OK : ${nom_fichier}" ${er}
