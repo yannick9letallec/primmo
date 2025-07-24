@@ -16,48 +16,54 @@
 	-- Inversement
 
 
-INSERT INTO equipement ( 
-id_equipement, fk_categorie_equipement, fk_periodicite_entretient, label, vendu_par, marque, reference, numero_serie, prix_achat, puissance_watt, ts_date_achat, est_entretient_obligatoire, note 
-) VALUES 
-( '01JXPXGSPMBXCW299PQ88NN5PJ', 4, NULL, 'Plaque Vitro-Céramique 2 feux', DEFAULT, 'NOVIDOM', 'NODV3000S ( YL-CD3002 )', 'AMS TAB GC4 20090 0 0 6 5', DEFAULT, 3000, DEFAULT, FALSE, '' ),
-( '01JXQJSKF7YYNNXEP1ZJYR3SSB', 3, NULL, 'Radiateur Soufflant', 'Brico Marché', '?', 'IFH01-33H-13', '?', DEFAULT, 3000 , DEFAULT, FALSE, 'IPX4.' ),
+INSERT INTO	equipement ( id_equipement, fk_categorie_equipement, fk_periodicite, label, vendu_par, marque, reference, numero_serie, prix_achat, puissance_watt, ts_date_achat, est_entretient_obligatoire, note ) VALUES 
+( '01JXPXGSPMBXCW299PQ88NN5PJ', 4, NULL, 'Plaque Vitro-Céramique 2 feux', DEFAULT, 'NOVIDOM', 'NODV3000S ( YL-CD3002 )','AMS TAB GC4 20090 0 0 6 5', DEFAULT, 3000, DEFAULT, FALSE, '' ),
+( '01JXQJSKF7YYNNXEP1ZJYR3SSB', 3, NULL, 'Radiateur Soufflant', 'Brico Marché', '?', 'IFH01-33H-13', '?', DEFAULT, 3000,DEFAULT, FALSE, 'IPX4.' ),
 ( '01JXQJZQ9E27DGT8C2K6WRKXDG', 3, NULL, 'Aspirateur', 'Carrefour ?', 'Elsay', 'JL-C3801ZY', '?', DEFAULT, 550, DEFAULT, FALSE, '.' ),
-( '01JXQKWXTEDNBPR4JSXGXSH706', 3, NULL, 'VMC Autonome & Permanente', 'Leroy Merlin', 'Sauter', 'ZEMU', 'SDB & Cuisine', DEFAULT, 4, DEFAULT, FALSE, 'N° Garantie : 09 77 42 42 42. www.confort-sauter.com. Débit M3 : 50. 18db. ' ),
-( '01JXTH29GV6DXAGS388V7GSRV4', 5, 5, 'Chauffe Eau 100L', '?', 'CICE', 'A861173/861173', '100321390105328', DEFAULT, 1200, DEFAULT, TRUE, 'UF : 416ED. ES-VM100GS-B12MMMW06WWW. 0.6MPa max. IP24' ),
+( '01JXQKWXTEDNBPR4JSXGXSH706', 16, NULL, 'VMC Autonome & Permanente', 'Leroy Merlin', 'Sauter', 'ZEMU', 'SDB & Cuisine', DEFAULT, 4, DEFAULT, FALSE, 'N° Garantie : 09 77 42 42 42. www.confort-sauter.com. Débit M3 : 50. 18db. ' ),
+( '01JXTH29GV6DXAGS388V7GSRV4', 5, 5, 'Chauffe Eau 100L', '?', 'CICE', 'A861173/861173', '100321390105328', DEFAULT, 1200, DEFAULT, TRUE, 'UF : 416ED. ES-VM100GS-B12MMMW06WWW. 0.6MPa max. IP24' ), 
 ( '01JXX39YNYMSMMQHTTH0EVW5GE', 5, 4, 'Chauffe Eau 150L' , 'Leroy Merlin ?', 'ARISTON', 'APL 150 VERT 560 STEA MO EU', '30005190123160 0163687', DEFAULT, 2400, DEFAULT, TRUE, 'IP25. 0.6MPa ( 6bar ). Isolation multicouche.' ),
-( '01JXX3P6ZFJJFPA36NYPZ8YWCX', 5, 4, 'Chauffe Eau 150L' , 'Leroy Merlin ?', 'EQUATION', '871191', '083730097', DEFAULT, 1800, DEFAULT, TRUE, 'IP25. 0.6MPa ( 6bar )' ),
-( '01JY65P785YH5JNDB0KDTYMPGF', 4, 4, 'Hotte Casquette Murale', 'CDiscount', 'EDISON', 'CEH90477B', '', DEFAULT, 40, DEFAULT, FALSE, '90cm. LED : 1.5W. 477m3 / h max. 61db' ),
-( '01JXWQEKX3NHVFGHJ7Z7METWZ5', 4, NULL, 'Plaque Induction 2 Feux', 'Electro Dépôt', 'VALBERG', '983047 - VH 2 T 007C', '', DEFAULT, 3600, DEFAULT, FALSE, '' ),
+( '01JXX3P6ZFJJFPA36NYPZ8YWCX', 5, 4, 'Chauffe Eau 150L' , 'Leroy Merlin ?', 'EQUATION', '871191', '083730097', DEFAULT, 1800, DEFAULT, TRUE, 'IP25. 0.6MPa ( 6bar )' ), 
+( '01JY65P785YH5JNDB0KDTYMPGF', 4, 4, 'Hotte Casquette Murale', 'CDiscount', 'EDISON', 'CEH90477B', '', DEFAULT, 40, DEFAULT, FALSE, '90cm. LED : 1.5W. 477m3 / h max. 61db' ), 
+( '01JXWQEKX3NHVFGHJ7Z7METWZ5', 4, NULL, 'Plaque Induction 2 Feux', 'Electro Dépôt', 'VALBERG', '983047 - VH 2 T 007C', '', DEFAULT, 3600, DEFAULT, FALSE, '' ), 
 ( '01JXQ15PZ1R86GRG2JMTM5T5C8', 2, NULL, 'Cuisinière Electrique Vitro Céramique', '', 'FAGOR', 'FACV1001B', '00305742008723', DEFAULT, 8200, DEFAULT, FALSE, 'Type : 6020CE1 30eMsW. Code Produit : 57420.' ),
 ( '01JXWNF2Y02WN0J1XQ3V0VC9WT', 4, NULL, 'Frigo + Congélateur Externe', 'But Tours Sud', 'FAR', 'CB2623WDW', '', DEFAULT, 1, DEFAULT, FALSE, '' ),
-( '01JXQ1P1KKR7ZCEGKC0BWW4C1K', 4, 4, 'Hotte', 'KLARSTEIN', 'KLARSTEIN', 'Monumenta', DEFAULT, DEFAULT, 1, DEFAULT, FALSE, '' ),
+( '01JXQ1P1KKR7ZCEGKC0BWW4C1K', 4, 4, 'Hotte', 'KLARSTEIN', 'KLARSTEIN', 'Monumenta', DEFAULT, DEFAULT, 1, DEFAULT, FALSE, '' ), 
 ( '01JXQ25CJ11DVEFV44W7QN90SW', 7, NULL, 'Sèche Serviette', 'CASTORAMA', 'GoodHome', 'Solna', DEFAULT, DEFAULT, 1500, DEFAULT, FALSE, '' ),
-( '01JXQ57GWCRMF4HTXM1J930Y62', 4, NULL, 'Plaque Vitro Céramique ( 4 feux )', DEFAULT, 'COOKE & LEWIS', '?', '?', DEFAULT, 6000, DEFAULT, FALSE, '' ),
-( '01JXWQ6VPWN63RX78QEQRPXM69', 4, 4, 'Hotte', 'Electro Dépôt', 'VALBERG', '981892 - FIH 60 MK 302C', '', DEFAULT, 300, DEFAULT, FALSE, '' ),
-( '01JXTGHW5HEJYM88RCB9T1VZER', 4, NULL, 'Frigidaire avec Petit congélateur intégré', '?', 'Hisense', '', '', DEFAULT, 1, DEFAULT, FALSE, 'Compresseur : NO100YVL, n°série : 31133174. R600a Cyclopentane. ' ),
-( '01JXQ5K3S32GPT704K1FHTYW9B', 4, NULL, 'Frigo & Congelateur', DEFAULT, 'Vedette', 'Annapurna', 'RF360-1C01A-00VEE1 A3054 053172', DEFAULT, 1, DEFAULT, FALSE, '' ),
-( '01JY66R57Z6M7W8WNVCZ2HF4ME', 5, NULL, 'Radiateur Inertie Céramique', '?', 'CONCORDE', 'Belaroc', '421AA6128C00', DEFAULT, 1, DEFAULT, FALSE, '' ),
-( '01JY67TE11YQEWAK5TSBDSRH3Y', 15, NULL, 'Pompe d''Evacuation', '?', 'SPID''O', 'CDW-400-STORM', '421AA6128C00', DEFAULT, 400, DEFAULT, FALSE, '7000l/h max. Type raccord : M40/49. IP8.' ),
-( '01JY683YZM6N3X12HP0WM6KN5N', 5, NULL, 'Luminaire Applique Murale', 'IKEA', 'IKEA', 'VAGLANGD', '10937', DEFAULT, 10, DEFAULT, FALSE, '' ),
+( '01JXQ57GWCRMF4HTXM1J930Y62', 4,  NULL, 'Plaque Vitro Céramique ( 4 feux )',  DEFAULT,  'COOKE & LEWIS',  '?',  '?',  DEFAULT,  6000,  DEFAULT,  FALSE, '' ),
+( '01JXWQ6VPWN63RX78QEQRPXM69',  4,  4,  'Hotte',  'Electro Dépôt',  'VALBERG', '981892 - FIH 60 MK 302C',  '',  DEFAULT, 300, DEFAULT, FALSE, '' ),
+( '01JXTGHW5HEJYM88RCB9T1VZER', 4,  NULL, 'Frigidaire avec Petit congélateur intégré', '?', 'Hisense', '', '', DEFAULT, 1, DEFAULT, FALSE, 'Compresseur : NO100YVL, n°série : 31133174. R600a Cyclopentane. ' ),
+( '01JXQ5K3S32GPT704K1FHTYW9B', 4, NULL, 'Frigo & Congelateur', DEFAULT, 'Vedette', 'Annapurna', 'RF360-1C01A-00VEE1 A3054 053172', DEFAULT, 1, DEFAULT, FALSE, '' ), 
+( '01JY66R57Z6M7W8WNVCZ2HF4ME', 5, NULL, 'Radiateur Inertie Céramique', '?', 'CONCORDE', 'Belaroc', '421AA6128C00', DEFAULT, 1, DEFAULT, FALSE, '' ), 
+( '01JY67TE11YQEWAK5TSBDSRH3Y', 15, NULL, 'Pompe d''Evacuation', '?', 'SPID''O', 'CDW-400-STORM', '421AA6128C00', DEFAULT, 400, DEFAULT, FALSE, '7000l/h max. Type raccord : M40/49. IP8.' ), 
+( '01JY683YZM6N3X12HP0WM6KN5N', 5, NULL, 'Luminaire Applique Murale', 'IKEA', 'IKEA', 'VAGLANGD', '10937', DEFAULT, 10, DEFAULT, FALSE, '' ), 
 ( '01JY688TS6XTRD77K97XF1D4WF', 14, NULL, 'Radiateur Bain Huile', 'LIDL', 'Silver Crest', 'SOR 2400 D2', '', DEFAULT, 2400, DEFAULT, FALSE, 'IAN 338590_2001' ),
-( '01JY68GRDMJ7EV2N2NJJHZPEK9', 4, 4, 'Frigo Top', 'Brico Dépôt ( Tours SUD )', 'VALBERG', 'Réfrigirateur Compact', '( ref modèle : 977328 ) 977328_TT 4* 102 E W742C', DEFAULT, 139000, DEFAULT, FALSE, 'C° Annuelle' ),
-( '01JY6Z8A5S2A5CJ5GJM8NW601E', 2, NULL, 'Spot Extérieur ( PIR )', 'Leroy Merlin Tours Nord', 'STEINEL', 'XLED ONE Sensor ', '636831', DEFAULT, 23.5, DEFAULT, FALSE, 'T° Lumière : 3000K. Durée de vie : 50000h. IP44. ' ),
-( '01JY700DR5RPNR8W73A1A5MZBE', 2, NULL, 'Appliques Murales', 'IKEA', 'IKEA', 'SOLKLINT ', '', DEFAULT, 10, DEFAULT, FALSE, '' ),
-( '01JY7065CSBNFXW1XYMGKCZ71S', 14, NULL, 'Plafonnier Suspendu ( 3 corps )', 'IKEA', 'IKEA', 'HOGVIND', '', DEFAULT, 40, DEFAULT, FALSE, '' ),
+( '01JY68GRDMJ7EV2N2NJJHZPEK9', 4, 4, 'Frigo Top', 'Brico Dépôt ( Tours SUD )', 'VALBERG', 'Réfrigirateur Compact', '( ref modèle : 977328 ) 977328_TT 4* 102 E W742C', DEFAULT,  139000, DEFAULT, FALSE, 'C° Annuelle' ),
+( '01JY6Z8A5S2A5CJ5GJM8NW601E', 2, NULL, 'Spot Extérieur ( PIR )', 'Leroy Merlin Tours Nord', 'STEINEL', 'XLED ONE Sensor ', '636831', DEFAULT, 23.5, DEFAULT, FALSE, 'T° Lumière : 3000K. Durée de vie : 50000h. IP44. ' ), 
+( '01JY700DR5RPNR8W73A1A5MZBE', 2, NULL, 'Appliques Murales', 'IKEA', 'IKEA', 'SOLKLINT ', '', DEFAULT, 10, DEFAULT, FALSE, '' ), 
+( '01JY7065CSBNFXW1XYMGKCZ71S', 14, NULL, 'Plafonnier Suspendu ( 3 corps )', 'IKEA', 'IKEA', 'HOGVIND', '', DEFAULT, 40, DEFAULT, FALSE, '' ), 
 ( '01JYBP2D5ZCCAFW4SZQHW6DC2W', 14, NULL, 'Sèche Serviette ( + Soufflerie )', '?', 'Worldsat', '?', 'DAW1500WT152DT', DEFAULT, 1500, DEFAULT, FALSE, 'IP24. Norme Installation : C15-100.' ),
-( '01JYXNHH990HMW8YT4A7Y7807B', 3, NULL, 'VMC Hygro A & B', 'Dupont VMC ( poseur )', 'NATHER', 'Infinity', 'N°73/01-CHY5-2283', DEFAULT, 45.5, DEFAULT, FALSE, 'IPX2.' ),
-( '01JYXNS1GJVS7DM30BGA23XE62', 5, NULL, 'CHAUFFE EAU 100L', 'Récup ( Origine : Thouars 1er )', 'OLYMPIC', '861137', '034450858', DEFAULT, 1200, DEFAULT, FALSE, '0.6MPa max. N° Constructeur NF : 416.' ),
-( '01JYXPETYP4WVYCDEBSJFTSDGR', 5, NULL, 'Luminaire ( Applique murale à détecction de présence )', 'Castorama ?', 'COLOURS', 'Ops ( GPCL-RYE30 )', '3663602802747', DEFAULT, 13, DEFAULT, FALSE, '0.6MPa max. N° Constructeur NF : 416.' );
+( '01JYXNHH990HMW8YT4A7Y7807B', 16, NULL, 'VMC Hygro A & B', 'Dupont VMC ( poseur )', 'NATHER', 'Infinity', 'N°73/01-CHY5-2283', DEFAULT, 45.5, DEFAULT, FALSE, 'IPX2.' ), 
+( '01JYXNS1GJVS7DM30BGA23XE62', 5, NULL, 'CHAUFFE EAU 100L', 'Récup ( Origine : Thouars 1er )', 'OLYMPIC', '861137', '034450858', DEFAULT, 1200, DEFAULT, FALSE, '0.6MPa max. N° Constructeur NF : 416.' ), 
+( '01JYXPETYP4WVYCDEBSJFTSDGR', 5, NULL, 'Luminaire ( Applique murale à détecction de présence )', 'Castorama ?', 'COLOURS', 'Ops ( GPCL-RYE30 )', '3663602802747', DEFAULT, 13, DEFAULT, FALSE, '0.6MPa max. N° Constructeur NF : 416.' ), 
+( '01K0YQ8QZ7W0RDEXMZYBTR80YN', 5, NULL, 'Radiateur Electrique', 'Castorama ?', 'Blyss', 'HE10FT', '20W4401946', DEFAULT, 1000, DEFAULT, FALSE, 'IP24' ),
+( '01K0YQK6YPG17W928GW6W14Z14', 16, NULL, 'VMC Murale ( extraction ) & A commande', '?', '?', DEFAULT, DEFAULT, DEFAULT, 40, DEFAULT, FALSE, '' ),
+( '01K0YQT4A7W5M6FTY716H4VJ5C', 7, NULL, 'Cabine de douche', 'Castorama ?', 'Aurlane ?', '?', DEFAULT, DEFAULT, DEFAULT, FALSE, '1er prix LM ou Casto. 70*70*220' ),
+( '01K0YQXDHN9Y9R8VPR9GXG1DGA;', 4, NULL, 'Machine à laver', '?', 'Vedette', 'VLT5111W', DEFAULT, DEFAULT, DEFAULT, FALSE, '' ),
+( '01K0YR19GXHZHPB3F8WB8WTRVD;', 4, NULL, 'Frigo TOP', '?', 'COLDIS', 'COTTF90A+ ( XR-10' ), 'DEFAULT', 500, DEFAULT, FALSE, '90L. Gaz frio : R600s. Mousse isolante : cyclopenthane. Congélateur : 2 kg.' );
 
+
+
+01K0YQK6YPG17W928GW6W14Z14
 
 -- chaudière
 INSERT INTO equipement ( 
-id_equipement, fk_categorie_equipement, fk_periodicite_entretient, label, vendu_par, marque, reference, numero_serie, prix_achat, ts_date_achat, est_entretient_obligatoire, est_commun, note 
-) VALUES 
+id_equipement, fk_categorie_equipement, fk_periodicite, label, vendu_par, marque, reference, numero_serie, prix_achat, ts_date_achat, est_entretient_obligatoire, est_commun, note 
+) VALUES  
 ( '01JXWWAZ8JCDA7JPDJB51AFK6G', 5, 4, 'Chaudière Gaz Haute Performance', 'Bonnargent SARL', 'VAILLANT', 'EcoCompact Senso COMFORT VRC72Of/2', '212226 / 0020260929 / 0953009714NS ( ou 5 )', DEFAULT, DEFAULT, TRUE, TRUE, '' );
 
 INSERT INTO equipement ( 
-id_equipement, fk_categorie_equipement, fk_periodicite_entretient, label, vendu_par, marque, reference, numero_serie, prix_achat, ts_date_achat, est_entretient_obligatoire, note 
+id_equipement, fk_categorie_equipement, fk_periodicite, label, vendu_par, marque, reference, numero_serie, prix_achat, ts_date_achat, est_entretient_obligatoire, note 
 ) VALUES 
 ( '01JXQ03S82SMN9W2JR3F0PS8J5', 3, NULL, 'Multitool', 'Leroy Merlin', 'Ryobi', 'R18MT Type 2', DEFAULT, DEFAULT, DEFAULT, FALSE, '' ),
 ( '01JXQ0BWR7KXSG4VVP34DEJGT9', 7, NULL, 'WC', 'Castorama', 'GoodHome', 'Cavally / 3663602690467', DEFAULT, DEFAULT, DEFAULT, FALSE, '' ),
@@ -159,7 +165,13 @@ INSERT INTO equipement_suivi_etat ( fk_id_equipement, fk_etat_equipement, note )
 ( '01JYBP2D5ZCCAFW4SZQHW6DC2W', 1, '' ),
 ( '01JYXNHH990HMW8YT4A7Y7807B', 2, '' ),
 ( '01JYXNS1GJVS7DM30BGA23XE62', 3, '' ),
-( '01JYXPETYP4WVYCDEBSJFTSDGR', 1, '' );
+( '01JYXPETYP4WVYCDEBSJFTSDGR', 1, '' ),
+( '01K0YQ8QZ7W0RDEXMZYBTR80YN', 2, '' ),
+( '01K0YQK6YPG17W928GW6W14Z14', 3, '' ),
+( '01K0YQXDHN9Y9R8VPR9GXG1DGA', 4, '' ),
+( '01K0YR19GXHZHPB3F8WB8WTRVD', 2, '' );
+
+
 
 
 INSERT INTO equipement_association_actif ( fk_id_equipement, fk_id_actif, ts_date_debut, note ) VALUES
@@ -222,7 +234,11 @@ INSERT INTO equipement_association_actif ( fk_id_equipement, fk_id_actif, ts_dat
 ( '01JYBP2D5ZCCAFW4SZQHW6DC2W', 12, '2021-10-25', '' ),
 ( '01JYXNHH990HMW8YT4A7Y7807B', 29, '2025-09-01', '' ),
 ( '01JYXNS1GJVS7DM30BGA23XE62', 29, '2025-09-01', '' ),
-( '01JYXPETYP4WVYCDEBSJFTSDGR', 9, '2025-09-01', '' );
+( '01JYXPETYP4WVYCDEBSJFTSDGR', 9, '2025-09-01', '' ),
+( '01K0YQ8QZ7W0RDEXMZYBTR80YN', 11, '2022-01-01', '2 éléments. Etat similaires.' ),
+( '01K0YQK6YPG17W928GW6W14Z14', 11, '2010-01-01', '' ),
+( '01K0YQXDHN9Y9R8VPR9GXG1DGA', 11, '2010-01-01', 'Dans la SDB. Négo départ locataire.' ),
+( '01K0YR19GXHZHPB3F8WB8WTRVD', 11, '2010-01-01', '' );
 
 
 -- ML Chaudière ( partagée )
