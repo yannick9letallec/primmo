@@ -80,11 +80,12 @@ display_or_nil () {
 	local data="${1}"
 	local cols="${2}"
 	local domain="${3}"
+	local print="${4}"
 
 
 	if [[ -n ${1} ]]
 	then 
-		echo -e "${data}" | gum table --columns="${2}" # --widths='30,30,10,180' 
+		echo -e "${data}" | gum table --columns="${2}" ${print} # --widths='30,30,10,180' 
 	else
 		nil_data "Aucun(e) ${domain^^} trouvé(e)"
 	fi
