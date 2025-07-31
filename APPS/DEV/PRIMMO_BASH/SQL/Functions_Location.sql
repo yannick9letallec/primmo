@@ -16,6 +16,8 @@
  * 		bilan_occupation
  * 		calcul_provisions_payees
  * 		quittance_generer
+ * 		location_ajouter_tiers
+ * 		location_ajouter
  */
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires( int, text, text, text, text, text ) RESTRICT;
@@ -781,6 +783,34 @@ AS $$
 	end
 $$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security DEFINER;
 COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Gère l''émission d''une relance d''attestation d''assurance habitation, si besoin. ( Défault, périmée, alerte )';
+
+
+DROP function IF EXISTS primmo_bash_dev.location_ajouter ( location_small ) CASCADE;
+CREATE OR REPLACE function primmo_bash_dev.location_ajouter ( l location_small )
+returns int 
+AS $$
+		-- type can't expand to to the datarenga -- composite system type in composite user type ... Manual work is required
+		-- TODO : LIP : on neat trick suggested by ChatGPT, is to convert the type to jsonb, modify the daterange inside, then convert it back...
+		insert into location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, caution_nb_versement, note ) values 
+		( l.id_personas, l.id_actif, l.id_resa, l.type_bail, daterange( l.date_debut_bail, null ), l.loyer_hc, l.caution, l.charges, l.caution_n_fois, l.note ) returning id;
+
+-- daterange( date_debut_bail, null )
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev,public security DEFINER;
+COMMENT ON FUNCTION primmo_bash_dev.location_ajouter IS 'FUNCTION. Permet d''ajouter une location.';
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.location_ajouter_tiers ( integer, personas_small ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.location_ajouter_tiers( id_loc integer, p personas_small ) 
+RETURNS int AS $$
+ 	declare
+		id_pers int;
+	begin
+		id_pers=( select personas_ajouter( p ) );
+		insert into location_tiers  ( fk_location, fk_personas ) values ( id_loc, id_pers ) returning id;
+	end
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security DEFINER;
+COMMENT ON FUNCTION primmo_bash_dev.location_ajouter_tiers IS 'FUNCTION. Permet d''ajouter un tiers à une location ... garant ... ( tout profil hors locataire ).';
+
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.assurance_attestaion_generer_corp_email ( integer ) CASCADE;
