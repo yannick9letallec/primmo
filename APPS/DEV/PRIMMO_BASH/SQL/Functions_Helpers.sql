@@ -2,8 +2,6 @@
  *
  * TODO :
  * 	
- *	
- *
  * LISTE :
  * 		lire_dernier_jour_du_mois
  * 		num_to_words_lang
@@ -13,7 +11,6 @@
  * 		quittance_periode_arret
  *  		
  */
-
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lire_dernier_jour_du_mois( date ) CASCADE;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lire_dernier_jour_du_mois( d date ) 
@@ -125,4 +122,13 @@ COMMENT ON FUNCTION primmo_bash_dev.quittance_periode_arret IS 'HELPER FUNCTION.
 -- SELECT primmo_bash_dev.quittance_peeriode_arret( 3 );
 
 
+DROP function IF EXISTS primmo_bash_dev.personas_ajouter ( ) CASCADE;
+CREATE OR REPLACE function primmo_bash_dev.personas_ajouter ( denom denomination, role app_role, nom text, prenom text, email text, note text ) 
+returns int 
+AS $$
+
+	insert into personas ( denomination, role, nom, prenom, email, note ) values ( denom, role, nom, prenom, email, note ) returning id;
+
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev,public security DEFINER;
+COMMENT ON FUNCTION primmo_bash_dev.personas_ajouter IS 'FUNCTION. Permet d''ajouter une personas.';
 
