@@ -1,15 +1,24 @@
 #!/bin/bash
-
 # TODO :
 # 	TF
 # 	Liasse Document
 # 	DDT
 # 	Charges Partagées ? Eau ? Elec ?
+#
+# NOTE: 
+# 	x request may have been reported, and played inside a transaction, but they build up on each other ( aka are dependent from each other aka serial execution is required ).
+# 	so, there is a link between transaction and sql statement dependency ( kind a repeatable read )
+# 	Step may be kept > involving capacity to restart at this point. Or all or nothing scenario.
+# 	Choosen pattern is fine, with the default to generate gaps in sequences ( because they are auto incremental ), on error / deletes.  = manual rollback.
+# 	SQL / SCHEMA Design speaking : it's another reason to avoid auto incrementing id. ( gap may appear, replication is riskier, id may not be actualized on insert requiring manual update ( alter ... restart ... )
+# 	LIP : 1st PG Composite type. personas_small, Derived from the table personas. Allow to share definition between pg sp. BE side, functions needs to be called with ( row( $var1, $var2, $var3 ... n ) ).
+# 	Composite types are like table ...without any constraints. For constraint use DOMAINS.
+# 	This brings the question, what is the difference between pg object ROW & RECORD.
 propriete(){
 		P=$(gum choose --header="Que souhaitez vous faire ?" --label-delimiter=":" "Lister Propriétées:1" "Lister Actifs:4" "Réserver Actif:5" "Annuler Réservation Actif:6" "Lister Réservation Actif:7" "Confirmer Réservation Actif:8" "Actif Déclarer Inventaire Complet:9" "Actif Déclarer Inventaire Incomplet:12" "Actif Lister Statut Inventaire:11" "Retour:10" )
 
 		case $P in
-			1)
+			1) # Lister proprietes
 				res=$( psql -U ${PG_USER} -d $DB --csv -tc "select label, concat( surface_totale, ' m2' ) as surface, note, config -> 'propriete_adresse' as adresse from ${SCHEMA}.bien" )
 				display_or_nil "${res}" "LABEL,SURFACE, NOTE, ADRESSE" propriete
 			;;
@@ -66,7 +75,7 @@ propriete(){
 					error  "KO : Erreur en modifiant les données :" "$er"
 				fi
 			;;
-			4)
+			4) # Lister les actifs
 				echo "Choisissez une propriété :"
 				prop_id=$( propriete_choisir )
 
@@ -95,8 +104,7 @@ propriete(){
 				# 	;;
 				# esac
 			;;
-			5)
-				# Ajouter une réservation
+			5) # Ajouter une réservation
 				prop_id=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( label, ':', id ) from ${SCHEMA}.bien" | gum choose --header="Choisissez la propriété :" --label-delimiter=":" )
 
 				actif_id=$( psql -U ${PG_USER} -d $DB --csv -tc "select concat( label, ':', id ) from ${SCHEMA}.actif where fk_bien = $prop_id" | gum choose --label-delimiter=':' --header="Choisissez l'actif à réeerver :" )
@@ -120,32 +128,117 @@ propriete(){
 					exec "$0"
 				fi
 				;;
-			6)
-				# Annuler une réservation
-				id_resa=$( psql -U ${PG_USER} -d $DB --csv -tc "select concat( denomination_reservataire, ':', id ) from ${SCHEMA}.reservation" | gum choose --label-delimiter=':' --header='Choisissez la résevation à annuler :' )
-				
-				if gum confirm "Confirmer l'annulation de la réservation n° ${id_resa} ?"
+			6) # Annuler une réservation
+				res=$( psql -U ${PG_USER} -d $DB -tc "select concat( denomination_reservataire, ':', id ) from ${SCHEMA}.reservation;" )
+				if [[ -z $res ]] 
 				then
-					er=$( gum spin --show-error --show-stderr --title "Ecriture des données en cours ..." -- psql -U ${PG_USER} -d $DB -c "delete from ${SCHEMA}.reservation where id = ${id_resa};" 2>&1 )
-
-					if [ $? -eq 0 ] 
-					then
-						confirm_action "OK : Réservation Supprimée."
-					else
-						error  "KO : Réservation Non Supprimée." "${er}"
-					fi
+					nil_data "Aucune réservation en cours ... "
+					exec $0
 				else
-					exec "$0"
-				fi
 
+					id_resa=$(  echo $res | gum choose --label-delimiter=':' --header='Selectionnez la réservation à annuler : ' )
+
+					if gum confirm "Confirmer l'annulation de la réservation n° ${id_resa} ?"
+					then
+						er=$( gum spin --show-error --show-stderr --title "Ecriture des données en cours ..." -- psql -U ${PG_USER} -d $DB -c "delete from $SCHEMA.reservation where id = $id_resa ; " 2>&1 )
+	
+						if [ $? -eq 0 ] 
+						then
+							confirm_action "OK : Réservation Supprimée."
+						else
+							error  "KO : Réservation Non Supprimée." "${er}"
+						fi
+					else
+						exec "$0"
+					fi
+				fi
 				;;
-			7)
-				# Lister les réservation
+			7) # Lister les réservation
 				res=$( psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.actif_lister_reservation()" ) 
-				display_or_nil "${res}" "PROPRIETE,ACTIF,DENOMINATION_RESERVATAIRE, DATE_CREATION, DATE_PEREMPTION, MONTANT_ARRHES, NOTE" reservation
+				choose_or_nil "${res}" "PROPRIETE,ACTIF,DENOMINATION_RESERVATAIRE, DATE_CREATION, DATE_PEREMPTION, MONTANT_ARRHES, NOTE" reservation 
 
 				;;
 			8) # Confirmer une réservation
+				err=0
+				res=$( psql -U ${PG_USER} -d $DB -tc "select concat( denomination_reservataire, ':', id ) from ${SCHEMA}.reservation where not est_confirme;" )
+				if [[ -z $res ]] 
+				then
+					nil_data "Aucune réservation en cours ... "
+					exec $0
+				else
+					id_resa=$(  echo $res | gum choose --label-delimiter=':' --header='Selectionnez la réservation à confirmer : ' )
+					id_actif=$( psql -U ${PG_USER} -d $DB -Atc "select fk_actif from ${SCHEMA}.reservation where id = $id_resa" )
+
+
+					# 1.0 Prepa ajout du locataire
+					ajouter_personas_form 'locataire'
+					# 1.1 Ajout du locataire
+	
+					IFS=,
+					# personas array is expanded with value separated by , ( IFS )
+					id_new_personas=$(  psql -U ${PG_USER} -d $DB -Atc "select ${SCHEMA}.personas_ajouter( row( ${personas[*]} ) );" )
+					if [[ $? -eq 0 ]]; then
+						confirm_action "[ OK ] Nouveau Locataire enregistrée !"
+					else
+						error "[ KO ] : Erreur lors de l'enregistrement du nouveau locataire."
+						err=1
+					fi
+
+
+					# 2.0 Prepa ajout de la location
+					ajouter_location_form $id_new_personas $id_actif $id_resa 
+					# 2.1 Ajout de la location
+					id_new_location=$( psql -U ${PG_USER} -d $DB -Atc "select ${SCHEMA}.location_ajouter( row( ${location[*]} ) );" )
+					if [[ $? -eq 0 ]]; then
+						confirm_action "[ OK ] Nouvelle Location enregistrée !"
+					else
+						error "[ KO ] : Erreur lors de l'enregistrement de la nouvelle location."
+						err=1
+					fi
+
+
+					# 3 - TIERS
+					while gum confirm "Ajouter un tiers à la nouvelle location ?"; do
+						# 3.0 - Prepa Ajout tiers liés au bail ?
+						ajouter_personas_form 
+						# 3.1 - Ajout tiers liés au bail ?
+						id_new_location_tiers=$( psql -U ${PG_USER} -d $DB -Atc "select ${SCHEMA}.location_ajouter_tiers( $id_new_location, row( ${personas[*]} ) );" )
+
+						if [[ $? -eq 0 ]]; then
+							confirm_action "[ OK ] Tiers enregistré ! ( id tiers : $id_new_tiers ) "
+						else
+							error "[ KO ] : Erreur lors de l'enregistrement du tiers ( id tiers : $id_new_tiers )."
+							err=1
+						fi
+					done
+
+					psql -U ${PG_USER} -d $DB -Atc "update ${SCHEMA}.reservation set est_confirme = true where id = ${id_resa} ) );"
+					if [[ $? -ne 0 ]]; then
+						error "[ KO - 1 ] : MAJ du statut de la réservation vers est_coonfirme. Veuillez prévenir le développeur."
+					fi	
+
+					# 5 - Confirmation & Report de la gestion des erreurs et du reset 
+					if [[ $err -eq 0 ]]; then
+						confirm_action "[ OK ] Locataire et location enregistrée !"
+					else
+						error "[ KO - 1 ] : Une ou des erreurs sont apparues lors de l'enregistrement du locataire et de la location. Veuillez prévenir le développeur."
+						error "[ KO - 2 ] : Toutes les données temporaires sont supprimées ( locataire, location, tiers ... )."
+						cancel=$( psql -U ${PG_USER} -d $DB -tc "select ${SCHEMA}.actif_annuler_confirmation_reservation( $id_new_personas, $id_new_location );" )
+
+						if [[ $? -eq 0 ]]; then
+							confirm_action "[ OK ] Annulation des modification effectuée ( id locataire : $id_new_personas , id location : $id_new_location !"
+						else
+							error "[ KO ] : Erreur lors de l'annulation des modifications."
+						fi
+
+					fi
+
+				fi
+				IFS= 
+				# TODO : 	sanitisation
+				# TODO :	ajouter un garant / une caution 
+				# TODO :	enregistrer personas
+				# TODO :	enregistrer location
 				;;
 			9) # Declarer inventaire complet 
 				echo "Choisissez une propriété :"
