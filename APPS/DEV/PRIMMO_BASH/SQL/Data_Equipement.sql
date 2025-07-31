@@ -101,7 +101,7 @@ id_equipement, fk_categorie_equipement, fk_periodicite, label, vendu_par, marque
 ( '01JY70MFHV6D6B2Q3BZNTFF0Q4', 2, NULL, 'DRONE', 'FNAC Tours', 'DJI', 'Mini 2( MT2PD )', '5DXCJBB1A31ECZ', DEFAULT, DEFAULT, FALSE, 'Avec accessoires : Pochette transport, Télécommande, 2 batteries, Chargeur multiple.' );
 
 
-INSERT INTO equipement_suivi_etat ( fk_id_equipement, fk_etat_equipement, note ) VALUES
+INSERT INTO equipement_suivi_etat ( fk_equipement, fk_etat_equipement, note ) VALUES
 ( '01JXPXGSPMBXCW299PQ88NN5PJ', 1, '' ),
 ( '01JXQ03S82SMN9W2JR3F0PS8J5', 3, '' ),
 ( '01JXQ0BWR7KXSG4VVP34DEJGT9', 2, '' ),
@@ -174,7 +174,7 @@ INSERT INTO equipement_suivi_etat ( fk_id_equipement, fk_etat_equipement, note )
 
 
 
-INSERT INTO equipement_association_actif ( fk_id_equipement, fk_id_actif, ts_date_debut, note ) VALUES
+INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debut, note ) VALUES
 ( '01JXPXGSPMBXCW299PQ88NN5PJ', 9, '2021-07-01', '' ),
 ( '01JXQ03S82SMN9W2JR3F0PS8J5', 37, DEFAULT, '' ),
 ( '01JXQ0BWR7KXSG4VVP34DEJGT9', 12, '2021-12-01', '' ),
@@ -242,7 +242,7 @@ INSERT INTO equipement_association_actif ( fk_id_equipement, fk_id_actif, ts_dat
 
 
 -- ML Chaudière ( partagée )
-INSERT INTO equipement_association_actif ( fk_id_equipement, fk_id_actif, ts_date_debut, note ) VALUES 
+INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debut, note ) VALUES 
 ( '01JXWWAZ8JCDA7JPDJB51AFK6G', 1, '2023-12-01', '' ),
 ( '01JXWWAZ8JCDA7JPDJB51AFK6G', 2, '2023-12-01', '' ),
 ( '01JXWWAZ8JCDA7JPDJB51AFK6G', 3, '2023-12-01', '' ),
@@ -253,7 +253,7 @@ INSERT INTO equipement_association_actif ( fk_id_equipement, fk_id_actif, ts_dat
 ( '01JY7065CSBNFXW1XYMGKCZ71S', 28, '2023-12-01', '' );
 
 
-INSERT INTO equipement_association_actif ( fk_id_equipement, fk_id_actif, ts_date_debut, quantite, note ) VALUES 
+INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debut, quantite, note ) VALUES 
 ( '01JY672CEQSBQ7P7XCYAEWQFNP', 37, '2023-12-01', 1, '' ),
 ( '01JY672CEQSBQ7P7XCYAEWQFNP', 31, '2023-12-01', 4, '' ),
 ( '01JY6YQBGH2QJF968WSX12YDPQ', 22, '2024-06-01', 1, '' ),
@@ -262,7 +262,7 @@ INSERT INTO equipement_association_actif ( fk_id_equipement, fk_id_actif, ts_dat
 ( '01JY700DR5RPNR8W73A1A5MZBE', 28, '2023-12-01', 4, '' );
 
 
-INSERT INTO entretient_equipement ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_id_equipement ) VALUES
+INSERT INTO entretient_equipement ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_equipement ) VALUES
 ( '2023-08-23', 'Maintenance ( détartrage ).', DEFAULT, DEFAULT, 'FAIT', '', '01JXX3P6ZFJJFPA36NYPZ8YWCX' );
 
 INSERT INTO entretient_bien ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_id_bien ) VALUES
@@ -272,5 +272,5 @@ INSERT INTO entretient_bien ( ts_date_entretient, label, est_entretient_realise_
 ( '2025-06-15', 'Nettoyage + Coup de blanc Entrée commun', DEFAULT, DEFAULT, DEFAULT, '', '2' );
 
 
-INSERT INTO entretient_actif ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_id_actif ) VALUES
+INSERT INTO entretient_actif ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_actif ) VALUES
 ( '2025-06-25', 'Maintenance départ location longue ( 3 ans ).', DEFAULT, DEFAULT, 'FAIT', 'Nettoyage en profondeur. Vernissage PT Cuisine. Reprise globalle SDB ( jointoyage, détartrage des aprois de douche, chagement des accessoires ( miroir, lampe, poubelle, brosse WC, ajout dévidoir papier toilette ) ).', '9' );

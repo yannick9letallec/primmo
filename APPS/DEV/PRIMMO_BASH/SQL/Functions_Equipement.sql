@@ -66,7 +66,7 @@ $$
 	FROM
 		primmo_bash_dev.actif a
 	left outer JOIN bien b ON a.fk_bien = b.id
-	LEFT OUTER JOIN equipement_association_actif ass ON ass.fk_id_actif = a.id
+	LEFT OUTER JOIN equipement_association_actif ass ON ass.fk_actif = a.id
 	WHERE ass.ts_date_fin IS NULL
 	GROUP BY b.label, a.id
 	ORDER BY b.label, a.label
@@ -90,7 +90,7 @@ $$
 		e.est_entretient_obligatoire
 	from equipement_association_actif a 
 	inner join equipement e on e.id_equipement = a.fk_id_equipement 
-	inner join actif actif on a.fk_id_actif = actif.id
+	inner join actif actif on a.fk_actif = actif.id
 	inner join categories_equipement c on c.id_categorie = e.fk_categorie_equipement
 	inner join bien b ON actif.fk_bien = b.id
 	WHERE 
@@ -160,7 +160,7 @@ $$
 		e.est_entretient_obligatoire
 	from primmo_bash_dev.equipement e
 	inner join equipement_association_actif ass on ass.fk_id_equipement = e.id_equipement 
-	inner join actif a on ass.fk_id_actif = a.id
+	inner join actif a on ass.fk_actif = a.id
 	GROUP BY e.id_equipement HAVING e.fk_categorie_equipement = id_cat;
 
 $$
@@ -221,7 +221,7 @@ RETURNS text AS
 $$
 	with cte as (
 		select equipement_dissocier( id_equip ) as dissociation
-	) insert into equipement_association_actif ( fk_id_equipement, fk_id_actif, ts_date_debut, note )
+	) insert into equipement_association_actif ( fk_id_equipement, fk_actif, ts_date_debut, note )
 			values ( id_equip, id_act, now(), replace( ( select dissociation from cte ), ( select dissociation from cte ), msg ) )
 			returning id_association_equipement as id_ass_eq
 $$
