@@ -169,35 +169,48 @@ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 COMMENT ON FUNCTION :env.f_trg_locataire_update IS 'TODO ';
 
 
-DROP FUNCTION IF EXISTS :env.f_trg_locataire_insert_or_update;
-CREATE OR REPLACE FUNCTION :env.f_trg_locataire_insert_or_update()
+DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_location_insert;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_location_insert()
 RETURNS TRIGGER as $$
  DECLARE
-
+	fk text;
  BEGIN
-/*
-	 SELECT 
-  	( provision_charge_mensuelle * ( EXTRACT ( YEAR FROM age(  now(), lower( periode_occupation ) ) ) *12 ) ) 
-  	+ 
-  	( provision_charge_mensuelle * ( EXTRACT ( MONTH FROM age(  now(), lower( periode_occupation ) ) ) ) )
-  	+
-  	( provision_charge_mensuelle / 30.5 * ( EXTRACT( DAY FROM age(  now(), lower( periode_occupation ) ) ) ) ) 
-  		FROM locataire
-  		WHERE 
-*/
-	END
+	 fk=( SELECT ROLE FROM personas WHERE id = NEW.fk_personas );
+
+	 IF fk <> 'locataire' then
+	 	raise exception 'Le rôle du personas enregistré dans la table location doit être de type ''locataire'' . ';
+	 END IF;
+
+	return new;
+END
 $$ 
-LANGUAGE plpgsql SET search_path TO :env SECURITY DEFINER;
-COMMENT ON FUNCTION :env.f_trg_locataire_insert_or_update IS 'TODO ';
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
+COMMENT ON FUNCTION primmo_bash_dev.f_trg_location_insert IS 'on s''assure que le app_role du personas de la table location ( fk_personas ) soit bien ''locataire''. ';
 
 
+DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_location_tiers_insert;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_location_tiers_insert()
+RETURNS TRIGGER as $$
+ DECLARE
+	fk int;
+ BEGIN
+	 fk=( SELECT ROLE FROM personas WHERE id = NEW.fk_personas );
+
+	 IF fk = 'locataire' then
+	 	raise exception 'Le rôle du personas enregistré dans la table tiers ne peut être de type ''locataire''. Tout est OK sauf locataire.';
+	 END IF;
+
+	return new;
+END
+$$ 
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
+COMMENT ON FUNCTION primmo_bash_dev.f_trg_location_insert IS 'on s''assure que le app_role du personas de la table location ( fk_personas ) soit bien ''locataire''. ';
 --
 --
 -- TRIGGER CREATION
 --
 --
-DROP TRIGGER IF EXISTS trg_charges_insert ON :env.charges;
-
+DROP TRIGGER IF EXISTS trg_charges_insert ON primmo_bash_dev.charges;
 CREATE OR REPLACE TRIGGER trg_charges_before_insert 
 BEFORE INSERT ON :env.charges
 FOR EACH ROW EXECUTE FUNCTION :env.f_trg_charges_insert();
@@ -205,10 +218,19 @@ FOR EACH ROW EXECUTE FUNCTION :env.f_trg_charges_insert();
   -- primmo_bash_dev_est_cloturable
   -- do th e cloture
 
-DROP TRIGGER IF EXISTS trg_charges_lo_insert ON :env.charges;
-
+DROP TRIGGER IF EXISTS trg_charges_lo_insert ON primmo_bash_dev.charges;
 CREATE OR REPLACE TRIGGER trg_charges_lo_insert 
 BEFORE INSERT ON :env.charges
 FOR EACH ROW EXECUTE FUNCTION :env.f_trg_charges_map_lo();
 
+
+DROP TRIGGER IF EXISTS trg_location_insert ON primmo_bash_dev.location;
+CREATE OR REPLACE TRIGGER trg_location_insert 
+BEFORE INSERT ON primmo_bash_dev.location
+FOR EACH ROW EXECUTE FUNCTION primmo_bash_dev.f_trg_location_insert();
+
+DROP TRIGGER IF EXISTS trg_location_tiers_insert ON primmo_bash_dev.location_tiers;
+CREATE OR REPLACE TRIGGER trg_location_tiers_insert 
+BEFORE INSERT ON primmo_bash_dev.location_tiers
+FOR EACH ROW EXECUTE FUNCTION primmo_bash_dev.f_trg_location_tiers_insert();
 \q
