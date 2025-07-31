@@ -19,8 +19,9 @@ figlet -ktWc PRIMMO
 
 
 if [[ ! $ENV = 'prod' ]]; then
-	set -xveu -o pipefail
+	set -xve -o pipefail
 fi
+
 
 # ############### TMP WORK ZONE
 #############################

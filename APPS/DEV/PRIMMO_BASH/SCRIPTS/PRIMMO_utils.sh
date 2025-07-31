@@ -9,7 +9,7 @@ elif [[ $ENV = 're7' ]]; then
 elif [[ $ENV = 'dev' ]]; then
 	echo -e "ENVIRONNEMENT : DEV"
 	trap "echo DEBUG $LINENO" DEBUG
-	trap "terminer 'via TRAP'" EXIT
+	trap "terminer 'via TRAP' SIGINT" SIGINT
 fi
 
 
@@ -22,6 +22,7 @@ export PG_USER=yannick
 export email_test_0=yannick9letallec@gmail.com
 export email_test_1=kolenmen.yannick@gmail.com
 
+reservation_delai_validite="interval( 45 days)" 
 # Ne pas effacer la ligne suivante ...
 # export file_copy_path=/var/lib/pgsql/data/CHARGES/Scripts/TEST/Files/INDIVIDUELLE
 
@@ -38,6 +39,63 @@ verifier_dependances(){
 	done
 }
 verifier_dependances
+
+
+ajouter_location_form () {
+	unset location
+	declare -ga location
+
+	location[1]="$1" # id_new_personas
+	location[2]="$2" # id_actif
+	location[3]="$3" # id_resa
+	location[4]=$( psql -U ${PG_USER} -d $DB -tc "select concat( label, ':', id ) from ${SCHEMA}.type_bail;" | gum choose --label-delimiter=':' --header='Type de Bail ? ' )
+	location[5]=$( gum input --placeholder "Date début bail ( YYYY-MM-DD ) ?" )
+	location[6]=$( gum input --placeholder "Montant Loyer Net ( Hors Charge ) ?" )
+	location[8]=$( gum input --placeholder "Montant Caution ?" )
+	location[7]=$( gum input --placeholder "Montant Charge ?" )
+	location[9]=$( gum input --placeholder "Caution verséée en N fois ?" --value='1' )
+	location[10]=$( gum write --strip-ansi --prompt "AJouter une description / note à la nouvelle location ?" )
+
+	# bash parameter expansion & string replacement / substitution
+	location=("${location[@]/#/\'}")
+	location=("${location[@]/%/\'}")
+}
+
+
+# la fonction gère les rôles applicatifs ( locataire, caution ... )
+ajouter_personas_form () {
+	unset personas
+	declare -ga personas
+	sql="SELECT concat( enumlabel, ':', enumlabel )
+		FROM pg_enum
+		JOIN pg_type ON pg_enum.enumtypid = pg_type.oid
+		WHERE pg_type.typname = 'denomination' and typnamespace = to_regnamespace( '$SCHEMA' )
+		ORDER BY concat( enumlabel, ':', enumlabel );" 
+	personas[1]=$( psql -U ${PG_USER} -d $DB -tc "$sql" | gum choose --label-delimiter=':' --header='Dénomination ?' )
+	
+
+	if [[ -n $1 && $1 = 'locataire' ]]; then
+		personas[2]='locataire'
+	else
+		sql="SELECT concat( enumlabel, ':', enumlabel )
+				FROM pg_enum
+				JOIN pg_type ON pg_enum.enumtypid = pg_type.oid
+				WHERE pg_type.typname = 'app_role' and typnamespace = to_regnamespace( '$SCHEMA' ) and enumlabel != 'locataire'
+				ORDER BY concat( enumlabel, ':', enumlabel );"
+
+		personas[2]=$( psql -U ${PG_USER} -d $DB -tc "$sql" | gum choose --label-delimiter=':' --header='Rôle ? ' )
+	fi
+	personas[3]=$( gum input --placeholder "Nom ?" )
+	personas[4]=$( gum input --placeholder "Prénom ?" )
+	personas[5]=$( gum input --placeholder "Email ?" )
+	personas[6]=$( gum write --prompt "Activité / Profil du locataire à ajouter ?" )
+	personas[7]=$( gum write --strip-ansi --prompt "AJouter une description / note au nouveau membre ?" )
+
+	# on place chaque element du tableau entre quotes - \ mandatory in script mode ( not in interactive mode )
+	personas=("${personas[@]/#/\'}")
+	personas=("${personas[@]/%/\'}")
+}
+
 
 # init the cowsay img files
 declare -txa cow_img_list
