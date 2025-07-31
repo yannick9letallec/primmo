@@ -12,6 +12,7 @@
  * 		actif_ajouter_reservation
  * 		actif_annuler_reservation
  * 		actif_confirmer_reservation
+ * 		actif_annuler_confirmation_reservation
  * 		actif_lister_reservation
  * 		actif_declarer_inventaire_complet
  * 		actif_declarer_inventaire_incomplet
@@ -141,7 +142,7 @@ $$
 	where a.fk_bien = id_bien
 	order by a.id asc, nb_baux desc;
 $$
-LANGUAGE SQL SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE SQL SET search_path TO primmo_bash_dev SECURITY DEFINER;
 -- SELECT * FROM primmo_bash_dev.bien_nb_baux( 4 );
 
 
@@ -168,7 +169,7 @@ $$
 	where a.fk_bien = id_bien
 	order by a.id asc, nb_baux desc;
 $$
-LANGUAGE SQL SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE SQL SET search_path TO primmo_bash_dev SECURITY DEFINER;
 /*
 DROP FUNCTION IF EXISTS primmo_bash_dev.bien_bilan_occupation;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.bien_bilan_occupation( )
@@ -237,7 +238,7 @@ $$
 	return;
  end
 $$
-LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 -- ELECT * FROM primmo_bash_dev.actif_periodes_vacance( );
 
 
@@ -252,6 +253,45 @@ $$
 		( id_actif, denomination_reservataire, montant_arrhes, ts_date_creation, note );
 $$
 LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.actif_confirmer_reservation;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_confirmer_reservation( 
+	denom denomination, app_r app_role, nom text, prenom text, mail text, txt text, -- personas part
+	id_actif int, id_resa int, type_bail int, date_debut_bail date, loyer_hc numeric, caution NUMERIC, caution_n_fois int, provision_charge_mensuelle NUMERIC -- location part 
+) RETURNS boolean AS
+$$
+DECLARE
+	id_personas int;
+	id_location int;
+BEGIN
+/*
+	insert into personas ( denomination, app_role, nom, prenom, email, note ) values ( denom, app_r, nom, prenom, mail, txt ) returning id into id_personas;
+	insert into location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle ) values 
+		( id_actif, id_resa, type_bail, daterange( date_debut_bail, null ), loyer_hc, caution, caution_n_fois, charges ) returning id into id_location;
+
+	if id_personas is not null and id_location is not null then
+		return true;
+	else
+		return false;
+	end if;
+*/
+	return false;
+END 
+$$
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+SELECT * FROM primmo_bash_dev.actif_confirmer_reservation();
+
+
+DROP procedure IF EXISTS primmo_bash_dev.actif_annuler_confirmation_reservation( int, int );
+CREATE OR REPLACE PROCEDURE primmo_bash_dev.actif_annuler_confirmation_reservation( id_pers int, id_loc int )
+AS $$
+	delete from personas where id = id_pers;
+	delete from location where id = id_loc;
+	delete from location_tiers where fk_location = id_loc;
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+--CALL primmo_bash_dev.actif_annuler_confirmation_reservation(100,100);
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.actif_lister_reservation;
@@ -273,7 +313,7 @@ $$
 		order by ts_date_peremption desc;
 
 $$
-LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
 SELECT * FROM primmo_bash_dev.actif_lister_reservation();
 
 
@@ -344,7 +384,7 @@ $$
 				id_val = id_bien;
 			when id_actif is not null then
 				t = 'entretient_actif';
-				id = 'fk_id_actif';
+				id = 'fk_actif';
 				id_val = id_actif;
 		end case;
 		
