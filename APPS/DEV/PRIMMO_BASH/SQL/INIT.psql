@@ -6,6 +6,7 @@
 \set ON_ERROR_STOP on	
 
 
+\ir Types.sql
 
 \ir DDL.sql
 
