@@ -1,3 +1,16 @@
+DASHBOARD :
+
+
+- Etat des assurances ( si rappel à effectuer )
+- Etat des demandes de congé ( sorties ... )
+- Etat des réservations ( entrées ... )
+- Etat des régularisations
+- Etat des clotures de bail ( dates butoirs remboursements des dépôts de garantie, gerer les frais réels à déduire )
+
+
+
+
+
 INSERT INTO LOCATION (  id, fk_personas,  fk_actif ,  fk_reservation ,  fk_type_bail ,  periode_occupation ,  loyer_mensuel_hc ,  montant_caution ,  montant_caution_restituee , provision_charge_mensuelle ,     date_depart_reelle ,  
 date_cloturabilite_effective,   est_charge_cloturable ,   est_charge_cloture ,  note ) SELECT id, fk_personas,  fk_actif ,  fk_reservation ,  fk_type_bail ,  periode_occupation ,  loyer_mensuel_hc ,  montant_caution ,  montant_caution_restituee , provision_charge_mensuelle ,     date_depart_reelle ,  
 date_cloturabilite_effective,   est_charge_cloturable ,   est_charge_cloture ,  note FROM location_bk;
@@ -14,6 +27,9 @@ date_cloturabilite_effective,   est_charge_cloturable ,   est_charge_cloture ,  
 
 -- OBJ : Reporting. Tableau. Analytique des charges ( en terme de cout )
 TABLE charges;
+
+
+
 
 --------------------------------------------------------------------------------------------------------
 
