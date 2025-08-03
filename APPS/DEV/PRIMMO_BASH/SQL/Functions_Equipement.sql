@@ -35,7 +35,7 @@ $$
 		e.ts_date_mise_en_service,
 		e.est_entretient_obligatoire 
 	from equipement e 
-	left outer join equipement_association_actif a on e.id_equipement = a.fk_id_equipement 
+	left outer join equipement_association_actif a on e.id_equipement = a.fk_equipement 
 	inner join categories_equipement c on c.id_categorie = e.fk_categorie_equipement
 	WHERE 
 		a.id_association_equipement is null
@@ -43,7 +43,7 @@ $$
 			a.id_association_equipement is not null
 			and
 			a.id_association_equipement = ANY (
-				select distinct on ( fk_id_equipement ) id_association_equipement from equipement_association_actif where ts_date_fin is not null order by fk_id_equipement desc
+				select distinct on ( fk_equipement ) id_association_equipement from equipement_association_actif where ts_date_fin is not null order by fk_equipement desc
 			)
 		)
 	order by c.id_categorie, e.label;
@@ -87,7 +87,7 @@ $$
 		e.ts_date_mise_en_service,
 		e.est_entretient_obligatoire
 	from equipement_association_actif a 
-	inner join equipement e on e.id_equipement = a.fk_id_equipement 
+	inner join equipement e on e.id_equipement = a.fk_equipement 
 	inner join actif actif on a.fk_actif = actif.id
 	inner join categories_equipement c on c.id_categorie = e.fk_categorie_equipement
 	inner join bien b ON actif.fk_bien = b.id
@@ -193,11 +193,11 @@ RETURNS text AS
 $$
 	with cte as (
 			select 
-				DISTINCT ON ( fk_id_equipement, ts_date_debut ) id_association_equipement id,
+				DISTINCT ON ( fk_equipement, ts_date_debut ) id_association_equipement id,
 				ts_date_debut as association_en_cour 
 			from equipement_association_actif 
-			where fk_id_equipement = id_equip
-			ORDER BY ts_date_debut DESC, fk_id_equipement
+			where fk_equipement = id_equip
+			ORDER BY ts_date_debut DESC, fk_equipement
 			LIMIT 1
 	) update equipement_association_actif 
 			set ts_date_fin = now() - interval '1 day'
@@ -216,7 +216,7 @@ RETURNS text AS
 $$
 	with cte as (
 		select equipement_dissocier( id_equip ) as dissociation
-	) insert into equipement_association_actif ( fk_id_equipement, fk_actif, ts_date_debut, note )
+	) insert into equipement_association_actif ( fk_equipement, fk_actif, ts_date_debut, note )
 			values ( id_equip, id_act, now(), replace( ( select dissociation from cte ), ( select dissociation from cte ), msg ) )
 			returning id_association_equipement as id_ass_eq
 $$ LANGUAGE sql SET search_path TO primmo_bash_dev,public SECURITY DEFINER	 STRICT;
@@ -275,7 +275,7 @@ DROP FUNCTION IF EXISTS primmo_bash_dev.equipement_ajouter_entretient( text, tex
 CREATE OR REPLACE FUNCTION primmo_bash_dev.equipement_ajouter_entretient( LABEL text, id_equip text, date_entretient date DEFAULT now(), est_professionnel boolean DEFAULT false, statut text DEFAULT 'A FAIRE', note text DEFAULT '', r text DEFAULT 'YLT' )
 RETURNS text AS 
 $$
-	 insert into entretient_equipement ( label, realise_par, ts_date_entretient, est_entretient_realise_par_professionnel, note, fk_id_equipement ) 
+	 insert into entretient_equipement ( label, realise_par, ts_date_entretient, est_entretient_realise_par_professionnel, note, fk_equipement ) 
 	 values ( label, r, date_entretient, est_professionnel, note, id_equip )
      returning id_entretient;
 $$ LANGUAGE sql SET search_path TO primmo_bash_dev,public SECURITY DEFINER STRICT;

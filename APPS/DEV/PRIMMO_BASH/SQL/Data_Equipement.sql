@@ -265,7 +265,7 @@ INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debu
 INSERT INTO entretient_equipement ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_equipement ) VALUES
 ( '2023-08-23', 'Maintenance ( détartrage ).', DEFAULT, DEFAULT, 'FAIT', '', '01JXX3P6ZFJJFPA36NYPZ8YWCX' );
 
-INSERT INTO entretient_bien ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_id_bien ) VALUES
+INSERT INTO entretient_bien ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_bien ) VALUES
 ( DEFAULT, 'Maintenance Couverture S6 ( application produit anti dépôt vets ).', DEFAULT, DEFAULT, 'A FAIRE', 'REF : Produit', '1' ),
 ( DEFAULT, 'Maintenance Volets ( protection anti corrosion ).', DEFAULT, DEFAULT, 'A FAIRE', 'REF : Produit = ?. + RAF : 10 volets', '1' ),
 ( DEFAULT, 'COMBLE ATELIER : Maintenance Couverture (renfort liteaux ).', DEFAULT, DEFAULT, 'EN COURS', 'RAF : 50%', '3' ),
