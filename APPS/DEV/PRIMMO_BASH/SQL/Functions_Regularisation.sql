@@ -242,15 +242,10 @@ $$
 	return true;
  end
 $$
-LANGUAGE plpgsql VOLATILE SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE plpgsql VOLATILE SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 -- SELECT primmo_bash_dev.regularisation_precondition_calcul( 7 );
 
 
-DROP TYPE IF EXISTS regularisation_out_type CASCADE;
-CREATE TYPE regularisation_out_type AS (
-    msg TEXT,
-    value numeric
-);
 /*
 DROP FUNCTION IF EXISTS regularisation_apercu_situation_location( int );
 CREATE OR REPLACE FUNCTION regularisation_apercu_situation_location( IN location_id integer )

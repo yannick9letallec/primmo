@@ -11,7 +11,12 @@ drop type IF EXISTS regularisation_mode_cloture cascade;
 
 
 
---CREATE EXTENSION btree_gist
+DROP TYPE IF EXISTS regularisation_out_type CASCADE;
+CREATE TYPE regularisation_out_type AS (
+    msg TEXT,
+    value numeric
+);
+
 CREATE TYPE denomination AS ENUM ( 'Mr', 'Melle', 'Mme', 'Org', 'Sté', 'SAS', 'SASU', 'SARL', 'EURL', 'SCI' );
 -- ENUM Limit : note ?
 CREATE TYPE app_role AS ENUM ( 'locataire', 'bailleur', 'caution', 'gestionnaire', 'tutorat', 'curatorat', 'prestataire' );
@@ -25,7 +30,7 @@ CREATE TYPE personas_small AS (
 	email text,
 	note text
 );
-CREATE TYPE location_small IF NOT EXISTS AS (
+CREATE TYPE location_small AS (
 	id_personas int, 
 	id_actif int, 
 	id_resa int, 
@@ -34,7 +39,8 @@ CREATE TYPE location_small IF NOT EXISTS AS (
 	loyer_hc numeric, 
 	caution NUMERIC, 
 	charges NUMERIC, 
-	caution_n_fois int
+	caution_n_fois int,
+	note text
 );
 create type type_assurance_relance as enum ( 'D', 'A', 'P' ); -- Défault / Périmée / Alerte
 COMMENT ON TYPE type_assurance_relance  IS 'D = Defaut ( Absence de document ). A = Alerte ( 1 mois avant péremption ). P = Périmée.';
