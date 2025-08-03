@@ -1,4 +1,4 @@
-DROP schema IF exists primmo_bash_test;
+DROP schema IF exists primmo_bash_test CASCADE;
 CREATE SCHEMA IF NOT EXISTS primmo_bash_test;
 
 
@@ -50,7 +50,7 @@ DROP function IF EXISTS unit_test_calcul_provisions_payees;
 CREATE OR REPLACE FUNCTION unit_test_calcul_provisions_payees()
 RETURNS SETOF text as $$
  declare
-    r locataire%rowtype;
+    --r locataire%rowtype;
     est_cloturable boolean;
  begin
 	raise notice E'\n[ START ] : unit_test_calcul_provisions_payees';
@@ -585,7 +585,7 @@ call unit_test_calcul_provisions_payees();
 
 
 
-select primmo_bash_dev.lire_derniere_date_regul( 5 );
+select primmo_bash_dev.regularisation_obtenir_derniere_date( 5 );
 
 select primmo_bash_dev.calcul_provisions_payees( 5,2, '2024-07-31' );
 select calcul_provisions_payees( 5, 3, '2024-10-21' );
