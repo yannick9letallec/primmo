@@ -4,21 +4,27 @@
  * 	
  *
  * LISTE :
+ * -- FONCTIONNEL :
  * 		charges_lister
  * 		charge_est_facturee_sur_annee
  * 		charges_sont_facturees_sur_annee
  * 		verifier_factures_sont_adjacentes
+ *		 charges_verifier_factures_sont_saisies
  * 		verifier_factures_sont_completes
  * 		charges_sont_cloturables
  * 		charges_sont_cloturees
- * 		charge_point_de_situation
  * 		charges_sont_periodes_fusionnables
+ * 
+ * 	-- REPORTING :
+ * 		charge_reporting_est_periode_sur_meme_annee
+ * 		charge_reporting_get_montant_specifique_charge
+ * 		charge_reporting_point_de_situation
+ * 
  * 		
  */
 DROP FUNCTION IF EXISTS primmo_bash_dev.charges_lister( integer );
 CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_lister(id_bien integer)
 RETURNS TABLE(label_bien text, label_type_charge text, ref text, date_emission date, periode daterange, montant numeric, note text) 
-LANGUAGE SQL PARALLEL SAFE SECURITY DEFINER SET search_path TO 'primmo_bash_dev'
 AS $$
 	SELECT
 		b.label,
@@ -397,7 +403,81 @@ $$
    return sont_adjacentes;
  end
 $$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+
+
+DROP FUNCTION IF EXISTS charge_reporting_est_periode_sur_meme_annee( int );
+CREATE OR REPLACE FUNCTION charge_reporting_est_periode_sur_meme_annee( id_charge int )
+RETURNS boolean
+AS $$
+
+	select 	
+		EXTRACT( YEAR FROM lower( periode ) ) = EXTRACT( YEAR FROM upper( periode  ) )
+	from charges where id = id_charge;
+
+$$ LANGUAGE sql SECURITY DEFINER SET search_path  TO primmo_bash_dev,public STRICT;	
+
+
+DROP FUNCTION IF EXISTS charge_reporting_get_montant_specifique( int );
+CREATE OR REPLACE FUNCTION charge_reporting_get_montant_specifique( id_charge int )
+RETURNS numeric( 10, 2 )
+AS $$
+BEGIN
+	raise notice 'FONCTION : charge_reporting_get_montant_specifique';
+
+	return ( 
+		select 
+			CASE
+				WHEN not charge_reporting_est_periode_sur_meme_annee( id ) THEN
+					( 
+						( upper( periode ) - 
+							( to_date( concat( EXTRACT ( YEAR FROM upper( periode ) ), '-01-01' ), 'YYYY-MM-DD' )
+								) ) * montant_journalier
+					)
+				else 
+					montant
+			end as s
+			from charges where id = id_charge );
+END
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path  TO primmo_bash_dev,public STRICT;	
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.charge_reporting_point_de_situation;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.charge_reporting_point_de_situation( id_bien integer )
+RETURNS table( "Année" text, "Montant" text, "Label" text ) AS
+$$
+begin
+	-- TODO : WIP TUI : inserer des séparateurs de groupe ( > améliorer la lisibilité du résultat / archaîc dataviz ! )
+		-- hack window function ( lag 
+	if exists( select id from bien_lister_avec_charges_collectives_regularisables( ) where id = id_bien ) then
+		return query SELECT
+			CASE WHEN EXTRACT( YEAR FROM date_emission )::text IS NULL THEN
+				'GRAND TOTAL :'
+				ELSE
+					EXTRACT( YEAR FROM date_emission )::text 
+			END "Année",		
+			-- micro fonction externe, pour 'dupper' le moteur SQL et sortir la colonne id de la clause group by ( qui annulerait tout l'interet de l'operation.
+			-- La précision impose de gérer les périodes de facture à cheval sur 2 année en ne tenant compte que de la periode sur l'année en cours ...
+			concat( sum( charge_reporting_get_montant_specifique( c.id )::numeric( 10, 2 ) ), ' €' ) AS somme,
+			CASE 
+					WHEN EXTRACT( YEAR FROM date_emission )::text IS NULL AND tc.LABEL IS NULL THEN 
+						'-'
+					WHEN tc.LABEL IS NULL THEN
+						'TOTAL ANNUEL'
+					ELSE
+						tc.LABEL
+			END "Label"
+		FROM charges c
+		INNER JOIN type_charge tc ON tc.id = c.fk_type_charge
+		WHERE  
+			fk_type_charge IN ( select jsonb_object_keys( config  -> 'charges_recuperables' -> 'charges' )::smallint from bien where id = id_bien )
+		GROUP BY ROLLUP ( EXTRACT( YEAR FROM date_emission ), tc.LABEL )
+		ORDER BY "Année", tc.LABEL;
+	end if;
+
+end 
+$$ LANGUAGE plpgSQL STABLE SET search_path TO primmo_bash_dev SECURITY DEFINER;
+SELECT * FROM charge_reporting_point_de_situation( 1 )  
 
 
 /*
@@ -505,5 +585,5 @@ $$
   return oResult;
 end
 $$
-LANGUAGE plpgsql VOLATILE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE plpgsql VOLATILE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT;
 */
