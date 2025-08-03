@@ -42,8 +42,7 @@ $$
 	inner join bien b on b.id = a.fk_bien
 	where b.id = id_bien
 	order by l.id;
-$$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 -- select primmo_bash_dev.lister_locataires( 1 );
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_presents( int ) RESTRICT;
@@ -76,8 +75,7 @@ $$
 		) 
 		order by l.id', w ); 
 	end
-$$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 --select primmo_bash_dev.lister_locataires_presents( );
 
 
@@ -100,7 +98,7 @@ where b.id = id_bien
 and current_date > upper( periode_occupation )  
 order by l.id; 
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 -- SELECT * from primmo_bash_dev.lister_locataires_anciens( 4 );
 
 
@@ -125,8 +123,7 @@ $$
 		AND periode_occupation @> current_date
 	ORDER BY l.id;
 
-$$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 --SELECT * from primmo_bash_dev.lister_demande_conge_active( );
 
 
@@ -138,8 +135,7 @@ $$
 	UPDATE location
 	SET periode_occupation = daterange( lower(periode_occupation), date_conge::date )
 	WHERE fk_personas = id_locataire;
-$$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 --SELECT * from primmo_bash_dev.enregistrer_demande_conge( 3, '2025-07-30' );
 
 
@@ -150,8 +146,7 @@ $$
 	UPDATE location
 	SET periode_occupation = daterange( lower( periode_occupation ), NULL )
 	WHERE id = id_loc;
-$$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 --SELECT * from primmo_bash_dev.annuler_demande_conge(  );
 
 
@@ -171,8 +166,7 @@ $$
 			return false;
 		end if;
  end
-$$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.verbose_duration_bail;
@@ -209,8 +203,7 @@ $$
 
    return prefix || msg;
  end
-$$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.date_fin_bail;
@@ -219,7 +212,7 @@ RETURNS date AS
 $$
    select upper( periode_occupation ) from location where id = location_id;
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 SELECT date_fin_bail( 10 ) IS NOT null;
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.nb_locataires_present( d );
@@ -238,8 +231,7 @@ $$
 	end if;
    return nb_locataires;
  end
-$$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY definer volatile;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY definer volatile;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.total_loyer_payes_hc_a_date;
@@ -271,8 +263,7 @@ $$
 
    return m;
  end
-$$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.total_provisions_payees_a_date;
@@ -307,8 +298,7 @@ $$
 
    return m;
  end
-$$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.locataire_lire_basique_info( int ) RESTRICT;
@@ -329,8 +319,7 @@ AS $$
 		inner join personas p on p.id = l.fk_personas
 		inner join bien b on b.id = a.fk_bien  
 		where l.id = id_location;
-$$ 
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.bilan_occupation( integer );
@@ -411,8 +400,7 @@ $$
 
 	return;
  end
-$$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
 
 
 
@@ -474,8 +462,7 @@ $$
        
    return m;
  end
-$$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
 select primmo_bash_dev.calcul_provisions_payees( 10 );
 
 /*
@@ -724,7 +711,7 @@ $$
 
 	end loop;
  end
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security DEFINER;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.quittance_statut_from_gum( ) CASCADE;
@@ -766,7 +753,7 @@ $$
 			l.id
 		)
 	FROM loc l;
-$$ LANGUAGE sql SET search_path TO primmo_bash_dev,public security DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev,public security DEFINER STRICT;
 COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Renvoi un statut simple des quittances par locataire. Formattage spécialisé pour GUM CHOOSE ';
 -- SELECT * FROM primmo_bash_dev.quittance_statut_from_gum( );
 
@@ -794,8 +781,7 @@ AS $$
 		insert into location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, caution_nb_versement, note ) values 
 		( l.id_personas, l.id_actif, l.id_resa, l.type_bail, daterange( l.date_debut_bail, null ), l.loyer_hc, l.caution, l.charges, l.caution_n_fois, l.note ) returning id;
 
--- daterange( date_debut_bail, null )
-$$ LANGUAGE sql SET search_path TO primmo_bash_dev,public security DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev,public security DEFINER STRICT;
 COMMENT ON FUNCTION primmo_bash_dev.location_ajouter IS 'FUNCTION. Permet d''ajouter une location.';
 
 
@@ -808,7 +794,7 @@ RETURNS int AS $$
 		id_pers=( select personas_ajouter( p ) );
 		insert into location_tiers  ( fk_location, fk_personas ) values ( id_loc, id_pers ) returning id;
 	end
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security DEFINER;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security DEFINER STRICT;
 COMMENT ON FUNCTION primmo_bash_dev.location_ajouter_tiers IS 'FUNCTION. Permet d''ajouter un tiers à une location ... garant ... ( tout profil hors locataire ).';
 
 

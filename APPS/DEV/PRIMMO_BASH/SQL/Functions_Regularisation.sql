@@ -20,33 +20,10 @@ DROP FUNCTION IF EXISTS regularisation_est_presente;
 CREATE OR REPLACE FUNCTION regularisation_est_presente( location_id integer )
 RETURNS boolean AS
 $$
- declare
-   regularisation_existe boolean;
- begin
-	RAISE notice 'FONCTION : regularisation_est_presente.';
+	select exists( select count(*) from regularisation where fk_location = location_id having count(*) > 0 );
+$$ 
+LANGUAGE sql PARALLEL SAFE SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 
-	select exists( select count(*) from regularisation where fk_location = location_id having count(*) > 0 ) into regularisation_existe;
-	raise notice 'regularisation_existe : %', regularisation_existe;
-   
-	return regularisation_existe;
- end
-$$
-LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo_bash_dev SECURITY DEFINER;
-
-
-/*
- * Recherche et information des locataire pour qui une régularisation est pertinente
- */
-DROP FUNCTION IF EXISTS regularisations_pertinentes;
-CREATE OR REPLACE FUNCTION regularisations_pertinentes()
-RETURNS boolean AS
-$$
- declare
- begin
-	
- end
-$$
-LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo_bash_dev SECURITY DEFINER;
 
 /*
  * Pertinentes si : 
@@ -147,8 +124,8 @@ $$
 		RETURN est_pertinent;
 	end if;
  end 
-$$
-STABLE LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ 
+STABLE LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS lire_derniere_date_regul( int );
@@ -169,7 +146,7 @@ $$
   return d;
  end
 $$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STABLE;
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STABLE STRICT;
 
 
 DROP FUNCTION IF EXISTS regularisation_lister( int ) RESTRICT;
@@ -195,8 +172,8 @@ AS $$
 	INNER JOIN actif a ON a.id = l.fk_actif
 	INNER JOIN bien b ON b.id = a.fk_bien
 	WHERE b.id = id_bien;
-$$ 
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER stable;
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER stable STRICT;
 -- SELECT * FROM primmo_bash_dev.regularisation_lister( 1 )
 
 
@@ -217,9 +194,9 @@ AS $$
 		inner join type_charge tc on tc.id = l.fk_type_charge
 		inner join ligne_regularisation_type lrt on lrt.id = l.fk_ligne_regularisation_type
 		where r.id = id_regularisation;
-$$ 
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER IMMUTABLE;
--- SELECT * FROM primmo_bash_dev.location_lire_lignes_regularisations( 1 )
+$$
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER IMMUTABLE STRICT;
+-- SELECT * FROM primmo_bash_dev.regularisation_lire_lignes( 1 )
 
 
 DROP FUNCTION IF EXISTS regularisation_precondition_calcul( int );
@@ -256,7 +233,7 @@ $$
 	raise notice 'FONCTION : regularisation_apercu_situation_location';
 end
 $$
-LANGUAGE plpgsql VOLATILE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE plpgsql VOLATILE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT;
 */
 
 
@@ -293,8 +270,8 @@ $$
   oResult.value = montant_regul;
   return oResult;
 end
-$$
-LANGUAGE plpgsql VOLATILE SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ 
+LANGUAGE plpgsql VOLATILE SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 
 
 /*
@@ -658,7 +635,7 @@ $$
     RETURN TRUE;
 	END
 $$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 
 
 -- LIP / Validation de schéma JSON ( une extension dédiée existe )
@@ -814,7 +791,8 @@ BEGIN
  
 	
  END;
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
+$$
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER STRICT;
 COMMENT ON FUNCTION primmo_bash_dev.regularisation_date_ideale_cloture( int ) IS 'pre conditions : bail  terminé ( ou date fin bail présente ) & ( charges à jour & adjacentes ). 
 -- on cherche à profiter de la caution versee pour gérer la dernière regularisartion de charges.
 		--> +++ : simmlifification 
@@ -859,7 +837,7 @@ COMMENT ON FUNCTION primmo_bash_dev.regularisation_date_ideale_cloture( int ) IS
 			on s''ajoute une marge ( paramétrée dans le code à 30j )
 	  
 ';
-SELECT regularisation_date_ideale_cloture( 23 );
+--SELECT regularisation_date_ideale_cloture( 23 );
 
 
 /*
@@ -933,5 +911,5 @@ RETURNS void as $$
 		when others then 
 			RAISE ExCEPTION 'Kinda EXception Test' USING HINT = 'Provide a value of at least 10';
  END;
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER STRICT;
 */

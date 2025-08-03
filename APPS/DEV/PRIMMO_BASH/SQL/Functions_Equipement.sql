@@ -47,8 +47,7 @@ $$
 			)
 		)
 	order by c.id_categorie, e.label;
-$$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 /*
 select * FROM primmo_bash_dev.equipement_lister_a_associer();
 select DISTINCT fk_id_equipement FROM primmo_bash_dev.equipement_association_actif WHERE ts_date_fin is not NULL;
@@ -70,8 +69,7 @@ $$
 	WHERE ass.ts_date_fin IS NULL
 	GROUP BY b.label, a.id
 	ORDER BY b.label, a.label
-$$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.equipement_lister_par_actif( int ) RESTRICT;
@@ -98,8 +96,7 @@ $$
 		and
 		a.ts_date_fin is null
 	order by c.id_categorie;
-$$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 -- select * FROM primmo_bash_dev.equipement_lister_par_actif( 12 );
 
 
@@ -111,7 +108,7 @@ RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail text, fin_bail text, la
 $$
 
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 select primmo_bash_dev.equipement_lister_par_bien( 4 );
 */
 DROP FUNCTION IF EXISTS primmo_bash_dev.equipement_lister_qte_toutes_categories() RESTRICT;
@@ -131,8 +128,7 @@ $$
 	LEFT OUTER JOIN primmo_bash_dev.equipement e ON e.fk_categorie_equipement = c.id_categorie 
 	GROUP by c.id_categorie
 	ORDER BY count( e.id_equipement ) desc; 
-$$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 -- select * FROM primmo_bash_dev.equipement_lister_qte_toutes_categories( );
 
 
@@ -159,12 +155,11 @@ $$
 		e.ts_date_mise_en_service,
 		e.est_entretient_obligatoire
 	from primmo_bash_dev.equipement e
-	inner join equipement_association_actif ass on ass.fk_id_equipement = e.id_equipement 
+	inner join equipement_association_actif ass on ass.fk_equipement = e.id_equipement 
 	inner join actif a on ass.fk_actif = a.id
 	GROUP BY e.id_equipement HAVING e.fk_categorie_equipement = id_cat;
 
-$$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 -- select * FROM primmo_bash_dev.equipement_lister_par_categorie( 5 );
 
 
@@ -188,7 +183,7 @@ $$
 	where 
 		ass.id_association_equipement is null;
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;	
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER	 STRICT;
 */
 
 
@@ -211,7 +206,7 @@ $$
 			returning id_association_equipement
 
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;	
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER	 STRICT;
 -- select primmo_bash_dev.equipement_dissocier( '01JXPXGSPMBXCW299PQ88NN5PJ' );
 
 
@@ -224,8 +219,7 @@ $$
 	) insert into equipement_association_actif ( fk_id_equipement, fk_actif, ts_date_debut, note )
 			values ( id_equip, id_act, now(), replace( ( select dissociation from cte ), ( select dissociation from cte ), msg ) )
 			returning id_association_equipement as id_ass_eq
-$$
-LANGUAGE sql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;	
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev,public SECURITY DEFINER	 STRICT;
 -- select primmo_bash_dev.equipement_associer_actif( '01JXPXGSPMBXCW299PQ88NN5PJ', 5, 'Blah Blah 123 é' );
 
 
@@ -235,8 +229,7 @@ RETURNS text AS
 $$
 	select equipement_dissocier( id_equip );
 	update equipement set est_fin_de_vie = true where id_equipement = id_equip returning id_equipement;
-$$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 -- select primmo_bash_dev.equipement_declarer_fin_de_vie( '01JXQJKVVJWE7DN2VMYY72YVDK' );
 
 
@@ -255,8 +248,7 @@ $$
  	FROM equipement e
 	WHERE to_tsvector('french', label || ' ' || vendu_par || ' ' || marque || ' ' || reference || note ) 
     	@@ plainto_tsquery('french', txt );
-$$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 -- select primmo_bash_dev.equipement_rechercher( 'Hotte' );
 
 
@@ -272,11 +264,10 @@ $$
 		e.est_entretient_realise_par_professionnel,
 		e.note
 	from entretient_equipement e 
-	inner join equipement eq on eq.id_equipement = e.fk_id_equipement 
-	WHERE e.fk_id_equipement = id_equip
+	inner join equipement eq on eq.id_equipement = e.fk_equipement 
+	WHERE e.fk_equipement = id_equip
 	order by e.ts_date_entretient desc;
-$$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 -- select * FROM primmo_bash_dev.equipement_lister_entretient( '01JXX3P6ZFJJFPA36NYPZ8YWCX' );
 
 
@@ -287,8 +278,7 @@ $$
 	 insert into entretient_equipement ( label, realise_par, ts_date_entretient, est_entretient_realise_par_professionnel, note, fk_id_equipement ) 
 	 values ( label, r, date_entretient, est_professionnel, note, id_equip )
      returning id_entretient;
-$$
-LANGUAGE sql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev,public SECURITY DEFINER STRICT;
 -- select * FROM primmo_bash_dev.equipement_ajouter_entretient( LABEL => 'Entretient de la cuve', id_equip => '01JXX3P6ZFJJFPA36NYPZ8YWCX', est_professionnel => false, statut => 'FAIT', note => 'une note de plus à mon palmares' )
 
 
@@ -325,8 +315,7 @@ $$
 		%s
 		order by e.ts_date_creation desc', where_clause );
 	end
-$$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 -- select * FROM primmo_bash_dev.entretient_lister( 'TOUT' )
 
 

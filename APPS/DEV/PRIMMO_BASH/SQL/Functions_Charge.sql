@@ -39,7 +39,8 @@ AS $$
 	ORDER BY
 	tc.label,
 	c.periode DESC;
-$$;
+$$
+LANGUAGE SQL PARALLEL SAFE SECURITY DEFINER SET search_path TO 'primmo_bash_dev' STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.charge_est_facturee_sur_annee ( integer, numeric );
@@ -80,7 +81,7 @@ $$
 	return est_couverture_ok;
  end
 $$
-LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 -- SELECT primmo_bash_dev.charge_est_facturee_sur_annee ( 3, 2024 );
 
 
@@ -151,7 +152,7 @@ $$
    return;
  end
 $$
-LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 -- SELECT * FROM primmo_bash_dev.charges_sont_facturees_sur_annee ( 1 );
 
 
@@ -213,7 +214,7 @@ $$
 			FALSE
 		end case;
 $$
-LANGUAGE sql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE sql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT;
 SELECT verifier_factures_sont_adjacentes( 1, 1 );
 
 
@@ -306,7 +307,7 @@ $$
 	RETURN TRUE;
 END
 $$
-LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT;
 -- SELECT verifier_factures_sont_saisies( 1 );
 
 
@@ -361,7 +362,7 @@ $$
     
  end
 $$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STABLE;
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STABLE STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.charges_sont_cloturees( int );
@@ -370,28 +371,7 @@ RETURNS boolean AS
 $$
  	select EST_CHARGE_CLOTURE from primmo_bash_dev.LOCATION C where id = locataire_id;
 $$
-LANGUAGE sql VOLATILE SET search_path TO primmo_bash_dev SECURITY DEFINER;
-
-
-DROP FUNCTION IF EXISTS primmo_bash_dev.charge_point_de_situation;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.charge_point_de_situation( IN locataire_id integer default null, IN est_forcee boolean DEFAULT false, IN montant integer DEFAULT 0 )
-RETURNS numeric as
-$$
-	DECLARE 	
-	BEGIN 
-		raise notice 'FONCTION : charge_point_de_situation';
-		-- obtenir un apercu de la situation globale du delta entre l'encours de charges réelles et les charges provisionnées
-		-- loop locataires
-			-- calculer les provisions payées par chacun ( suivant les cas, regul ou pas ... fin de bail ou pas )
-			-- etat réel des charges 
-				-- par type récurrents
-				-- par type exceptionnel
-		-- pp : additionner les provisions payées
-		-- cp : additionner les charges payées
-		-- delta : cp - pp
-	end
-$$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
+LANGUAGE sql VOLATILE SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.charges_sont_periodes_fusionnables ;

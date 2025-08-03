@@ -110,8 +110,9 @@ $$
 	return;
  end
 $$
-LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT;
 -- SELECT * FROM primmo_bash_dev.colocation_calculer_taux_occupation_annuel( 1 );
+
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.bien_lister_avec_charges_collectives_regularisables();
 CREATE OR REPLACE FUNCTION primmo_bash_dev.bien_lister_avec_charges_collectives_regularisables ()
@@ -124,7 +125,7 @@ $$
 		where config ? 'charges_recuperables'
 		order by id ASC
 $$
-LANGUAGE SQL SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
+LANGUAGE SQL SET search_path TO primmo_bash_dev,public SECURITY DEFINER STRICT;
 SELECT * FROM primmo_bash_dev.bien_lister_avec_charges_collectives_regularisables(  );
 		
 		
@@ -142,7 +143,7 @@ $$
 	where a.fk_bien = id_bien
 	order by a.id asc, nb_baux desc;
 $$
-LANGUAGE SQL SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE SQL SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 -- SELECT * FROM primmo_bash_dev.bien_nb_baux( 4 );
 
 
@@ -169,7 +170,7 @@ $$
 	where a.fk_bien = id_bien
 	order by a.id asc, nb_baux desc;
 $$
-LANGUAGE SQL SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE SQL SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 /*
 DROP FUNCTION IF EXISTS primmo_bash_dev.bien_bilan_occupation;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.bien_bilan_occupation( )
@@ -177,8 +178,9 @@ RETURNS table( chambre_id int, vacances datemultirange ) AS
 $$
  
 $$
-LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT;
 */
+
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.actif_periodes_vacance;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_periodes_vacance( id_bien int DEFAULT 1 )
@@ -238,7 +240,7 @@ $$
 	return;
  end
 $$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 -- ELECT * FROM primmo_bash_dev.actif_periodes_vacance( );
 
 
@@ -252,7 +254,7 @@ $$
 		insert into reservation ( fk_actif, denomination_reservataire, montant_arrhes, ts_date_creation, note ) values 
 		( id_actif, denomination_reservataire, montant_arrhes, ts_date_creation, note );
 $$
-LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER;
+LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.actif_confirmer_reservation;
@@ -279,8 +281,8 @@ BEGIN
 	return false;
 END 
 $$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-SELECT * FROM primmo_bash_dev.actif_confirmer_reservation();
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+--SELECT * FROM primmo_bash_dev.actif_confirmer_reservation();
 
 
 DROP procedure IF EXISTS primmo_bash_dev.actif_annuler_confirmation_reservation( int, int );
@@ -313,8 +315,8 @@ $$
 		order by ts_date_peremption desc;
 
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-SELECT * FROM primmo_bash_dev.actif_lister_reservation();
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+-- SELECT * FROM primmo_bash_dev.actif_lister_reservation();
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.actif_declarer_inventaire_complet( int ) RESTRICT;
@@ -327,7 +329,7 @@ $$
 		id = id_actif
 	returning label;
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.actif_declarer_inventaire_incomplet( int ) RESTRICT;
@@ -340,7 +342,7 @@ $$
 		id = id_actif
 	returning label;
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.actif_lister_statut_inventaire( int ) RESTRICT;
@@ -359,7 +361,7 @@ $$
 	where b.id = id_bien
 	order by statut desc, actif;
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 -- SELECT * FROM primmo_bash_dev.actif_lister_statut_inventaire( 2 );
 
 
@@ -396,7 +398,7 @@ $$
 		execute sql;
 	end
 $$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER STRICT;
 /*
 select * FROM primmo_bash_dev.entretient_ajouter( LABEL => 'Entretient de la cuve', id_equip => '01JXX3P6ZFJJFPA36NYPZ8YWCX', est_professionnel => false, note => 'OK format / execute / %L / %I... Nice !' );
 select * FROM primmo_bash_dev.entretient_ajouter( label => 'Détartrage SDB. Nettoyage Tapis...', id_bien => '2', est_professionnel => false, note => 'Type Juggling ... May be Nice - So Nice !' );

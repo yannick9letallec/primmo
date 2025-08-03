@@ -16,8 +16,7 @@ DROP FUNCTION IF EXISTS primmo_bash_dev.lire_dernier_jour_du_mois( date ) CASCAD
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lire_dernier_jour_du_mois( d date ) 
 RETURNS TEXT AS $$
  	select extract( day from ( extract ( year from d ) || '-' || extract( month from ( d + interval '1 month' )) || '-01' )::date - interval '1 day' );   
-$$
-LANGUAGE sql SET search_path TO primmo_bash_dev security DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev security DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.num_to_words_lang( numeric, TEXT, text ) CASCADE;
@@ -25,7 +24,7 @@ CREATE OR REPLACE FUNCTION primmo_bash_dev.num_to_words_lang( numeric, TEXT, tex
 RETURNS text AS $$
     from num2words import num2words
     return num2words(args[0], lang=args[1], to=args[2])
-$$ LANGUAGE plpython3u SET search_path TO primmo_bash_dev security DEFINER;
+$$ LANGUAGE plpython3u SET search_path TO primmo_bash_dev security DEFINER STRICT;
  -- SELECT primmo_bash_dev.num_to_words_lang( 2024, 'fr', 'currency' );
 
 
@@ -55,8 +54,7 @@ begin
 
 		-- returns from INOUT parameter ( quittance_fmt )
 	END;
-$$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.assurance_attestation_email_remplir( TEXT, TEXT, TEXT, TEXT, TEXT, text, TEXT, text ) CASCADE;
@@ -77,8 +75,7 @@ begin
 		raise notice 'EMAIL FMT: %', email_fmt;
 		return email_fmt;
 	END;
-$$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.calcul_nb_jours_prorata( date, date ) CASCADE;
@@ -94,8 +91,7 @@ RETURNS int AS $$
 
 		return nb_jours;
 	END
-$$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
 COMMENT ON FUNCTION primmo_bash_dev.calcul_nb_jours_prorata IS 'HELPER FUNCTION. Renvoi le nombre de jours ''consommés'' dans le mois. Utile pour les mois d''arrivée et de sortie. En cas d''entrée le 01 et/ou de sortie le 30/31 ( dernier jour du mois ), force un nb jour mini à 1 au lieu de 0.';
 
 
@@ -116,8 +112,7 @@ RETURNS text AS $$
 
 		return to_char( d, 'YYYY-MM' );
 	END
-$$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
 COMMENT ON FUNCTION primmo_bash_dev.quittance_periode_arret IS 'HELPER FUNCTION. Renvoi la période d''arret des quittances. Si fin de bail connu : la période d''arrêt est la date de fin de bail. Sinon, on s''arrete à la période courrante';
 -- SELECT primmo_bash_dev.quittance_peeriode_arret( 3 );
 
@@ -129,6 +124,6 @@ AS $$
 
 	insert into personas ( denomination, role, nom, prenom, email, note ) values ( denom, role, nom, prenom, email, note ) returning id;
 
-$$ LANGUAGE sql SET search_path TO primmo_bash_dev,public security DEFINER;
+$$ LANGUAGE sql SET search_path TO primmo_bash_dev,public security DEFINER STRICT;
 COMMENT ON FUNCTION primmo_bash_dev.personas_ajouter IS 'FUNCTION. Permet d''ajouter une personas.';
 
