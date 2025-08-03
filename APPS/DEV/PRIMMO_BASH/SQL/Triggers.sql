@@ -188,7 +188,7 @@ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
 COMMENT ON FUNCTION primmo_bash_dev.f_trg_location_insert IS 'on s''assure que le app_role du personas de la table location ( fk_personas ) soit bien ''locataire''. ';
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_location_tiers_insert;
+DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_location_tiers_insert cascade;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_location_tiers_insert()
 RETURNS TRIGGER as $$
  DECLARE
