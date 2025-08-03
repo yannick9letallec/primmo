@@ -1,0 +1,92 @@
+INSERT INTO LOCATION (  id, fk_personas,  fk_actif ,  fk_reservation ,  fk_type_bail ,  periode_occupation ,  loyer_mensuel_hc ,  montant_caution ,  montant_caution_restituee , provision_charge_mensuelle ,     date_depart_reelle ,  
+date_cloturabilite_effective,   est_charge_cloturable ,   est_charge_cloture ,  note ) SELECT id, fk_personas,  fk_actif ,  fk_reservation ,  fk_type_bail ,  periode_occupation ,  loyer_mensuel_hc ,  montant_caution ,  montant_caution_restituee , provision_charge_mensuelle ,     date_depart_reelle ,  
+date_cloturabilite_effective,   est_charge_cloturable ,   est_charge_cloture ,  note FROM location_bk;
+
+( upper( periode ) - 
+					-- formule pour gérer la fin d'année
+					( to_date( concat( EXTRACT ( YEAR FROM upper( periode ) ), '-01-01' ), 'YYYY-MM-DD' )
+			) ) * montant_journalier
+			
+			
+	lower( periode ),
+	upper( periode ),
+
+
+-- OBJ : Reporting. Tableau. Analytique des charges ( en terme de cout )
+TABLE charges;
+
+--------------------------------------------------------------------------------------------------------
+
+-- WORKING BASIC REPORT
+-- LIP :
+	-- ROLLUP ( Hierarchical Aggr ) 
+	-- CUBE ( +- Cartesian Product on Aggr ... )
+SELECT
+	CASE WHEN EXTRACT( YEAR FROM date_emission )::text IS NULL THEN
+		'GRAND TOTAL :'
+		ELSE
+			EXTRACT( YEAR FROM date_emission )::text 
+	END "Année",		
+	-- micro fonction externe, pour 'dupper' le moteur SQL et sortir la colonne id de la clause group by ( qui annulerait tout l'interet de l'operation.
+	-- La précision impose de gérer les périodes de facture à cheval sur 2 année en ne tenant compte que de la periode sur l'année en cours ...
+	sum( get_montant_specifique_charge( c.id ) )::numeric( 10,2) AS somme,
+	CASE 
+			WHEN EXTRACT( YEAR FROM date_emission )::text IS NULL AND tc.LABEL IS NULL THEN 
+				'-'
+			WHEN tc.LABEL IS NULL THEN
+				'TOTAL ANNUEL'
+			ELSE
+				tc.LABEL
+	END "Label"
+FROM charges c
+INNER JOIN type_charge tc ON tc.id = c.fk_type_charge
+WHERE  fk_type_charge IN ( 1,2,3 )
+GROUP BY ROLLUP ( EXTRACT( YEAR FROM date_emission ), tc.LABEL )
+ORDER BY "Année", tc.LABEL;
+	
+--------------------------------------------------------------------------------------------------------
+
+-- WIP AGG & FILTER
+SELECT
+	'2025' AS "Année",
+	sum( montant ) FILTER ( WHERE fk_type_charge = 1 ) AS eau,
+	sum( montant ) FILTER ( WHERE fk_type_charge = 2 ) AS gaz,
+	sum( montant ) FILTER ( WHERE fk_type_charge = 3 ) AS elec
+FROM charges c
+WHERE EXTRACT( YEAR FROM date_emission ) = 2025
+UNION 
+SELECT
+	'2024',
+	sum( montant ) FILTER ( WHERE fk_type_charge = 1 ) AS eau,
+	sum( montant ) FILTER ( WHERE fk_type_charge = 2 ) AS gaz,
+	sum( get_montant_specifique_charge( id ) ) FILTER ( WHERE fk_type_charge = 3 ) AS elec
+FROM charges c
+WHERE EXTRACT( YEAR FROM date_emission ) = 2024
+UNION 
+SELECT
+	'2023',
+	sum( montant ) FILTER ( WHERE fk_type_charge = 1 ) AS eau,
+	sum( montant ) FILTER ( WHERE fk_type_charge = 2 ) AS gaz,
+	sum( montant ) FILTER ( WHERE fk_type_charge = 3 ) AS elec
+FROM charges c
+WHERE EXTRACT( YEAR FROM date_emission ) = 2023
+
+--------------------------------------------------------------------------------------------------------
+
+SELECT
+	extract( YEAR FROM date_emission ) AS "Année",
+	sum( montant ) FILTER ( WHERE fk_type_charge = 1 ) AS eau,
+	sum( montant ) FILTER ( WHERE fk_type_charge = 2 ) AS gaz,
+	sum( montant ) FILTER ( WHERE fk_type_charge = 3 ) AS elec
+FROM charges c
+GROUP BY ROLLUP( "Année", fk_type_charge )
+
+GROUP BY rollup ( EXTRACT( YEAR FROM date_emission ), tc.label )
+
+
+
+
+
+SELECT charge_est_periode_sur_meme_annee( 17 );
+
+

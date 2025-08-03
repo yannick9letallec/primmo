@@ -3,14 +3,14 @@ charge () {
 		A=$(gum choose --label-delimiter=":" "Lister:1" )
 
 		case $A in
-			1)
+			1) # Lister
 				prop_id=$( lister_propriete )
 
 				res=$( psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.charges_lister( ${prop_id} );" )
 
 				display_or_nil "${res}" "LABEL BIEN,LABEL TYPE CHARGE,REF,DATE EMISSION,PERIODE,MONTANT,NOTE" charge
 			;;
-			2)
+			2) # Ajouter charge
 				echo "TODO *** Ajouter une charge :"
 
 				
@@ -91,6 +91,8 @@ charge () {
 					fi
 				fi
 			;;
+			3) # Bilan
+				;;
 		esac
 
 		exec "$0"

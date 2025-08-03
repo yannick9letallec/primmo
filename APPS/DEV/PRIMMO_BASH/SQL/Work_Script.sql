@@ -25,7 +25,7 @@ update primmo_bash_dev.locataire SET est_charge_cloturable = FALSE, est_charge_c
 select regularisation_est_presente( 1 );
 select calcul_provisions_payees( 6 );
 select charges_sont_cloturables( 1 );
-select lire_derniere_date_regul( 2 );
+select regularisation_obtenir_derniere_date( 2 );
 select date_fin_bail ( 2 );
 select nb_locataires_present( '2024-05-25' );
 select appel_de_charge( 1, true, 1200 );
@@ -131,7 +131,7 @@ select calcul_provisions_payees( 8, 1 );
 
 select calcul_provisions_payees( 3, 4 );
 
-select lire_derniere_date_regul( 6 );
+select regularisation_obtenir_derniere_date( 6 );
 */
 
 SELECT * from regularisation AS r 
