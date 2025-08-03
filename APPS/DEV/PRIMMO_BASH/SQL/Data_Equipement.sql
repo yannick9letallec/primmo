@@ -48,18 +48,19 @@ INSERT INTO	equipement ( id_equipement, fk_categorie_equipement, fk_periodicite,
 ( '01JYXPETYP4WVYCDEBSJFTSDGR', 5, NULL, 'Luminaire ( Applique murale à détecction de présence )', 'Castorama ?', 'COLOURS', 'Ops ( GPCL-RYE30 )', '3663602802747', DEFAULT, 13, DEFAULT, FALSE, '0.6MPa max. N° Constructeur NF : 416.' ), 
 ( '01K0YQ8QZ7W0RDEXMZYBTR80YN', 5, NULL, 'Radiateur Electrique', 'Castorama ?', 'Blyss', 'HE10FT', '20W4401946', DEFAULT, 1000, DEFAULT, FALSE, 'IP24' ),
 ( '01K0YQK6YPG17W928GW6W14Z14', 16, NULL, 'VMC Murale ( extraction ) & A commande', '?', '?', DEFAULT, DEFAULT, DEFAULT, 40, DEFAULT, FALSE, '' ),
-( '01K0YQT4A7W5M6FTY716H4VJ5C', 7, NULL, 'Cabine de douche', 'Castorama ?', 'Aurlane ?', '?', DEFAULT, DEFAULT, DEFAULT, FALSE, '1er prix LM ou Casto. 70*70*220' ),
-( '01K0YQXDHN9Y9R8VPR9GXG1DGA;', 4, NULL, 'Machine à laver', '?', 'Vedette', 'VLT5111W', DEFAULT, DEFAULT, DEFAULT, FALSE, '' ),
-( '01K0YR19GXHZHPB3F8WB8WTRVD;', 4, NULL, 'Frigo TOP', '?', 'COLDIS', 'COTTF90A+ ( XR-10' ), 'DEFAULT', 500, DEFAULT, FALSE, '90L. Gaz frio : R600s. Mousse isolante : cyclopenthane. Congélateur : 2 kg.' );
+( '01K0YQT4A7W5M6FTY716H4VJ5C', 7, NULL, 'Cabine de douche', 'Castorama ?', 'Aurlane ?', '?', '?', DEFAULT, DEFAULT, DEFAULT, FALSE, '1er prix LM ou Casto. 70*70*220' ),
+( '01K0YQXDHN9Y9R8VPR9GXG1DGA', 4, NULL, 'Machine à laver', '?', 'Vedette', 'VLT5111W', '?', DEFAULT, DEFAULT, DEFAULT, FALSE, '' ),
+( '01K0YR19GXHZHPB3F8WB8WTRVD', 4, NULL, 'Frigo TOP', '?', 'COLDIS', 'COTTF90A+ ( XR-10 )', '?', DEFAULT, 500, DEFAULT, FALSE, '90L. Gaz frio : R600s. Mousse isolante : cyclopenthane. Congélateur : 2 kg.' ),
+( '01K1JH2EM345ZQX5PWEV936A4G', 5, NULL, 'Radiateur Fonte Aluminium ( Bain Huile )', '?', 'King Fisher / Firenze Plus', 'FUD 0610F', '?', DEFAULT, 1000, DEFAULT, FALSE, '' );
 
 
 
-01K0YQK6YPG17W928GW6W14Z14
+
+
 
 -- chaudière
-INSERT INTO equipement ( 
-id_equipement, fk_categorie_equipement, fk_periodicite, label, vendu_par, marque, reference, numero_serie, prix_achat, ts_date_achat, est_entretient_obligatoire, est_commun, note 
-) VALUES  
+INSERT INTO equipement ( id_equipement, fk_categorie_equipement, fk_periodicite, label, vendu_par, marque, reference, numero_serie, prix_achat, ts_date_achat, est_entretient_obligatoire, est_commun, note )
+VALUES  
 ( '01JXWWAZ8JCDA7JPDJB51AFK6G', 5, 4, 'Chaudière Gaz Haute Performance', 'Bonnargent SARL', 'VAILLANT', 'EcoCompact Senso COMFORT VRC72Of/2', '212226 / 0020260929 / 0953009714NS ( ou 5 )', DEFAULT, DEFAULT, TRUE, TRUE, '' );
 
 INSERT INTO equipement ( 
@@ -169,9 +170,14 @@ INSERT INTO equipement_suivi_etat ( fk_equipement, fk_etat_equipement, note ) VA
 ( '01K0YQ8QZ7W0RDEXMZYBTR80YN', 2, '' ),
 ( '01K0YQK6YPG17W928GW6W14Z14', 3, '' ),
 ( '01K0YQXDHN9Y9R8VPR9GXG1DGA', 4, '' ),
-( '01K0YR19GXHZHPB3F8WB8WTRVD', 2, '' );
+( '01K0YR19GXHZHPB3F8WB8WTRVD', 2, '' ),
+( '01K1JH2EM345ZQX5PWEV936A4G', 2, '' );
 
 
+
+INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debut, quantite, note ) VALUES
+( '01K0YQ8QZ7W0RDEXMZYBTR80YN', 11, '2022-01-01', 2, '' ),
+( '01K1JH2EM345ZQX5PWEV936A4G', 9, '2022-01-01', 2, '1 présent à l''achat. 1 acheté sur le bon coin ( 1500 W ). Vérifier si pb installation éléctrique, c''est le 2nd radiateur dont la sonde casse. AU même endroit ... ' );
 
 
 INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debut, note ) VALUES
@@ -235,7 +241,6 @@ INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debu
 ( '01JYXNHH990HMW8YT4A7Y7807B', 29, '2025-09-01', '' ),
 ( '01JYXNS1GJVS7DM30BGA23XE62', 29, '2025-09-01', '' ),
 ( '01JYXPETYP4WVYCDEBSJFTSDGR', 9, '2025-09-01', '' ),
-( '01K0YQ8QZ7W0RDEXMZYBTR80YN', 11, '2022-01-01', '2 éléments. Etat similaires.' ),
 ( '01K0YQK6YPG17W928GW6W14Z14', 11, '2010-01-01', '' ),
 ( '01K0YQXDHN9Y9R8VPR9GXG1DGA', 11, '2010-01-01', 'Dans la SDB. Négo départ locataire.' ),
 ( '01K0YR19GXHZHPB3F8WB8WTRVD', 11, '2010-01-01', '' );
