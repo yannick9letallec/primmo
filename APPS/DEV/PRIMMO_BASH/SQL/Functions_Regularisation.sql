@@ -7,9 +7,9 @@
  * 		regularisation_est_presente
  * 		regularisations_pertinentes
  * 		regularisation_est_pertinente
- * 		lire_derniere_date_regul
+ * 		regularisation_obtenir_derniere_date
  * 		regularisation_lister
- * 		location_lire_lignes_regularisations
+ * 		regularisation_lire_lignes
  * 		regularisation_precondition_calcul
  * 		regularisation_creer
  * 		regularisation_moteur_de_calcul
@@ -128,14 +128,14 @@ $$
 STABLE LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 
 
-DROP FUNCTION IF EXISTS lire_derniere_date_regul( int );
-CREATE OR REPLACE FUNCTION lire_derniere_date_regul( location_id integer )
+DROP FUNCTION IF EXISTS regularisation_obtenir_derniere_date( int );
+CREATE OR REPLACE FUNCTION regularisation_obtenir_derniere_date( location_id integer )
 RETURNS date AS
 $$
  declare
   d date;
  begin
- 	raise notice 'FONCTION : lire_derniere_date_regul';
+ 	raise notice 'FONCTION : regularisation_obtenir_derniere_date';
 
   d = ( select max( ts_date_regularisation ) from regularisation where fk_location = location_id );
   
@@ -177,8 +177,8 @@ LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER stable STRICT;
 -- SELECT * FROM primmo_bash_dev.regularisation_lister( 1 )
 
 
-DROP FUNCTION IF EXISTS location_lire_lignes_regularisations( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION location_lire_lignes_regularisations( id_regularisation int )
+DROP FUNCTION IF EXISTS regularisation_lire_lignes( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION regularisation_lire_lignes( id_regularisation int )
 RETURNS table( id int, type_charge_label text, type_ligne_regul_label text, total money, total_individuel money, date_arret date, note text )
 AS $$
 		select

@@ -430,7 +430,7 @@ $$
 	
 	 IF regularisation_est_presente( location_id ) THEN
 	 	raise notice 'Régularisation présente : date debut = dernière date de regul';
-		date_debut_calcul = lire_derniere_date_regul( location_id ) + 1;
+		date_debut_calcul = regularisation_obtenir_derniere_date( location_id ) + 1;
 	 ELSE
 	 	raise notice 'Régularisation absente : date debut = date début de bail du (co)locataire';
 	 	date_debut_calcul = ( select lower( periode_occupation ) from location where id = location_id );
