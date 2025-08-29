@@ -9,14 +9,16 @@
  * 		assurance_attestation_email_remplir
  * 		calcul_nb_jours_prorata
  * 		quittance_periode_arret
+ * 		date_to_cron
  *  		
  */
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lire_dernier_jour_du_mois( date ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.lire_dernier_jour_du_mois( d date ) 
-RETURNS TEXT AS $$
+CREATE OR REPLACE FUNCTION primmo_bash_dev.lire_dernier_jour_du_mois( d date ) RETURNS TEXT 
+SET search_path TO primmo_bash_dev security DEFINER STRICT
+BEGIN ATOMIC 
  	select extract( day from ( extract ( year from d ) || '-' || extract( month from ( d + interval '1 month' )) || '-01' )::date - interval '1 day' );   
-$$ LANGUAGE sql SET search_path TO primmo_bash_dev security DEFINER STRICT;
+end;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.num_to_words_lang( numeric, TEXT, text ) CASCADE;
@@ -118,12 +120,35 @@ COMMENT ON FUNCTION primmo_bash_dev.quittance_periode_arret IS 'HELPER FUNCTION.
 
 
 DROP function IF EXISTS primmo_bash_dev.personas_ajouter ( ) CASCADE;
-CREATE OR REPLACE function primmo_bash_dev.personas_ajouter ( denom denomination, role app_role, nom text, prenom text, email text, note text ) 
-returns int 
-AS $$
-
+CREATE OR REPLACE function primmo_bash_dev.personas_ajouter ( denom denomination, role app_role, nom text, prenom text, email text, note text ) returns int 
+SET search_path TO primmo_bash_dev,public security DEFINER STRICT
+BEGIN ATOMIC  
 	insert into personas ( denomination, role, nom, prenom, email, note ) values ( denom, role, nom, prenom, email, note ) returning id;
-
-$$ LANGUAGE sql SET search_path TO primmo_bash_dev,public security DEFINER STRICT;
+END;
 COMMENT ON FUNCTION primmo_bash_dev.personas_ajouter IS 'FUNCTION. Permet d''ajouter une personas.';
+
+
+DROP function IF EXISTS primmo_bash_dev.date_to_cron ( ) CASCADE;
+CREATE OR REPLACE function primmo_bash_dev.date_to_cron ( d date ) 
+returns text 
+AS $$
+declare
+	h int = 8;
+	mi int = 0;
+	dom int;
+	moy int;
+begin
+	raise notice 'FUNCTION : date_to_cron. In schema : % .', current_schema;
+
+	dom = ( select extract( day from d )) ;
+	moy = ( select extract( month from d ) );
+	
+	return concat_ws( ' ', mi, h, dom, moy, '*' ) ;
+end
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
+COMMENT ON FUNCTION primmo_bash_dev.date_to_cron IS 'FUNCTION. Convertir une date en "cron template" ( 2025-12-31 -> 0 8 31 12 * ';
+SELECT primmo_bash_dev.date_to_cron( '2025-12-31' );
+
+
+
 

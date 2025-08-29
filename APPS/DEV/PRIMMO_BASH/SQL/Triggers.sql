@@ -54,7 +54,7 @@ RETURNS TRIGGER as $$
     IF upper( r.periode_occupation ) IS NOT NULL THEN
       raise notice 'Fin de bail trouvée : %, %', upper( r.periode_occupation ), r.prenom;
       
-      update locataire set est_charge_cloturable = charges_sont_cloturables( r.id ) where id = r.id;
+      update locataire set est_charge_cloturable = regularisation_est_cloturable( r.id ) where id = r.id;
     END IF;
 
 	-- !! clôture standart ( sans la TEOM, sans facture spécifique ...

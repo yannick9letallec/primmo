@@ -1,11 +1,15 @@
 DASHBOARD :
 
 
-- Etat des assurances ( si rappel à effectuer )
-- Etat des demandes de congé ( sorties ... )
+- par colocation : 
+	nb colocataire
+	nb chambre libre
+	etat des régularisations ( rattrapge ... )	
+- Etat des assurances ( rappels uniquement )
+- Congés en cours + Etat du rbst des cautions ( Etat des clotures de bail ( dates butoirs remboursements des dépôts de garantie, gerer les frais réels à déduire ) )
 - Etat des réservations ( entrées ... )
-- Etat des régularisations
-- Etat des clotures de bail ( dates butoirs remboursements des dépôts de garantie, gerer les frais réels à déduire )
+- Etat des saisies factures ( à jour / retard )
+
 
 
 

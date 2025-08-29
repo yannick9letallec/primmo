@@ -13,8 +13,8 @@ drop type IF EXISTS regularisation_mode_cloture cascade;
 
 DROP TYPE IF EXISTS regularisation_out_type CASCADE;
 CREATE TYPE regularisation_out_type AS (
-    msg TEXT,
-    value numeric
+    msg text,
+    value text
 );
 
 CREATE TYPE denomination AS ENUM ( 'Mr', 'Melle', 'Mme', 'Org', 'Sté', 'SAS', 'SASU', 'SARL', 'EURL', 'SCI' );

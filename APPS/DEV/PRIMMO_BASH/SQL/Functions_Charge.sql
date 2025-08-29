@@ -11,7 +11,6 @@
  * 		verifier_factures_sont_adjacentes
  *		 charges_verifier_factures_sont_saisies
  * 		verifier_factures_sont_completes
- * 		charges_sont_cloturables
  * 		charges_sont_cloturees
  * 		charges_sont_periodes_fusionnables
  * 
@@ -23,9 +22,10 @@
  * 		
  */
 DROP FUNCTION IF EXISTS primmo_bash_dev.charges_lister( integer );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_lister(id_bien integer)
-RETURNS TABLE(label_bien text, label_type_charge text, ref text, date_emission date, periode daterange, montant numeric, note text) 
-AS $$
+CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_lister(id_bien integer) RETURNS TABLE(
+	label_bien text, label_type_charge text, ref text, date_emission date, periode daterange, montant numeric, note text) 
+PARALLEL SAFE SECURITY DEFINER SET search_path TO 'primmo_bash_dev' STRICT
+BEGIN ATOMIC 
 	SELECT
 		b.label,
 		tc.label,
@@ -45,8 +45,7 @@ AS $$
 	ORDER BY
 	tc.label,
 	c.periode DESC;
-$$
-LANGUAGE SQL PARALLEL SAFE SECURITY DEFINER SET search_path TO 'primmo_bash_dev' STRICT;
+END;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.charge_est_facturee_sur_annee ( integer, numeric );
@@ -163,9 +162,9 @@ LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo_bash_dev SECURITY DEFIN
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.verifier_factures_sont_adjacentes( int, int );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.verifier_factures_sont_adjacentes( bien_id int, tc int )
-RETURNS boolean AS
-$$
+CREATE OR REPLACE FUNCTION primmo_bash_dev.verifier_factures_sont_adjacentes( bien_id int, tc int ) RETURNS boolean
+PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT
+BEGIN ATOMIC 
  	/*
      RAISE NOTICE 'FUNCTION : verifier_factures_sont_adjacentes pour un bien donné !';
  	 * ALGO
@@ -219,8 +218,7 @@ $$
 		ELSE
 			FALSE
 		end case;
-$$
-LANGUAGE sql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT;
+END;
 SELECT verifier_factures_sont_adjacentes( 1, 1 );
 
 
@@ -254,7 +252,7 @@ $$
     RAISE NOTICE 'FUNCTION : charges_verifier_factures_sont_saisies ( param #1 : bien_id )!';
 	
 	if ( select ( select config -> 'charges_recuperables' from bien where id = bien_id ) is null ) then
-		raise exception '[ ERROR ] - Aucune charge récupérable pour le bien à traiter : %', bien_id;
+		raise warning '[ ERROR ] - Aucune charge récupérable pour le bien à traiter : %', bien_id;
 	end if;
 
 	select 
@@ -317,67 +315,12 @@ LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEF
 -- SELECT verifier_factures_sont_saisies( 1 );
 
 
--- SSI on a une date de fin de bail pour un locataire donné
--- VRAI, si à la date de fin de bail, toutes les factures sont présentes
--- FAUX sinon
--- TODO : lier les charges aux biens / actifs
-DROP FUNCTION IF EXISTS primmo_bash_dev.charges_sont_cloturables;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_sont_cloturables( id_location integer )
-RETURNS boolean AS
-$$
- declare
-   tab_char TEXT := E'\t';
-   cloturable boolean;
-   est_cloture boolean;
-   date_fin_bail date;
-   type_charge_requis int [] := ARRAY[1,2,3];
-   nb_type_charge_requis int = cardinality( type_charge_requis ); 
- begin
-	 raise notice 'FONCTION : Charges sont cloturables';
-  
-	 est_cloture = ( SELECT est_charge_cloture FROM location AS c WHERE id = id_location );
-	 if est_cloture then 
-	 	raise notice '% Charges déjà cloturée pour le locataire id : %', tab_char,  id_location;
-		return false;
-	 end if;
-
-    date_fin_bail = ( select upper( periode_occupation) from location where id = id_location );
-   
-  -- la date de fin de bail doit etre incluse dans au moins une période, pour tout type de factures ;
-  if date_fin_bail is null then 
-		raise notice '% Bail en cours pour le locataire : %', tab_char, id_location; 
-		return false;
-  else 
-		raise notice '% Bail Terminé pour le locataire : %. Fin bail : %', tab_char, id_location, date_fin_bail; 
-	if ( select exists( 
-	      select 
-			count(*) 
-		  from charges 
-	      where date_fin_bail::date <@ periode::daterange 
-	      	and fk_type_charge IN ( select unnest( type_charge_requis ) )
-			-- and fk_type_charge = ANY ( type_charge_requis )
-	      	having count(*) = nb_type_charge_requis )
-   ) then
- 		raise notice '% Toutes les factures sont disponibles pour le locataire id : %', tab_char, id_location;
-		return true;
-    else
-		raise notice '% Factures manquantes pour le locataire id : %', tab_char, id_location; 
-		return false;
-  	end if;
-  end if;
-    
- end
-$$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STABLE STRICT;
-
-
 DROP FUNCTION IF EXISTS primmo_bash_dev.charges_sont_cloturees( int );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_sont_cloturees( IN locataire_id integer )
-RETURNS boolean AS
-$$
- 	select EST_CHARGE_CLOTURE from primmo_bash_dev.LOCATION C where id = locataire_id;
-$$
-LANGUAGE sql VOLATILE SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_sont_cloturees( IN locataire_id integer ) RETURNS boolean
+VOLATILE SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT
+BEGIN ATOMIC 
+ 	select EST_CHARGE_CLOTURE from LOCATION C where id = locataire_id;
+END;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.charges_sont_periodes_fusionnables ;
@@ -407,15 +350,13 @@ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS charge_reporting_est_periode_sur_meme_annee( int );
-CREATE OR REPLACE FUNCTION charge_reporting_est_periode_sur_meme_annee( id_charge int )
-RETURNS boolean
-AS $$
-
+CREATE OR REPLACE FUNCTION charge_reporting_est_periode_sur_meme_annee( id_charge int ) RETURNS boolean
+SECURITY DEFINER SET search_path  TO primmo_bash_dev,public STRICT	
+BEGIN ATOMIC 
 	select 	
 		EXTRACT( YEAR FROM lower( periode ) ) = EXTRACT( YEAR FROM upper( periode  ) )
 	from charges where id = id_charge;
-
-$$ LANGUAGE sql SECURITY DEFINER SET search_path  TO primmo_bash_dev,public STRICT;	
+END;
 
 
 DROP FUNCTION IF EXISTS charge_reporting_get_montant_specifique( int );
@@ -455,10 +396,7 @@ begin
 				'GRAND TOTAL :'
 				ELSE
 					EXTRACT( YEAR FROM date_emission )::text 
-			END "Année",		
-			-- micro fonction externe, pour 'dupper' le moteur SQL et sortir la colonne id de la clause group by ( qui annulerait tout l'interet de l'operation.
-			-- La précision impose de gérer les périodes de facture à cheval sur 2 année en ne tenant compte que de la periode sur l'année en cours ...
-			concat( sum( charge_reporting_get_montant_specifique( c.id )::numeric( 10, 2 ) ), ' €' ) AS somme,
+			END "Année",	
 			CASE 
 					WHEN EXTRACT( YEAR FROM date_emission )::text IS NULL AND tc.LABEL IS NULL THEN 
 						'-'
@@ -466,7 +404,10 @@ begin
 						'TOTAL ANNUEL'
 					ELSE
 						tc.LABEL
-			END "Label"
+			END "Label",	
+			-- micro fonction externe, pour 'dupper' le moteur SQL et sortir la colonne id de la clause group by ( qui annulerait tout l'interet de l'operation.
+			-- La précision impose de gérer les périodes de facture à cheval sur 2 année en ne tenant compte que de la periode sur l'année en cours ...
+			concat( sum( charge_reporting_get_montant_specifique( c.id )::numeric( 10, 2 ) ), ' €' ) AS somme
 		FROM charges c
 		INNER JOIN type_charge tc ON tc.id = c.fk_type_charge
 		WHERE  
@@ -477,113 +418,7 @@ begin
 
 end 
 $$ LANGUAGE plpgSQL STABLE SET search_path TO primmo_bash_dev SECURITY DEFINER;
-SELECT * FROM charge_reporting_point_de_situation( 1 )  
+SELECT * FROM charge_reporting_point_de_situation( 1 );
 
 
-/*
-DROP FUNCTION IF EXISTS appel_de_charge( int, TEXT, int, boolean );
-CREATE OR REPLACE FUNCTION appel_de_charge( IN locataire_id integer , IN type_regul text, IN montant integer DEFAULT 0, est_reelle boolean DEFAULT true )
-RETURNS regularisation_out_type AS
-$$
- declare
-  regularisation_existe boolean;
-  date_derniere_regularisation date;
-  regularisation_est_cloturable boolean := true;
-  date_debut_bail date;
-  date_fin_bail date;
-  date_regul date = now();
-  montant_regul numeric := 0;
-  cas_calcul_provision integer;
-  provisions_payees numeric;
-  est_cloture boolean;
-  oResult regularisation_out_type;
- begin
-	   raise notice 'FONCTION appel_de_charge. Type : %', type_regul;
-	 -- EXCLUSIONS ...
-	est_cloture = ( select EST_CHARGE_CLOTURE from TEST.COLOCATAIRE C where id = locataire_id );
-
-	if est_cloture then
-		raise exception 'END - LOCATAIRE : % : CHARGES DEJA CLOTUREES. ', locataire_id;
-	end if;
-
-	if not est_forcee and not regularisation_est_pertinente( locataire_id ) then
-		oResult.msg =  'Pas de nouvelles charges à impacter au locataire : ' || locataire_id;
-		oResult.value = null; 
-		return oResult;
-	end if;
-   
-  	regularisation_est_cloturable = charges_sont_cloturables( locataire_id );
-
- 	raise notice 'Regularisation Est Cloturables : %', regularisation_est_cloturable;
- 
-  if regularisation_est_cloturable THEN 
-	UPDATE location set est_charge_cloturable = regularisation_est_cloturable where id = locataire_id;
-  end if;
- 
-  regularisation_existe := regularisation_est_presente( locataire_id );
-    
-  date_debut_bail = ( select lower ( periode_occupation ) from location where id = locataire_id );
-  date_fin_bail = ( select upper ( periode_occupation ) from location where id = locataire_id ); 
-  date_derniere_regularisation  = ( select max( ts_date_regularisation ) from regularisation where fk_location = locataire_id ); 
-  
-  provisions_payees = calcul_provisions_payees( locataire_id, date_regul );
-  raise notice 'Provisions Payées : %', provisions_payees; 
-
-
-   -- possible à tout moment du bail ( fin / cours de bail )
-  if est_forcee then
-	-- est_forcee_forfaitaire // dans ce cas pas de ligne_regularisation. On demande un forfait au locataire
-		INSERT INTO regularisation ( fk_location, ts_date_regularisation, total_charges_provisionnees, est_forcee_forfaitaire, note ) 
-		VALUES 
-		( locataire_id, date_regul, provisions_payees, true, '' );
-    -- crée la régul sans autre calcul.
-    -- TODO : 2 types arbitraire et basée sur moyenne
-
-    -- pas cloturable
-    if date_fin_bail is not null then
-    	raise notice 'CLOTURABLE- Forçage régularisation pour bail en cours : %', date_fin_bail;
-		
-      -- WORK Here ! -- montant not null ! -- insert into regularisation () values ();
-    else
-      	raise notice 'NON CLOTURABLE - Forçage régularisation pour bail en cours : %', date_fin_bail;
-     	
-    end if; 
-   
-   IF est_reelle THEN 
-		INSERT INTO regularisation ( fk_location, ts_date_regularisation, total_charges_provisionnees, total_charges_reelles_individuelles, est_forcee, note ) 
-		VALUES 
-		( locataire_id, date_regul, provisions_payees, montant, true, '' );
-	END IF;
-	-- else insert into view ... estimates will always run run real data ( computed regularisation ) 
-
-	oResult.msg = 'Nouvelle régularisation créee';
-	oResult.msg = montant;
-	return oResult;
-  end if;
- 
- 
-	-- pas de sortie anticipée, cas d'anulation fonctionnelle purgés ... on peut créer la régul
-	-- crea REGUL
-	-- on crée la régularisation temporaire / manque : total_charges_reelles / total_global_ind
-
-	-- core_charge = fonction en tronc commun avec est_pertinente
-  	-- PERFORM core_charges( locataire_id, 'calcul', TRUE, provision_paye  );
-
- 	-- TODO : recherche de type de charges exceptionnelles
- 
-  if regularisation_est_cloturable then
-	UPDATE location set est_charge_cloture = true where id = locataire_id;
-  end IF;
- 
- 	-- SELECT value INTO id_regul FROM kv_table WHERE  
-  montant_regul = ( select credit_bailleur_sur_provision from regularisation where FK_COLOCATAIRE = locataire_id ORDER BY id DESC LIMIT 1 ); 
-
-  raise notice 'A REGLER : %', montant_regul;
-  
-  oResult.msg = 'Nouvelle régularisation créee';
-  oResult.value = montant_regul;
-  return oResult;
-end
-$$
-LANGUAGE plpgsql VOLATILE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT;
-*/
+\q

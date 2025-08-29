@@ -6,8 +6,8 @@ SET search_path TO primmo_bash_test,public;
 
 
 
-DROP FUNCTION IF EXISTS unit_test_charges_sont_cloturables;
-CREATE OR REPLACE FUNCTION unit_test_charges_sont_cloturables(  )
+DROP FUNCTION IF EXISTS unit_test_regularisation_est_cloturable;
+CREATE OR REPLACE FUNCTION unit_test_regularisation_est_cloturable(  )
 RETURNs SETOF text as $$
  declare
    con_existe int;
@@ -29,15 +29,15 @@ RETURNs SETOF text as $$
 
 
 	-- ancien bail, terminé et toutes factures dispo
-  	return query select ok( charges_sont_cloturables( 21 ) is true, 'KO - Rostal, Brice ( 21 ) cloturable. Toutes charges présentes.' );
+  	return query select ok( regularisation_est_cloturable( 21 ) is true, 'KO - Rostal, Brice ( 21 ) cloturable. Toutes charges présentes.' );
 
 	-- on simle un bail en cours
 	return query select lives_ok( $delim$ update primmo_bash_test.location set periode_occupation = daterange( lower( periode_occupation ), null) where id = 23 $delim$ );
-  	return query select ok( charges_sont_cloturables( 23 ) is false, 'KO - Lucy Beya( 3 ). Non cloturable ( manque facture eau.' );
+  	return query select ok( regularisation_est_cloturable( 23 ) is false, 'KO - Lucy Beya( 3 ). Non cloturable ( manque facture eau.' );
 	
 	-- location avec une fin de bail à la date actuelle, pour simuler une période aveugle ( manque de facture ) > NON CLOTURABLE
 	return query select lives_ok( $delim$ update location set periode_occupation = daterange( lower( periode_occupation ), current_date ) where id = 20 $delim$ );
-	return query select ok( charges_sont_cloturables( 20 ) is false, 'OK - Remi Nallet ( 20 ) .' );
+	return query select ok( regularisation_est_cloturable( 20 ) is false, 'OK - Remi Nallet ( 20 ) .' );
 
 
 	raise notice '[ END - OK ] : unit_test_est_cloturables';
@@ -402,7 +402,7 @@ DROP PROCEDURE IF EXISTS run_tests;
 CREATE OR REPLACE PROCEDURE run_tests()
 as $$
  BEGIN
-	select primmo_bash_test.unit_test_charges_sont_cloturables();
+	select primmo_bash_test.unit_test_regularisation_est_cloturable();
 	call unit_test_calcul_provisions_payees();
 	call unit_test_charges_sont_periodes_adjacentes();
 	 /*
@@ -629,7 +629,7 @@ having lr.fk_type_charge = 1 AND c.id = 5;
 -- INSERT INTO regularisation ( fk_locataire, ts_date_regularisation, periode_couverte, montant_regularisation, total_charges_provisionnees, total_charges_reelles, est_finale, est_forcee, note ) VALUES 
   ( 1000, '2024-03-31', '[2023-10-07, 2023-12-06]', 100.00, 30.00, 120.00, true, true, 'test' );
 
-select charges_sont_cloturables( 1000001 );
+select regularisation_est_cloturable( 1000001 );
 
 INSERT INTO charges ( fk_type_charge, date_emission, periode, montant, note ) VALUES 
     ( 1, '2024-12-31', '[2024-01-01,2024-11-30)',142.51, 'test' );

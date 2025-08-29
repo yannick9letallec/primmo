@@ -5,6 +5,17 @@
 	
 \set ON_ERROR_STOP on	
 
+-- DROP ALL STORED PROCEDURES ( FUNCTIONS & PROCEDURES )
+select 
+	case 
+		when prokind = 'p' then
+			'DROP PROCEDURE ' || oid::regprocedure || ' CASCADE;' 
+		when prokind = 'f' then
+			'DROP FUNCTION ' || oid::regprocedure || ' CASCADE;'
+	end as cmd
+from pg_proc
+where pronamespace::regnamespace = ( select oid from pg_namespace where nspname = 'primmo_bash_dev' )
+\gexec
 
 \ir Types.sql
 

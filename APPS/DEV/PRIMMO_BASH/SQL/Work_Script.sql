@@ -24,7 +24,7 @@ update primmo_bash_dev.locataire SET est_charge_cloturable = FALSE, est_charge_c
 
 select regularisation_est_presente( 1 );
 select calcul_provisions_payees( 6 );
-select charges_sont_cloturables( 1 );
+select regularisation_est_cloturable( 1 );
 select regularisation_obtenir_derniere_date( 2 );
 select date_fin_bail ( 2 );
 select nb_locataires_present( '2024-05-25' );
@@ -148,7 +148,7 @@ TABLE locataire;
 TABLE charges;
 TABLE regularisation;
 TABLE ligne_regularisation;
-select primmo_bash_dev.charges_sont_cloturables( 2 );
+select primmo_bash_dev.regularisation_est_cloturable( 2 );
 select primmo_bash_dev.regularisation_est_pertinente( 1 );
 SELECT EXISTS ( SELECT id FROM locataire AS c WHERE id = 1 );
    

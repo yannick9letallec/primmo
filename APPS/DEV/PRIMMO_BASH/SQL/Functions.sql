@@ -9,9 +9,9 @@ set search_path to primmo_bash_dev,public;
 -- relative includes 
 \ir ./Functions_Helpers.sql
 \ir ./Functions_Bien_Actif.sql
-\ir ./Functions_Location.sql
 \ir ./Functions_Charge.sql
 \ir ./Functions_Regularisation.sql
+\ir ./Functions_Location.sql
 \ir ./Functions_Equipement.sql
 
 

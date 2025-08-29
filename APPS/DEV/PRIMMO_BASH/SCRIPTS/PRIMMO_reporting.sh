@@ -24,8 +24,12 @@ reporting () {
 				B=$(gum choose --label-delimiter=":" "Historique:1" )
 				case $B in
 					1)
-
-						data=$( psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.charge_reporting_point_de_situation( ${prop_id} );" )
+						data=$( psql -U ${PG_USER} -d $DB --csv -t <<-SQL
+							select * from ${SCHEMA}.charge_reporting_point_de_situation( ${prop_id} )
+							SQL
+						)
+							# \crosstabview  - "Label", "Année", "Montant" 
+						
 						display_or_nil "$data" "Année,Montant,Label" "Historique Charges" "--print -w 100,100,100"
 
 						exec "$0"

@@ -15,6 +15,9 @@
 	-- B'n'B / bcp équipement. Passage en nu ?
 	-- Inversement
 
+-- A SAISIR :
+	-- Cabine Douche SDB / St. G. Appt 1 / Santax
+	-- https://www.leroymerlin.fr/produits/cabine-de-douche-l-70-x-l-70-cm-blanc-verre-transparent-city-82579641.html 
 
 INSERT INTO	equipement ( id_equipement, fk_categorie_equipement, fk_periodicite, label, vendu_par, marque, reference, numero_serie, prix_achat, puissance_watt, ts_date_achat, est_entretient_obligatoire, note ) VALUES 
 ( '01JXPXGSPMBXCW299PQ88NN5PJ', 4, NULL, 'Plaque Vitro-Céramique 2 feux', DEFAULT, 'NOVIDOM', 'NODV3000S ( YL-CD3002 )','AMS TAB GC4 20090 0 0 6 5', DEFAULT, 3000, DEFAULT, FALSE, '' ),
@@ -51,17 +54,19 @@ INSERT INTO	equipement ( id_equipement, fk_categorie_equipement, fk_periodicite,
 ( '01K0YQT4A7W5M6FTY716H4VJ5C', 7, NULL, 'Cabine de douche', 'Castorama ?', 'Aurlane ?', '?', '?', DEFAULT, DEFAULT, DEFAULT, FALSE, '1er prix LM ou Casto. 70*70*220' ),
 ( '01K0YQXDHN9Y9R8VPR9GXG1DGA', 4, NULL, 'Machine à laver', '?', 'Vedette', 'VLT5111W', '?', DEFAULT, DEFAULT, DEFAULT, FALSE, '' ),
 ( '01K0YR19GXHZHPB3F8WB8WTRVD', 4, NULL, 'Frigo TOP', '?', 'COLDIS', 'COTTF90A+ ( XR-10 )', '?', DEFAULT, 500, DEFAULT, FALSE, '90L. Gaz frio : R600s. Mousse isolante : cyclopenthane. Congélateur : 2 kg.' ),
-( '01K1JH2EM345ZQX5PWEV936A4G', 5, NULL, 'Radiateur Fonte Aluminium ( Bain Huile )', '?', 'King Fisher / Firenze Plus', 'FUD 0610F', '?', DEFAULT, 1000, DEFAULT, FALSE, '' );
-
-
-
-
+( '01K1JH2EM345ZQX5PWEV936A4G', 5, NULL, 'Radiateur Fonte Aluminium ( Bain Huile )', '?', 'King Fisher / Firenze Plus', 'FUD 0610F', '?', DEFAULT, 1000, DEFAULT, FALSE, '' ),
+( '01K3QSJ5AYFV3RG646SVBM8A5G', 5, NULL, 'Luminaire Applique Murale ( sdb )', 'WELDOM ( Montlouis )', 'INSPIR', 'Vilni', 'w42-600MM-N', DEFAULT, 6, DEFAULT, FALSE, 'IP25' ),
+( '01K3QST9HFNPVEGN1XFKHNY0PF', 4,  NULL, 'Frigidaire avec Petit congélateur intégré', 'BOULANGER ( Web )', 'Hisense', 'RT161D4ABE', '', DEFAULT, 500, DEFAULT, FALSE, 'Congélateur 28L. Frigo 96L. 36db. 163 kWh/annum. Froid statique. WEB : https://hisense.fr/produit/refrigerateur-double-porte-rt161d4ade-copie' ),
+( '01K3R178Q5AQ2HZXQAHRPTDEG7', 7, NULL, 'Paroi de douche', 'LM Tours Sud', '?', 'EASY PROFIL', '?', DEFAULT, DEFAULT, DEFAULT, FALSE, '2 partie : verre + profil. chrome. ( 97.5 .. 100.5 ). 3276007235685 83631041 et 3276007236347 83631107' )
+ON CONFLICT ( id_equipement ) DO NOTHING;
 
 
 -- chaudière
 INSERT INTO equipement ( id_equipement, fk_categorie_equipement, fk_periodicite, label, vendu_par, marque, reference, numero_serie, prix_achat, ts_date_achat, est_entretient_obligatoire, est_commun, note )
 VALUES  
-( '01JXWWAZ8JCDA7JPDJB51AFK6G', 5, 4, 'Chaudière Gaz Haute Performance', 'Bonnargent SARL', 'VAILLANT', 'EcoCompact Senso COMFORT VRC72Of/2', '212226 / 0020260929 / 0953009714NS ( ou 5 )', DEFAULT, DEFAULT, TRUE, TRUE, '' );
+( '01JXWWAZ8JCDA7JPDJB51AFK6G', 5, 4, 'Chaudière Gaz Haute Performance', 'Bonnargent SARL', 'VAILLANT', 'EcoCompact Senso COMFORT VRC72Of/2', '212226 / 0020260929 / 0953009714NS ( ou 5 )', DEFAULT, DEFAULT, TRUE, TRUE, '' )
+ON CONFLICT ( id_equipement ) DO NOTHING;
+
 
 INSERT INTO equipement ( 
 id_equipement, fk_categorie_equipement, fk_periodicite, label, vendu_par, marque, reference, numero_serie, prix_achat, ts_date_achat, est_entretient_obligatoire, note 
@@ -99,7 +104,13 @@ id_equipement, fk_categorie_equipement, fk_periodicite, label, vendu_par, marque
 ( '01JY6YQBGH2QJF968WSX12YDPQ', 14, NULL, 'Caméra Extérieure Solaire Wifi.', '?', 'CloudEdge', 'battery camera', 'C1008460-BC0024WHIG-FX', DEFAULT, DEFAULT, FALSE, 'Micro-SD. PIR.' ),
 ( '01JY6ZNN63M7TQ6BV1QEEK6JWD', 8, NULL, 'Revetement Sol', 'Castorama', 'TARKETT', 'Starfloor Click Ultimate', '', DEFAULT, DEFAULT, FALSE, '' ),
 ( '01JY70EBMHT3GYJHX7RTEKPEWE', 2, NULL, 'Cuisine ( meubles )', '', 'DELINIA', '?', 'B100 AB', DEFAULT, DEFAULT, FALSE, '' ),
-( '01JY70MFHV6D6B2Q3BZNTFF0Q4', 2, NULL, 'DRONE', 'FNAC Tours', 'DJI', 'Mini 2( MT2PD )', '5DXCJBB1A31ECZ', DEFAULT, DEFAULT, FALSE, 'Avec accessoires : Pochette transport, Télécommande, 2 batteries, Chargeur multiple.' );
+( '01JY70MFHV6D6B2Q3BZNTFF0Q4', 2, NULL, 'DRONE', 'FNAC Tours', 'DJI', 'Mini 2( MT2PD )', '5DXCJBB1A31ECZ', DEFAULT, DEFAULT, FALSE, 'Avec accessoires : Pochette transport, Télécommande, 2 batteries, Chargeur multiple.' ),
+( '01K25F97SDKETY5DYTTW15EDVC', 15, NULL, 'MITIGEUR', 'IKEA', 'IKEA', 'VOXNAN', '?', DEFAULT, DEFAULT, FALSE, 'Mitigeur Thermostatique Chromé. Bonne Affaire IKEA.' ),
+( '01K25FQBH58RZHB21J9K3RKZ5F', 15, NULL, 'Kit Douche ( support / pommeau )', '?', 'Good Home', 'selenga', '?', DEFAULT, DEFAULT, FALSE, 'Garantie 5 ans. 4-9l / min.' ),
+( '01K25FW68M5D6H7Y406Y0BE6XE', 9, NULL, 'Dalles Murales Etanches', '?', 'Dumaplast', 'Dumawall+', 'Gloss B56', DEFAULT, DEFAULT, FALSE, 'Garantie 10 ans. 5mm * 375mm * 650mm.' ),
+( '01K25G38H86N9J5NSRVT5MPXEA', 15, NULL, 'Receveur Douche 80 * 100', '?', 'REMIX', 'Light', '87683855', DEFAULT, DEFAULT, FALSE, '' )
+ON CONFLICT ( id_equipement ) DO NOTHING;
+
 
 
 INSERT INTO equipement_suivi_etat ( fk_equipement, fk_etat_equipement, note ) VALUES
@@ -171,13 +182,22 @@ INSERT INTO equipement_suivi_etat ( fk_equipement, fk_etat_equipement, note ) VA
 ( '01K0YQK6YPG17W928GW6W14Z14', 3, '' ),
 ( '01K0YQXDHN9Y9R8VPR9GXG1DGA', 4, '' ),
 ( '01K0YR19GXHZHPB3F8WB8WTRVD', 2, '' ),
-( '01K1JH2EM345ZQX5PWEV936A4G', 2, '' );
+( '01K1JH2EM345ZQX5PWEV936A4G', 2, '' ),
+( '01K25F97SDKETY5DYTTW15EDVC', 1, '' ),
+( '01K25FQBH58RZHB21J9K3RKZ5F', 1, '' ),
+( '01K25FW68M5D6H7Y406Y0BE6XE', 1, '' ),
+( '01K25G38H86N9J5NSRVT5MPXEA', 1, '' ),
+( '01K3QSJ5AYFV3RG646SVBM8A5G', 1, '' ),
+( '01K3QST9HFNPVEGN1XFKHNY0PF', 1, '' ),
+( '01K3R178Q5AQ2HZXQAHRPTDEG7', 1, '' )
+ON CONFLICT ( id_suivi ) DO NOTHING;
 
 
 
 INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debut, quantite, note ) VALUES
 ( '01K0YQ8QZ7W0RDEXMZYBTR80YN', 11, '2022-01-01', 2, '' ),
-( '01K1JH2EM345ZQX5PWEV936A4G', 9, '2022-01-01', 2, '1 présent à l''achat. 1 acheté sur le bon coin ( 1500 W ). Vérifier si pb installation éléctrique, c''est le 2nd radiateur dont la sonde casse. AU même endroit ... ' );
+( '01K1JH2EM345ZQX5PWEV936A4G', 9, '2022-01-01', 2, '1 présent à l''achat. 1 acheté sur le bon coin ( 1500 W ). Vérifier si pb installation éléctrique, c''est le 2nd radiateur dont la sonde casse. AU même endroit ... ' )
+ON CONFLICT ( id_association_equipement ) DO NOTHING;
 
 
 INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debut, note ) VALUES
@@ -243,7 +263,16 @@ INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debu
 ( '01JYXPETYP4WVYCDEBSJFTSDGR', 9, '2025-09-01', '' ),
 ( '01K0YQK6YPG17W928GW6W14Z14', 11, '2010-01-01', '' ),
 ( '01K0YQXDHN9Y9R8VPR9GXG1DGA', 11, '2010-01-01', 'Dans la SDB. Négo départ locataire.' ),
-( '01K0YR19GXHZHPB3F8WB8WTRVD', 11, '2010-01-01', '' );
+( '01K0YR19GXHZHPB3F8WB8WTRVD', 11, '2010-01-01', '' ),
+( '01K25F97SDKETY5DYTTW15EDVC', 29, '2025-09-01', '' ),
+( '01K25FQBH58RZHB21J9K3RKZ5F', 29, '2025-09-01', '' ),
+( '01K25FW68M5D6H7Y406Y0BE6XE', 29, '2025-09-01', '' ),
+( '01K25G38H86N9J5NSRVT5MPXEA', 29, '2025-09-01', '' ),
+( '01K3QSJ5AYFV3RG646SVBM8A5G', 9, '2025-09-01', '' ),
+( '01K3QST9HFNPVEGN1XFKHNY0PF', 47, '2024-09-01', '' ),
+( '01K3R178Q5AQ2HZXQAHRPTDEG7', 47, '2025-10-01', '' )
+ON CONFLICT ( id_association_equipement ) DO NOTHING;
+
 
 
 -- ML Chaudière ( partagée )
@@ -255,7 +284,8 @@ INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debu
 ( '01JXWWAZ8JCDA7JPDJB51AFK6G', 5, '2023-12-01', '' ),
 ( '01JXWWAZ8JCDA7JPDJB51AFK6G', 6, '2023-12-01', '' ),
 ( '01JXWWAZ8JCDA7JPDJB51AFK6G', 7, '2023-12-01', '' ),
-( '01JY7065CSBNFXW1XYMGKCZ71S', 28, '2023-12-01', '' );
+( '01JY7065CSBNFXW1XYMGKCZ71S', 28, '2023-12-01', '' )
+ON CONFLICT ( id_association_equipement ) DO NOTHING;
 
 
 INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debut, quantite, note ) VALUES 
@@ -264,11 +294,13 @@ INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debu
 ( '01JY6YQBGH2QJF968WSX12YDPQ', 22, '2024-06-01', 1, '' ),
 ( '01JY6YQBGH2QJF968WSX12YDPQ', 23, '2024-06-01', 1, '' ),
 ( '01JY6YQBGH2QJF968WSX12YDPQ', 23, '2024-06-01', 2, 'en attente à St. Gaultier' ),
-( '01JY700DR5RPNR8W73A1A5MZBE', 28, '2023-12-01', 4, '' );
+( '01JY700DR5RPNR8W73A1A5MZBE', 28, '2023-12-01', 4, '' )
+ON CONFLICT ( id_association_equipement ) DO NOTHING;
 
 
 INSERT INTO entretient_equipement ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_equipement ) VALUES
 ( '2023-08-23', 'Maintenance ( détartrage ).', DEFAULT, DEFAULT, 'FAIT', '', '01JXX3P6ZFJJFPA36NYPZ8YWCX' );
+
 
 INSERT INTO entretient_bien ( ts_date_entretient, label, est_entretient_realise_par_professionnel, realise_par, statut, note, fk_bien ) VALUES
 ( DEFAULT, 'Maintenance Couverture S6 ( application produit anti dépôt vets ).', DEFAULT, DEFAULT, 'A FAIRE', 'REF : Produit', '1' ),

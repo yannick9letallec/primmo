@@ -4,10 +4,13 @@
 **/.dbeaver/**
 **/.wip-comment
 
+
 # ARTEFACTS APPLICATIFS
 **/QUITTANCES/**
 **/a_virer*
 **/*.data
 
+# DBeaver sql files
+**/Scripts/*
 
 .gitignore
