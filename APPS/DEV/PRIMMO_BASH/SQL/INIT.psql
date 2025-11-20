@@ -9,9 +9,9 @@
 select 
 	case 
 		when prokind = 'p' then
-			'DROP PROCEDURE ' || oid::regprocedure || ' CASCADE;' 
+			'DROP PROCEDURE IF EXISTS ' || oid::regprocedure || ' CASCADE;' 
 		when prokind = 'f' then
-			'DROP FUNCTION ' || oid::regprocedure || ' CASCADE;'
+			'DROP FUNCTION IF EXISTS ' || oid::regprocedure || ' CASCADE;'
 	end as cmd
 from pg_proc
 where pronamespace::regnamespace = ( select oid from pg_namespace where nspname = 'primmo_bash_dev' )

@@ -150,5 +150,49 @@ COMMENT ON FUNCTION primmo_bash_dev.date_to_cron IS 'FUNCTION. Convertir une dat
 SELECT primmo_bash_dev.date_to_cron( '2025-12-31' );
 
 
+-- cron.schedule_in_database( 'regularisation_a_creer_pour_location_id_26', '0 8 17 11 *', 'select primmo_bash_dev.regularisation_creer_depuis_cron( 26, '' regularisation_a_creer_pour_location_id_26'' )', 'primmo_bash' )
+
+
+DROP function IF EXISTS primmo_bash_dev.dblink_to_pg_cron ( text ) CASCADE;
+CREATE OR REPLACE function primmo_bash_dev.dblink_to_pg_cron ( cron_cmd text ) 
+returns bigint
+AS $$
+declare
+	 -- [ TODO ] : refacto BIG security issue
+		-- get sensitive infos from table only accessible by function definer. Accessible by transitivity, but maskde to the caller
+	pg_cron_cx_string text = 'dbname=postgres user=yannick password=Freedom4What';
+	cron_job_id bigint = 0;
+begin
+	raise notice 'FUNCTION : dblink_to_pg_cron.';
+	raise notice E'\t ARGS : cron_cmd : %', cron_cmd;
+
+	perform dblink_connect( '__dblink__', pg_cron_cx_string );
+
+	case
+		when regexp_like( cron_cmd, 'alter_job' ) then -- cron.alter_job returns VOID
+			raise notice E'\t branch : cron.alter_job';
+	
+			-- LIP : dblink is KO ( as it has to return a setof record ... but here cron.alter_job() returns void ... ). Specific type mismatch -> generic composite & void.
+			-- Maybe away exist to 'void' another type
+			perform dblink_send_query( '__dblink__', cron_cmd );
+
+		when regexp_like( cron_cmd, 'schedule_in_database' ) then -- cron.schedule returns BIGINT ( aka job id )
+			raise notice E'\t branch : cron.schedule_in_database';
+			cron_job_id = ( select id from dblink( '__dblink__', cron_cmd ) as t( id bigint ) );
+	
+		when regexp_like( cron_cmd, 'unschedule' ) then -- cron.alter_job returns BOOLEAN
+			raise notice E'\t branch : cron.unschedule';
+			perform dblink_send_query( '__dblink__', cron_cmd );			
+	end case;
+
+	perform dblink_disconnect( '__dblink__' );
+	return cron_job_id ;
+
+-- select dblink_disconnect( '__dblink__' );
+end
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security definer strict;
+COMMENT ON FUNCTION primmo_bash_dev.date_to_cron IS 'FUNCTION. Convertir une date en "cron template" ( 2025-12-31 -> 0 8 31 12 * ';
+
+
 
 

@@ -6,8 +6,8 @@ set search_path to primmo_bash_dev, public;
 
 \echo :env
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_charges_insert CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_charges_insert()
+DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_charges_insert_verifier_adjacence CASCADE;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_charges_insert_verifier_adjacence()
 RETURNS TRIGGER as $$
  DECLARE
   r locataire%rowtype;
@@ -15,7 +15,7 @@ RETURNS TRIGGER as $$
   rid integer;
   periode_charge daterange;
  BEGIN
-  raise notice 'FUNCTION : f_trg_charges_insert WKS ! ';
+  raise notice 'FUNCTION : f_trg_charges_insert_verifier_adjacence WKS ! ';
   raise notice 'Type charge : %', NEW.fk_type_charge;
 
   -- TODO : on vérifie que les dates sont bien adjacentes
@@ -28,7 +28,8 @@ RETURNS TRIGGER as $$
  	IF NOT NEW.periode -|- periode_charge THEN
 
 		-- cas impossible. En attente d'une solution spécifique EAU ( estimative / réelle )
-	  	if new.fk_type_charge = 11111 then
+	  	if new.fk_type_charge = 1 then
+			-- PB : adjacence et overlapping ?
 			raise notice 'EAU / Traitement spécifique ( facture estimative et réelles sur la même période ) ';
  	 	ELSIF new.fk_type_charge = 9999 or new.fk_type_charge = 7777 THEN
  			raise notice 'Charges Exceptionnelles ( collective ou individuelle ). RAF. '; 	
@@ -43,38 +44,49 @@ RETURNS TRIGGER as $$
  	END IF;
 
  ELSE
-	raise notice 'NOT FUND :( ( Premier insert pour ce type de charge ).';
+	raise notice '[ OK ] - NOOP - NOT FUND - Premier insert pour ce type de charge : %.', NEW.fk_type_charge;
  END IF;
 
-  -- recherche des charges cloturables
-  FOR r IN
-    select * from locataire where not est_charge_cloture and not est_charge_cloturable
-  LOOP
-    -- si date fin bail ...  les charges deviennent cloturables ... et on cherche à les marquer ainsi
-    IF upper( r.periode_occupation ) IS NOT NULL THEN
-      raise notice 'Fin de bail trouvée : %, %', upper( r.periode_occupation ), r.prenom;
-      
-      update locataire set est_charge_cloturable = regularisation_est_cloturable( r.id ) where id = r.id;
-    END IF;
-
-	-- !! clôture standart ( sans la TEOM, sans facture spécifique ...
-	-- A GARDER ? Utilité à automatiser ?  
-	-- NOTIFY / LISTEN sur le nb / l'identité des locataires 'clôturables'
-    -- perform cloturer_charges( r.id );
-  END LOOP;
-
-    -- ceci fait, on va lancer la cloture de charge
-    -- cette fonctoin s'occupe de cloturer pour les charges pour les locataires / locataires éligibles.
-  -- avec ce resultat, pour chaque locataire id, on cherche si les charges sont clotirables.
-  -- date fin de bail <@ dans chaque periode de facture base
-  
-  -- pour chaque nouvelle charge insérée 
-   
    RETURN NEW;
  END
 $$ 
 LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-COMMENT ON FUNCTION :env.f_trg_charges_insert IS 'TRIGGER qui s''assure de la bonne adjacence des périodes de factures lors de l''ajout d''une nouvelle charge. ET qui s''occupe de mettre à jour l''aspect CLOTURABILITE des charges du locataire';
+COMMENT ON FUNCTION :env.f_trg_charges_insert_verifier_adjacence IS 'TRIGGER qui s''assure de la bonne adjacence des périodes de factures lors de l''ajout d''une nouvelle charge.';
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_charges_insert_update_cloturabilite_charges_locatation CASCADE;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_charges_insert_update_cloturabilite_charges_locatation()
+RETURNS TRIGGER as $$
+ DECLARE
+	r record;
+ BEGIN
+  raise notice 'FUNCTION : f_trg_charges_insert_update_cloturabilite_charges_locatation WKS ! ';
+  raise notice 'Type charge : %', NEW.fk_type_charge;
+
+	  -- recherche des charges cloturables
+	  FOR r IN
+	    select l.id, periode_occupation 
+		from location l
+		inner join actif a on a.id = l.fk_actif 
+		inner join bien b on b.id = a.fk_bien
+		where not est_charge_cloture 
+			and not est_charge_cloturable 
+			and b.config::jsonb ? 'charges_recuperables'
+	  LOOP
+	    -- si date fin bail ...  les charges deviennent cloturables ... et on cherche à les marquer ainsi
+	    IF upper( r.periode_occupation ) IS NOT NULL THEN
+	      raise notice 'Fin de bail trouvée : %, location id %', upper( r.periode_occupation ), r.id;
+	      
+	      update location set est_charge_cloturable = regularisation_est_cloturable( r.id ) where id = r.id;
+	    END IF;
+	
+	  END LOOP;
+
+   RETURN NEW;
+ END
+$$ 
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+COMMENT ON FUNCTION :env.f_trg_charges_insert_update_cloturabilite_charges_locatation IS 'TRIGGER qui met à jour l''aspect CLOTURABILITE des charges du locataire. Pour les locations éligibles ( dont le bien dispoe de charges_recuperables ).';
 
 
 DROP FUNCTION IF EXISTS :env.f_trg_charges_map_lo CASCADE;
@@ -209,11 +221,18 @@ COMMENT ON FUNCTION primmo_bash_dev.f_trg_location_insert IS 'on s''assure que l
 --
 -- TRIGGER CREATION
 --
---
-DROP TRIGGER IF EXISTS trg_charges_insert ON primmo_bash_dev.charges;
-CREATE OR REPLACE TRIGGER trg_charges_before_insert 
+--	TABLE : charges
+
+DROP TRIGGER IF EXISTS trg_charges_insert_verifier_adjacence ON primmo_bash_dev.charges;
+CREATE OR REPLACE TRIGGER trg_charges_insert_verifier_adjacence 
 BEFORE INSERT ON :env.charges
-FOR EACH ROW EXECUTE FUNCTION :env.f_trg_charges_insert();
+FOR EACH ROW EXECUTE FUNCTION :env.f_trg_charges_insert_verifier_adjacence();
+
+
+DROP TRIGGER IF EXISTS trg_charges_insert_update_cloturabilite_charges_locatation ON primmo_bash_dev.charges;
+CREATE OR REPLACE TRIGGER trg_charges_insert_update_cloturabilite_charges_locatation 
+BEFORE INSERT ON :env.charges
+FOR EACH ROW EXECUTE FUNCTION :env.f_trg_charges_insert_update_cloturabilite_charges_locatation();
 -- will call :
   -- primmo_bash_dev_est_cloturable
   -- do th e cloture
@@ -224,6 +243,7 @@ BEFORE INSERT ON :env.charges
 FOR EACH ROW EXECUTE FUNCTION :env.f_trg_charges_map_lo();
 
 
+--	TABLE : location
 DROP TRIGGER IF EXISTS trg_location_insert ON primmo_bash_dev.location;
 CREATE OR REPLACE TRIGGER trg_location_insert 
 BEFORE INSERT ON primmo_bash_dev.location

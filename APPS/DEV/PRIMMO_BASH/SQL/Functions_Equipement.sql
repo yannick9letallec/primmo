@@ -12,6 +12,7 @@
  *		equipement_lister_entretient
  *		equipement_ajouter_entretient
  *		equipement_rechercher
+ * 		equipement_declarer_fin_de_vie
  *
  *		TODO :
  *			equipement_est_sous_garantie

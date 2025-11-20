@@ -39,5 +39,8 @@ VALUES
 ON CONFLICT DO NOTHING;
 
 
+-- UPDATING SEQUENCES
+SELECT pg_catalog.setval('primmo_bash_dev.regularisation_id_seq', 4, true);
+SELECT pg_catalog.setval('primmo_bash_dev.ligne_regularisation_id_seq', 14, true);
 
 

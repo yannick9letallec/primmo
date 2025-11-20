@@ -18,6 +18,7 @@
  * 		quittance_generer
  * 		location_ajouter_tiers
  * 		location_ajouter
+ * 		location_obtenir_bien
  * 		regularisation_calcluer_TEOM
  */
 
@@ -322,7 +323,7 @@ $$
 $$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.locataire_lire_basique_info( int ) RESTRICT;
+DROP FUNCTION IF EXISTS primmo_bash_dev.locataire_lire_basique_info( int );
 CREATE OR REPLACE FUNCTION primmo_bash_dev.locataire_lire_basique_info( id_location int ) RETURNS table( lieu TEXT, nom TEXT, prenom TEXT, id_actif int, date_entree date, label_actif TEXT, total_provisions_reglees NUMERIC, nb_regul int ) 
 SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT
 BEGIN ATOMIC 

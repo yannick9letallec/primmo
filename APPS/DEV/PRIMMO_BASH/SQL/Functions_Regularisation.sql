@@ -1,7 +1,11 @@
 /* FONCTIONS REGULARISATION */
 /*
  * TODO :
- * 	
+ * 	- regul, point de situation :
+ * 		pour tout bien avec charges recuperables.
+ * 			pour toutes les locatins en cours / actives ( 1 - sans regul terminale, 2 - date fin bail non null et charges_est_cloture = false )
+ * 				calculer regul, mais [ sans conserver le resultat ]
+ * 				
  * LISTE :
  * 
  * 		regularisation_est_presente
@@ -10,7 +14,7 @@
  * 		regularisation_obtenir_derniere_date
  * 		regularisation_lister
  * 		regularisation_lire_lignes
- * 		regularisation_apercu_situation_location
+ * 		regularisation_estimer_encours
  * 		regularisation_est_cloturable
  * 		regularisation_precondition_calcul
  * 		regularisation_creer
@@ -228,19 +232,6 @@ END;
 -- SELECT * FROM primmo_bash_dev.regularisation_lire_lignes( 1 )
 
 
-
-DROP FUNCTION IF EXISTS regularisation_apercu_situation_location( int );
-CREATE OR REPLACE FUNCTION regularisation_apercu_situation_location( IN location_id integer )
-RETURNS regularisation_out_type AS
-$$
- declare
- begin
-	raise notice 'FONCTION : regularisation_apercu_situation_location';
- end
-$$
-LANGUAGE plpgsql VOLATILE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT;
-
-
 -- SSI on a une date de fin de bail pour un locataire donné
 -- VRAI, si à la date de fin de bail, toutes les factures sont présentes
 -- FAUX sinon
@@ -300,7 +291,7 @@ $$
 				return false;
 		  	end if;
 
-		elseif 'sur_provision' = mode_cloture then	
+		elsif 'sur_provision' = mode_cloture then	
 			raise notice '% mode_cloture : SUR PROVISION', tab_char; 	
 			return true;
 		end if; 
@@ -309,7 +300,7 @@ $$
  end
 $$
 LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STABLE STRICT;
---SELECT regularisation_est_cloturable( 19 );
+--SELECT regularisation_est_cloturable( 26 );
 
 
 /*
@@ -317,7 +308,8 @@ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STABLE STRI
  * @PARAM - est_reportable : pour tenir compte ou pas d'une date ideale selon les critères du gestionnaire. Uniquement pour les reguls de clôture.
  */
 
--- SELECT regularisation_creer ( 19, true );
+
+--SELECT regularisation_creer ( 26, true );
 DROP FUNCTION IF EXISTS regularisation_creer( int );
 CREATE OR REPLACE FUNCTION regularisation_creer( IN location_id integer, est_reportable boolean DEFAULT false )
 RETURNS regularisation_out_type AS
@@ -326,24 +318,25 @@ $$
   date_fin_bail date = ( select date_fin_bail( location_id ) );
   montant_regul numeric := 0;
   date_optimale date;
+  cron_job_name text;
   d_o text;
-  cron_tpl text;
-  cron_cmd text = 'select ' || current_schema || '.regularisation_creer( ' || location_id || ' )';
+  cron_tpl text; -- = '*/1 * * * *';
+  cron_cmd text;
+  cron_sub_cmd text;
+  cron_job_id bigint;
   msg text;
   val text;
   oResult regularisation_out_type;
  begin
 	raise notice 'FONCTION : regularisation_creer ( version standart - pas forfait, de moyenne ... ). %. ', 'nil';
 
-	/*
-			cron_tpl = ( SELECT date_to_cron( date_optimale ) );
-			select schedule_in_database('regularisation_creer_a_date_optimale', cron_tpl, cron_cmd, current_database() );
-
-			return concat( '( "T1" , "T2" )' )::regularisation_out_type;
+	-- on accepte une date optimale ( selon les critères de PRIMMO )
 	date_optimale = ( select regularisation_date_optimale_cloture( location_id ) );
-	oResult = concat( '("test col ", ' , date_optimale, ' )' );
-	return oResult;
-	*/
+
+	-- return concat( '("test col ", ' , date_optimale, ' )' )::regularisation_out_type;
+	 
+-----------
+-----------
 
 	-- PRE CONDITIONS & SORTIES ...
 	if charges_sont_cloturees( location_id ) then
@@ -365,24 +358,30 @@ $$
 
 		end if;
 	
-		-- on accepte une date optimale ( selon les critères de PRIMMO )
-		date_optimale = ( select regularisation_date_optimale_cloture( location_id ) ); 
-
 		if est_reportable and ( current_date < date_optimale ) then
 			-- WHERE MAGIC HAPPENS
 			raise notice 'Report activé pour générer la regul sur une date optimale : %', date_optimale;
-	
-			-- 1 - + pg_cron entry ( location_id )  	
-			-- cron_tpl = ( SELECT date_to_cron( date_optimale ) );
-			-- select cron.schedule_in_database('regularisation_creer_a_date_optimale', cron_tpl, cron_cmd, current_database() );
+			cron_job_name = 'regularisation_en_attente_pour_location_id_' || location_id;
 
-			msg = E'KO - Les préconditions pour un appel de charge, réel ou fictif ne sont pas remplies pour la location : ' || location_id  || '. ( voir notifications / logs ). \n La date idéale serait : ';
-			oResult = concat( '( "', msg, '", ', 
-						date_optimale,  
-						' )'
-			);
+			cron_tpl = ( SELECT date_to_cron( date_optimale ) );
+			cron_sub_cmd = '-';
+--( select format( 'select %I.regularisation_creer_depuis_cron( %L, %L, %L )', current_schema, location_id, cron_job_name ) );
+			cron_cmd = ( select format( 'SELECT cron.schedule_in_database( %L, %L, %L, %L )', cron_job_name , cron_tpl, cron_sub_cmd, current_database() ) );
+			cron_job_id = ( select dblink_to_pg_cron( cron_cmd ) );
+
+			-- étape obligée pour recup l'id du cron job ( pour un futur altér )
+			cron_sub_cmd = ( select format( 'select %I.regularisation_creer_depuis_cron( %L, %L, %L )', current_schema, location_id, cron_job_name, cron_job_id ) );
+			cron_cmd = ( select format( 'select cron.alter_job( %L, NULL, %L )', cron_job_id, cron_sub_cmd ) );
+			perform dblink_to_pg_cron( cron_cmd );
+
+			raise notice 'crom_tpl : %. cron_cmd : *%. cron_job_id : %.', cron_tpl, cron_tpl, cron_job_id; 
 			raise notice '%, %, %, %, %, %', date_optimale, d_o, pg_typeof( d_o ), pg_typeof( oResult.msg ), pg_typeof( oResult.value ), pg_typeof( oResult ) ;
 
+			msg = E'[ REPORT ] - REGULARISATION : Attente de la date optimale ( ' || date_optimale || ' ) pour la location : ' || location_id  || ' .';
+			return concat( '( "', msg, '", ', 
+						date_optimale::text,  
+						' )'
+					)::regularisation_out_type;
 		end if;
 	else
 		raise notice 'Bail En Cours. Returning est_pertinente ?'; 
@@ -413,49 +412,66 @@ $$
 
 end
 $$ 
-LANGUAGE plpgsql VOLATILE SET search_path TO primmo_bash_dev,public SECURITY DEFINER STRICT;
+LANGUAGE plpgsql VOLATILE SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
  --SELECT regularisation_creer ( 19 ); 
 
-/*
-DROP FUNCTION IF EXISTS regularisation_precondition_calcul( int );
-CREATE OR REPLACE FUNCTION regularisation_precondition_calcul( IN location_id integer )
-RETURNS boolean AS
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.regularisation_estimer_encours ( int, int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_estimer_encours( id_locataire int default null, id_bien int default null )
+RETURNS numeric( 10, 2 ) as -- table( id int, type_charge_label text, type_ligne_regul_label text, total money, total_individuel money, date_arret date, note text )
 $$
 declare 
-	date_fin_bail date = ( select date_fin_bail( location_id ) );
-begin
-	raise notice 'FONCTION : regularisation_precondition_calcul ( commune a un appel de charge réel / fictif ).';
+	l int;
+BEGIN 	
+	raise notice 'FUNCTION : regularisation_estimer_encours';
 	
-	-- location_existe ?
-	-- autre ?
+	raise notice E'\t 1st : TRUNCATING estimation tables ...';
+	-- reset tables for simulation mode 
+	-- UNUSEFULL DUE TO NEXTLINE ( cascade ) >> execute format( 'truncate %I restart identity', table_ligne_regul );
+	truncate regularisation_estimation restart identity cascade;
 
-	if charges_sont_cloturees( location_id ) then
-		raise notice 'CHARGES DEJA CLOTUREES. location : %', location_id; 
-		return false;
-	end if;
+	-- TODO : pour les biens : ajouter un filtre avec les rôles ( propriétaire, gestionnaire )
+	if id_locataire is not null then
+		raise notice E'\t RUN for id_locataire = %', id_locataire;
 
+		raise notice E'\t 1st : CALLING : F :  regularisation_moteur_de_calcul ...';
+		perform regularisation_moteur_de_calcul( id_locataire, 'calcul', est_simulation => true );
 
-	if date_fin_bail is not null then
-		raise notice 'Date Fin Bail Connue : %. Returning est_cloturable ?', date_fin_bail; 
-		return regularisation_est_cloturable( location_id );
+	elsif id_bien is not null then
+		raise notice E'\t RUN for id_bien = %', id_bien;
+
+		for l in ( select id from lister_locataires_presents( id_bien ) ) loop
+			raise notice E'\t\t id_locataire en cours = %', l;
+			raise notice E'\t 1st : CALLING : F :  regularisation_moteur_de_calcul ...';
+
+			perform regularisation_moteur_de_calcul( l, 'calcul', est_simulation => true );
+		end loop; 
+
 	else
-		raise notice 'Bail En Cours. Returning est_pertinente ?'; 
-		return regularisation_est_pertinente( location_id );
+		raise notice 'All params null > run for all eligible properties.';
 	end if;
 
-end
-$$
-LANGUAGE plpgsql VOLATILE SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
---SELECT primmo_bash_dev.regularisation_precondition_calcul( 19 );
-*/
+	raise notice E'\t 2nd : SUMMING  ...';
+
+	return ( select sum( credit_bailleur_sur_provision ) from regularisation_estimation );
+END
+$$ language plpgsql volatile SET search_path TO primmo_bash_dev SECURITY DEFINER called on null input;
+comment on function regularisation_estimer_encours( int, int ) is 'Point d''entrée pour l''estimation de la situation au vu des charges / provisions. Gère 3 Granularitées : locataire, 1 bien, n biens ( patrimoine éligible = prop = charges_recuperables )';
+-- SELECT primmo_bash_dev.regularisation_estimer_encours( id_locataire => 24 ) as "credit bailleur sur provision";
+-- SELECT primmo_bash_dev.regularisation_estimer_encours( id_bien => 2 ) as "credit bailleur sur provision";
+
 
 /*
- * algo_type :
- * 		calcul : permet d'adapter le retour de la fonction suivant la fonction d'appel
- * 		pertinence : 
+ * algo_type : permet d'adapter le retour de la fonction suivant la fonction d'appel
+ * 		calcul : pour calculer le montant réel de la régul
+ * 		pertinence : pour déterminer l'interet de la regul
+ * 
+ * 		algo bizarre dans le sens ou les 2 codes partagent un tron commun, mais difficilement factorisable. En tout cas, le modèle mental m'échappe.
+ * 
+ * 		code à assouplir, pour gérer des simulation. Dans table dédiée ( *_simulation / create ... ( like ... including all )
  */
 DROP FUNCTION IF EXISTS regularisation_moteur_de_calcul;
-CREATE OR REPLACE FUNCTION regularisation_moteur_de_calcul( IN location_id integer, algo_type TEXT, date_appel date DEFAULT current_date )
+CREATE OR REPLACE FUNCTION regularisation_moteur_de_calcul( IN location_id integer, algo_type TEXT, date_appel date DEFAULT current_date, est_simulation boolean default false )
 RETURNS boolean AS
 $$
 	DECLARE
@@ -464,7 +480,7 @@ $$
 		r record;
   		row_count int = 0;
   	  	nb_loc int;
-  	   	montant_j numeric;
+  	   	montant_j numeric := 0;
   	    montant_ind_j numeric := 0;
   	    montant_ind_total numeric := 0;
 		provisions_payees numeric;
@@ -473,7 +489,7 @@ $$
 	 	id_old_regularisation int;
 	 	id_new_regularisation int;
 		ligne_regularisation_type int = 1;
-	 	date_regul date = now();
+	 	date_regul date = now()::timestamp;
 	 	date_debut_bail date;
 	 	date_fin_bail date;
 	 	date_debut_iteration date;
@@ -490,8 +506,20 @@ $$
 		ligne_details jsonb = null;
 	    type_charges integer[] = ARRAY[ 1, 2, 3, 8888, 9999, 7777 ]; -- appeler la table de config // ARRAY[ 1, 2, 3, 9999 ];
 		info_synthetisation text;
+		table_regul text;
+		table_ligne_regul text;
 	BEGIN
 	raise notice 'FONCTION : regularisation_moteur_de_calcul';
+
+	if est_simulation then
+		raise notice E'\t SIMULATION / ESTIMATION';
+		table_regul = 'regularisation_estimation';
+		table_ligne_regul = 'ligne_regularisation_estimation';
+	else
+		raise notice E'\t CALCUL REEL';
+		table_regul = 'regularisation';
+		table_ligne_regul = 'ligne_regularisation';
+	end if;
 
 	regularisation_est_cloturable = regularisation_est_cloturable( location_id );
 	regularisation_existe := regularisation_est_presente( location_id );
@@ -503,10 +531,13 @@ $$
 		provisions_payees = calcul_provisions_payees( location_id, date_appel );
 
 		-- pre insert
-		insert into regularisation ( fk_location, ts_date_regularisation, total_charges_provisionnees ) values
-		( location_id, date_regul, provisions_payees ) returning id into id_new_regularisation;
+		execute format( 'insert into %I ( fk_location, ts_date_regularisation, total_charges_provisionnees ) values
+		( $1, $2, $3 ) returning id', table_regul ) 
+		into id_new_regularisation
+		using location_id, current_timestamp, provisions_payees;
 	
 		raise notice 'Si Regularisation Cloturable ( basée sur la fonction homonyme ) :';
+		
 	   	if regularisation_est_cloturable THEN 
 			raise notice E'\t regul cloturable.';
 	    	date_fin_iteration = date_fin_bail;
@@ -517,17 +548,24 @@ $$
 		raise notice E'\t\t  date_fin_iteration : %', date_fin_iteration; 
 	END IF;
 	 
-  
 	<<types_charges>>
 	FOREACH c IN ARRAY type_charges
 	LOOP
 		raise notice '[ LOOP MAIIN ITER ] - Type Charge : %', c;
 
-		periode_charges = ( select daterange( min( lower( periode ) ), max( upper( periode ) ) ) from charges where fk_type_charge = c );
+		periode_charges = ( select daterange( min( lower( periode ) ), max( upper( periode ) ) ) 
+							from charges 
+							where fk_type_charge = c and fk_bien = id_bien );
 
 		IF algo_type = 'calcul' AND NOT regularisation_est_cloturable THEN 
 				date_fin_iteration = upper( periode_charges ) - 1;
-				raise notice 'date fin iteration : %', date_fin_iteration;
+				
+				raise notice 'date fin iteration : %, date_debut_bail : %', date_fin_iteration, date_debut_bail;
+
+				if date_debut_bail > date_fin_iteration then
+					continue;
+				end if;
+
 		END IF;
 
 		IF regularisation_existe THEN 
@@ -535,20 +573,23 @@ $$
 			raise notice 'Regul Existe : %', id_old_regularisation;
 		
 			-- si un type de charge est absent
-			IF NOT EXISTS ( SELECT fk_type_charge FROM ligne_regularisation WHERE fk_type_charge = c AND fk_regularisation = id_old_regularisation ) THEN 			
+			IF NOT EXISTS ( select fk_type_charge FROM ligne_regularisation WHERE fk_type_charge = c AND fk_regularisation = id_old_regularisation ) THEN
+ 			
 				raise notice 'Le type charge : % : est absent de la dernière régularisation : %', c, id_old_regularisation;
 				raise notice 'Recherche dans les anciennes régularisations ...';
+				
 				-- on cherche dans les regularisation précédentes
 
-				
 				row_count = 0;
-				FOR r IN EXECUTE format( '
-					SELECT 
-						r.id as id_regul, lr.id as id_lr, ( lr.ts_date_arret + INTERVAL ''1 DAY'' ) as date_arret, lr.fk_type_charge as type_charge 
-					from regularisation AS r 
-					INNER JOIN ligne_regularisation AS lr ON r.id = lr.fk_regularisation 
-					WHERE r.fk_location = %s and lr.fk_type_charge = %s
-					ORDER BY r.id DESC',  location_id, c )
+				FOR r IN ( SELECT 
+							reg.id as id_regul, 
+							lr.id as id_lr, 
+							( lr.ts_date_arret + INTERVAL '1 DAY' ) as date_arret, 
+							lr.fk_type_charge as type_charge 
+						from regularisation AS reg
+						INNER JOIN ligne_regularisation AS lr ON reg.id = lr.fk_regularisation 
+						WHERE reg.fk_location = location_id and lr.fk_type_charge = c
+						ORDER BY reg.id DESC )
 				LOOP 
 					--RAISE NOTICE 'REGUL ID : %, Type Charge : %, Date arrêt : %, periode_charges : %', r.id_regul, r.type_charge, r.date_arret, periode_charges;
 					raise notice 'Type charge : %, trouvé dans une ancienne régularisation : %,  ligne : %', c, r.id_regul, r.id_lr;
@@ -619,7 +660,7 @@ $$
 			ELSE
 				raise notice 'Le type charge : % : est présent dans la dernière régularisation : %', c, id_old_regularisation;
 			
-				SELECT ts_date_arret INTO date_arret_charge FROM ligne_regularisation WHERE fk_type_charge = c AND fk_regularisation = id_old_regularisation;
+				date_arret_charge = ( select ts_date_arret FROM ligne_regularisation WHERE fk_type_charge = c AND fk_regularisation = id_old_regularisation );
 			
 				IF date_arret_charge + 1 <@ periode_charges THEN 
 					raise notice 'Une nouvelle facture est disponible, sur la période de charge suivante : %', periode_charges;
@@ -674,35 +715,56 @@ $$
 	    	<<periode>>
 	 		LOOP -- temporelle : sur la période ( date debut --- date fin )
 
+				nb_loc = ( select nb_locataires_present( id_bien, d_current ) );	
+
 				-- Specifique Charges Collectives Exceptionnelles
 				if c = 7777 then
-						total_reel = ( SELECT sum(montant)
-						FROM charges c
-						WHERE
-							fk_type_charge = 7777
-							and fk_location = location_id
-							AND daterange( date_debut_iteration, date_fin_iteration ) @> c.date_emission::date );	
+	
+						raise notice 'Type Charge 7777 ( Facture Collective )';
 
-					if total_reel is not null then 
-						insert into ligne_regularisation( fk_regularisation, fk_type_charge, fk_ligne_regularisation_type, montant_total, montant_individuel ) 
-			        	values  ( id_new_regularisation, c, ligne_regularisation_type, total_reel, total_reel );
+						execute format( 'WITH charges_col AS (
+
+				    		SELECT  
+								montant as total, 
+								montant / primmo_bash_dev.nb_locataires_present( %L, c.date_emission::date ) as total_ind
+							FROM charges c
+							WHERE
+								fk_bien = %L
+								and fk_type_charge = 7777
+								AND daterange( %L, %L ) @> c.date_emission::date 
+
+						) merge into %I as lr
+							using charges_col as cc
+							on lr.ts_date_arret = ''infinity''
+							when not matched then
+								insert ( fk_regularisation, fk_type_charge, fk_ligne_regularisation_type, montant_total, montant_individuel ) 
+					        	values  ( $1, $2, $3, cc.total, cc.total_ind )', id_bien, id_bien, date_debut_iteration, date_fin_iteration, table_ligne_regul )
+							using id_new_regularisation, c, ligne_regularisation_type;
+						-- PG 15+
+						-- returning lr.montant_total, lr.montant_individuel into total_reel, montant_ind_total; 
+
+						raise notice E'\t total reel : %. Total Ind : %', total_reel, montant_ind_total;
+
+/*
+					if total_reel is not null and montant_ind_total is not null then 
 					end if;
-
+*/
 					exit periode;
 				end if; 
 
 				-- Specifique Charges Individuelles Exceptionnelles. Absence de periode. 
 				if c = 9999 then
 					total_reel = ( SELECT sum(montant)
-					FROM charges c
-					WHERE
-						fk_type_charge = 9999
-						and fk_location = location_id
-						AND daterange( date_debut_iteration, date_fin_iteration ) @> c.date_emission::date );	
+						FROM charges c
+						WHERE
+							fk_type_charge = 9999
+							and fk_location = location_id
+							AND daterange( date_debut_iteration, date_fin_iteration ) @> c.date_emission::date );	
 
 					if total_reel is not null then 
-						insert into ligne_regularisation( fk_regularisation, fk_type_charge, fk_ligne_regularisation_type, montant_total, montant_individuel ) 
-			        	values  ( id_new_regularisation, c, ligne_regularisation_type, total_reel, total_reel );
+						execute format( 'insert into %I ( fk_regularisation, fk_type_charge, fk_ligne_regularisation_type, montant_total, montant_individuel ) 
+			        	values ( $1, $2, $3, $4, $5 )', table_ligne_regul )
+						using id_new_regularisation, c, ligne_regularisation_type, total_reel, total_reel;
 					end if;
 
 					exit periode;
@@ -715,9 +777,8 @@ $$
 
 				-- pas de facture sur la période, on base le calcul sur un montant arbitraire / forfaitaire / moyenné
 				-- TODO : uniquement si le bail est terminé et que lea regul n'est pas cloturable ( toutes les charges ne sont pas encore facturées )
-		    	nb_loc = ( select nb_locataires_present( id_bien, d_current ) );	
 
-			    montant_j  = ( SELECT montant_journalier
+			    montant_j = ( SELECT montant_journalier
 					FROM charges
 					WHERE
 						fk_type_charge = c
@@ -755,7 +816,7 @@ $$
 						info_synthetisation = 'Valeur Forfaitaire';
 
 						total_reel = total_reel + montant_j;
-					    montant_ind_total = montant_ind_total + montant_ind_j;
+					    montant_ind_total = montant_ind_total + montant_j;
 
 
 					else -- synthetisation ( n-1 )	
@@ -809,8 +870,6 @@ $$
 				--------------------------------------------
 --------------------------------------------
 
-
-
 				--select * from charges where '2024-05-02'::date <@ periode; and fk_type_charge = 1;
 		        raise notice 'NB LOCATAIRE : %, montant jour : %, type_charge : %, DATE MAX : %', nb_loc, montant_j, c, date_max;
 
@@ -832,8 +891,9 @@ $$
 			       		
 	       			raise notice 'LIGNE REGUL INSERT';
 		       		       		
-			        insert into ligne_regularisation( fk_regularisation, fk_type_charge, fk_ligne_regularisation_type, montant_total, montant_individuel, ts_date_arret, details ) 
-			        values  ( id_new_regularisation, c, ligne_regularisation_type, total_reel, montant_ind_total, date_max, ligne_details );
+			        execute format( 'insert into %I ( fk_regularisation, fk_type_charge, fk_ligne_regularisation_type, montant_total, montant_individuel, ts_date_arret, details ) 
+			        values ( $1, $2, $3, $4, $5, $6, $7)', table_ligne_regul )
+					using id_new_regularisation, c, ligne_regularisation_type, total_reel, montant_ind_total, date_max, ligne_details;
 	
 				end if;
 
@@ -851,6 +911,8 @@ $$
 
 			
       		total_reel = 0;
+			montant_j = 0;
+			montant_ind_j = 0;
 		    montant_ind_total = 0;
 		    date_max = null;
 			ligne_details = null;
@@ -872,14 +934,17 @@ $$
 		-- TODO : recherche des charges INDIVIDUELLES
 	end if;	
 
-  	select sum( montant_total), sum( montant_individuel ) into total_global, total_global_ind from ligne_regularisation where fk_regularisation = id_new_regularisation;
+  	execute format( 'select sum( montant_total), sum( montant_individuel ) from %I where fk_regularisation = $1', table_ligne_regul )
+	into total_global, total_global_ind
+	using id_new_regularisation;
   
 	--montant_regul = total_global - total_global_ind;
-	update regularisation set 
-	 	total_charges_reelles_individuelles = total_global_ind,
-		total_charges_reelles_globalles = total_global,
-		est_finale = regularisation_est_cloturable
-  	where id = id_new_regularisation;
+	execute format( 'update %I set 
+	 	total_charges_reelles_individuelles = $1,
+		total_charges_reelles_globalles = $2,
+		est_finale = $3
+  	where id = $4', table_regul )
+	using total_global_ind, total_global, regularisation_est_cloturable, id_new_regularisation;
 
  	raise notice 'TOTAL GLOBAL: %', total_global; 
 	raise notice 'TOTAL GLOBAL INDIVIDUALISE : %', total_global_ind; 
@@ -889,7 +954,7 @@ $$
 	END
 $$
 LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
---SELECT regularisation_moteur_de_calcul( 23, 'calcul' );
+--SELECT regularisation_moteur_de_calcul( 24, 'calcul' );
 
 
 -- LIP / Validation de schéma JSON ( une extension dédiée existe )
@@ -926,7 +991,7 @@ BEGIN
 
 	bien_id = location_obtenir_bien( id_location );
 
-	if not charges_verifier_factures_sont_saisies( bien_id ) then
+	if not charges_verifier_factures_sont_saisies( 1 ) then
 		raise exception '[ KO ] - Saisie factures en retard.';
 	end if;
 	-- FIN DES CAS DE SORTIE INITIAUX
@@ -965,12 +1030,12 @@ BEGIN
 		raise notice 'BAIL : %. FACT RANGE : %. TYPE CHARGE : %.', bail_periode, fact_range, charge;
 
 		if fact_range @> bail_periode then -- 
-			raise notice '---- BAIL inclus dans la periode de facture pour les charges : %.', charge;
-			raise notice '---- CAS A LA MARGE. RAF pour ce type de charge. Attente facture inutile. Cloture naturelle OK ( pas de synthetisation ). : %.', charge;
+			raise notice E'\t BAIL inclus dans la periode de facture pour les charges : %.', charge;
+			raise notice E'\t CAS A LA MARGE. RAF pour ce type de charge. Attente facture inutile. Cloture naturelle OK ( pas de synthetisation ). : %.', charge;
 			dates_disponibilites = dates_disponibilites || ( upper( fact_range ) + delai_saisi_facture ); 
 		else
 			raise notice 'CAS NORMAL / recherche de date + choix de synthetisation..';
-			raise notice '---- BAIL non-inclus dans la periode de facture pour les charges ( report ) : %.', charge;
+			raise notice E'\t BAIL non-inclus dans la periode de facture pour les charges ( report ) : %.', charge;
 			date_prochaine_disponibilite = ( select d_emission + periodicite_facture + delai_saisi_facture );
 			
 			raise notice 'date_prochaine_disponibilite : %.', date_prochaine_disponibilite;
@@ -1033,13 +1098,12 @@ BEGIN
 				raise notice E'\t\t CAS C : [ La 1ère date dépasse la date limite ] OU [ aucune date ne la dépasse ]. On renvoie une date basée sur la fin du bail + delai légal de rbst + marge arbitraire.+';
 				return date_fin_bail + caution_delai_rbst_legal::interval + marge_rbst;
 		else
-			raise notice 'REGUL MODE = HORS PROVISION ( on cherche la date, ou, avec les conditions actuelles, toutes les factures seront théoriquement dispo.';
+			raise notice 'REGUL MODE = SUR FACTURE ( = HORS PROVISION, on cherche la date, ou, avec les conditions actuelles, toutes les factures seront théoriquement dispo.';
 			return date_theorique_cloture_naturelle;
 	end case;
  	
  END;
-$$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER STRICT;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER STRICT;
 COMMENT ON FUNCTION primmo_bash_dev.regularisation_date_optimale_cloture( int ) IS 'pre conditions : bail  terminé ( ou date fin bail présente ) & ( charges à jour & adjacentes ). 
 -- on cherche à profiter de la caution versee pour gérer la dernière regularisartion de charges.
 		--> +++ : simmlifification 
@@ -1084,4 +1148,42 @@ COMMENT ON FUNCTION primmo_bash_dev.regularisation_date_optimale_cloture( int ) 
 			on s''ajoute une marge ( paramétrée dans le code à 30j )
 	  
 ';
---SELECT regularisation_date_optimale_cloture( 19 );
+-- SELECT regularisation_date_optimale_cloture( 24 );
+
+
+DROP FUNCTION IF EXISTS regularisation_creer_depuis_cron( int, text, bigint );
+CREATE or replace FUNCTION regularisation_creer_depuis_cron( id_location int, cron_job_name text, cron_job_id bigint )
+RETURNS boolean AS
+$$
+declare
+	id_bien int = ( select location_obtenir_bien( id_location ) );
+	cron_tpl text;
+	cron_cmd text;
+begin
+ raise notice 'FONCTION : regularisation_creer_depuis_cron';
+ raise notice E'\t ARGS - id_location : %, cron_job_name : %, cron_job_id : %.', id_location, cron_job_name, cron_job_id;
+
+ if charges_verifier_factures_sont_saisies( id_bien ) then -- la regularisation est faisable
+	 perform regularisation_creer( id_location );
+
+	cron_cmd = ( select format( 'SELECT cron.unschedule( %L )', cron_job_name ) );
+	perform dblink_to_pg_cron( cron_cmd );
+
+	return true;
+ else -- la regularisation est reportable
+	cron_tpl = ( SELECT date_to_cron( ( current_date + interval '7 day'  )::date ) );
+	-- cron_sub_cmd = 'select ' || current_schema || '.regularisation_creer_depuis_cron( ' || location_id || ', '' ' || cron_job_name || ''' )';
+	cron_cmd = ( select format( 'SELECT cron.alter_job( %L, %L )', cron_job_id, cron_tpl ) );
+
+	perform dblink_to_pg_cron( cron_cmd );
+
+	return false;
+
+	-- email / notify ... rappel saisie facture ( avec le TYPE concerné )
+ end if;
+
+end;
+$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+comment on function  regularisation_creer_depuis_cron( int, text, bigint  ) is 'Fonction Appelée depuis pg_cron lorsqu''une date idéale provoque le report de la régularisation';
+-- select primmo_bash_dev.regularisation_creer_depuis_cron( '26', 'regularisation_en_attente_pour_location_id_26', '13' );
+

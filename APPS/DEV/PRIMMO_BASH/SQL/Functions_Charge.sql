@@ -224,7 +224,7 @@ SELECT verifier_factures_sont_adjacentes( 1, 1 );
 
 -- Pour vérifier la bonne saisie, tenant compte de la périodicité des factures et d'un délai de saisie, des factures pour toutes les charges récupérables d'un bien donné.
 -- PARAM : date_j a utiliser uniquement pour les tests
-DROP FUNCTION IF EXISTS primmo_bash_dev.charges_verifier_factures_sont_saisies( int );
+DROP FUNCTION IF EXISTS primmo_bash_dev.charges_verifier_factures_sont_saisies( int, date );
 CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_verifier_factures_sont_saisies( bien_id int, d_jour date default current_date )
 RETURNS boolean AS
 $$
@@ -257,18 +257,18 @@ $$
 
 	select 
 		mise_en_service,
-		config -> 'charges_recuperables',
-		config -> 'charges_recuperables' ->> 'delais_saisie_factures'
+		config -> 'charges_recuperables'
 	into 
 		date_mise_en_service, 
-		conf,
-		delai_saisi_facture
+		conf
 	from bien b
 	where id = bien_id;
 	
 	for charge in ( select jsonb_object_keys( jsonb_path_query( conf, '$.charges' ) ) )
 	loop
 		raise notice 'LOOP sur types_charges ... en cours : %. %.', charge, pg_typeof( charge );
+
+		delai_saisi_facture = ( select config -> 'charges_recuperables' -> 'charges' -> charge -> 'config' ->> 'delais_saisie_factures' from bien where id = bien_id ); 
 
 		fact_range = ( select range_agg( periode ) from charges where fk_bien = bien_id and fk_type_charge = charge );
 		if fact_range is null then
@@ -305,14 +305,11 @@ $$
 	
 	end loop;
 
-	--
-
 	raise warning '[ OK ] - Tous les cas d''échecs précédents identifiés sont purgés !';
 	RETURN TRUE;
 END
-$$
-LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT;
--- SELECT verifier_factures_sont_saisies( 1 );
+$$ LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT;
+SELECT charges_verifier_factures_sont_saisies( 1 );
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.charges_sont_cloturees( int );

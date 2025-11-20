@@ -19,7 +19,7 @@ CREATE TYPE regularisation_out_type AS (
 
 CREATE TYPE denomination AS ENUM ( 'Mr', 'Melle', 'Mme', 'Org', 'Sté', 'SAS', 'SASU', 'SARL', 'EURL', 'SCI' );
 -- ENUM Limit : note ?
-CREATE TYPE app_role AS ENUM ( 'locataire', 'bailleur', 'caution', 'gestionnaire', 'tutorat', 'curatorat', 'prestataire' );
+CREATE TYPE app_role AS ENUM ( 'locataire', 'proprietaire', 'caution', 'gestionnaire', 'tutorat', 'curatorat', 'prestataire' );
 
 CREATE TYPE personas_small AS (
 	denomination denomination, 
@@ -30,6 +30,7 @@ CREATE TYPE personas_small AS (
 	email text,
 	note text
 );
+
 CREATE TYPE location_small AS (
 	id_personas int, 
 	id_actif int, 
@@ -42,6 +43,7 @@ CREATE TYPE location_small AS (
 	caution_n_fois int,
 	note text
 );
+
 create type type_assurance_relance as enum ( 'D', 'A', 'P' ); -- Défault / Périmée / Alerte
 COMMENT ON TYPE type_assurance_relance  IS 'D = Defaut ( Absence de document ). A = Alerte ( 1 mois avant péremption ). P = Périmée.';
 

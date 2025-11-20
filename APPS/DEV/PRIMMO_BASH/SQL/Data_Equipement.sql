@@ -58,7 +58,15 @@ INSERT INTO	equipement ( id_equipement, fk_categorie_equipement, fk_periodicite,
 ( '01K3QSJ5AYFV3RG646SVBM8A5G', 5, NULL, 'Luminaire Applique Murale ( sdb )', 'WELDOM ( Montlouis )', 'INSPIR', 'Vilni', 'w42-600MM-N', DEFAULT, 6, DEFAULT, FALSE, 'IP25' ),
 ( '01K3QST9HFNPVEGN1XFKHNY0PF', 4,  NULL, 'Frigidaire avec Petit congélateur intégré', 'BOULANGER ( Web )', 'Hisense', 'RT161D4ABE', '', DEFAULT, 500, DEFAULT, FALSE, 'Congélateur 28L. Frigo 96L. 36db. 163 kWh/annum. Froid statique. WEB : https://hisense.fr/produit/refrigerateur-double-porte-rt161d4ade-copie' ),
 ( '01K3R178Q5AQ2HZXQAHRPTDEG7', 7, NULL, 'Paroi de douche', 'LM Tours Sud', '?', 'EASY PROFIL', '?', DEFAULT, DEFAULT, DEFAULT, FALSE, '2 partie : verre + profil. chrome. ( 97.5 .. 100.5 ). 3276007235685 83631041 et 3276007236347 83631107' )
-ON CONFLICT ( id_equipement ) DO NOTHING;
+ON CONFLICT ( id_equipement ) DO update set ( fk_categorie_equipement, label, vendu_par, marque, reference, numero_serie, prix_achat, puissance_watt, ts_date_achat, note ) = 
+	( excluded.fk_categorie_equipement, excluded.label, excluded.vendu_par, excluded.marque, excluded.reference, excluded.numero_serie, excluded.prix_achat, excluded.puissance_watt, excluded.ts_date_achat, excluded.note ) ;
+
+
+INSERT INTO	equipement ( id_equipement, fk_categorie_equipement, fk_periodicite, label, vendu_par, marque, reference, numero_serie, prix_achat, puissance_watt, ts_date_achat, ts_date_mise_en_service, est_entretient_obligatoire, note ) VALUES 
+( '01K86HCSV6CCTEH47AY9MMVRAE', 5, NULL, 'Chauffe Eau 200L', 'FIFI37 / LBC', 'Legallais', 'LC200 B IRU', '540592320023', 100, 2400, '2025-10-22', '2025-10-23', FALSE, 'IPX4. 0.6MPa. Date Fabrication : 06/08/2022. Fourni avec un joint de rechange et une anode neuve.' ),
+( '01K86P24YQSP4QHYEFM74BZFG8', 14, NULL, 'GTL', 'Leroy Meriln ToursSud', 'Schneider', 'Resi 9', '73881325', 105, default, '2025-09-05', '2025-09-15', FALSE, '' )
+ON CONFLICT ( id_equipement ) DO update set ( fk_categorie_equipement, label, vendu_par, marque, reference, numero_serie, prix_achat, puissance_watt, ts_date_achat, ts_date_mise_en_service, note ) = 
+	( excluded.fk_categorie_equipement, excluded.label, excluded.vendu_par, excluded.marque, excluded.reference, excluded.numero_serie, excluded.prix_achat, excluded.puissance_watt, excluded.ts_date_achat, excluded.ts_date_mise_en_service, excluded.note ) ;
 
 
 -- chaudière
@@ -189,7 +197,9 @@ INSERT INTO equipement_suivi_etat ( fk_equipement, fk_etat_equipement, note ) VA
 ( '01K25G38H86N9J5NSRVT5MPXEA', 1, '' ),
 ( '01K3QSJ5AYFV3RG646SVBM8A5G', 1, '' ),
 ( '01K3QST9HFNPVEGN1XFKHNY0PF', 1, '' ),
-( '01K3R178Q5AQ2HZXQAHRPTDEG7', 1, '' )
+( '01K3R178Q5AQ2HZXQAHRPTDEG7', 1, '' ),
+( '01K86HCSV6CCTEH47AY9MMVRAE', 1, '' ),
+( '01K86P24YQSP4QHYEFM74BZFG8', 1, '' )
 ON CONFLICT ( id_suivi ) DO NOTHING;
 
 
@@ -270,7 +280,9 @@ INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debu
 ( '01K25G38H86N9J5NSRVT5MPXEA', 29, '2025-09-01', '' ),
 ( '01K3QSJ5AYFV3RG646SVBM8A5G', 9, '2025-09-01', '' ),
 ( '01K3QST9HFNPVEGN1XFKHNY0PF', 47, '2024-09-01', '' ),
-( '01K3R178Q5AQ2HZXQAHRPTDEG7', 47, '2025-10-01', '' )
+( '01K3R178Q5AQ2HZXQAHRPTDEG7', 47, '2025-10-01', '' ),
+( '01K86HCSV6CCTEH47AY9MMVRAE', 11, '2025-10-23', '' ),
+( '01K86P24YQSP4QHYEFM74BZFG8', 29, '2025-10-01', '' )
 ON CONFLICT ( id_association_equipement ) DO NOTHING;
 
 
@@ -293,7 +305,7 @@ INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debu
 ( '01JY672CEQSBQ7P7XCYAEWQFNP', 31, '2023-12-01', 4, '' ),
 ( '01JY6YQBGH2QJF968WSX12YDPQ', 22, '2024-06-01', 1, '' ),
 ( '01JY6YQBGH2QJF968WSX12YDPQ', 23, '2024-06-01', 1, '' ),
-( '01JY6YQBGH2QJF968WSX12YDPQ', 23, '2024-06-01', 2, 'en attente à St. Gaultier' ),
+( '01JY6YQBGH2QJF968WSX12YDPQ', 37, '2024-06-01', 2, 'en attente à St. Gaultier' ),
 ( '01JY700DR5RPNR8W73A1A5MZBE', 28, '2023-12-01', 4, '' )
 ON CONFLICT ( id_association_equipement ) DO NOTHING;
 

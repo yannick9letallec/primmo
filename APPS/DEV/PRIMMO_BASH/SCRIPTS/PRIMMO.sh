@@ -25,6 +25,12 @@ fi
 
 # ############### TMP WORK ZONE
 #############################
+echo -e "ALerte Assurance Locataire"
+echo -e "Estimation des Régul"
+echo -e "Réservation en cours"
+echo -e "Caution à rembourser"
+echo -e "Vérifier factures sont saisies""
+
 
 ACTION_phrase="Que souhaitez vous faire ?"
 DOMAINE=$(gum choose --label-delimiter=':' --header="Quel domaine métier souhaitez-vous travailler ?" "Propriétés:1" "Equipements:9" "Locataires:2" "Charges Collectives:3" "Régularisation:4"  "Quittances:5" "Assurances:6" "Reporting:7" "Quitter:8" )
