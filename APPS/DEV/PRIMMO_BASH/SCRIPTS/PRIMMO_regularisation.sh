@@ -1,5 +1,5 @@
 regularisation () {
-		A=$(gum choose --label-delimiter=':' "Lister:1" "Pertinence:2" "Créer:3" "Retour:5" )
+		A=$(gum choose --label-delimiter=':' "Lister:1" "Estimer:2" "Créer:3" "Retour:5" )
 
 		case $A in
 			1)
@@ -20,7 +20,45 @@ regularisation () {
 
 			;;
 			2)
+				col_name="Credit bailleur sur provision"
+				B=$(gum choose --label-delimiter=':' "Pour un Locataire:1" "Pour un Bien:2" "Pour le patrimoine éligible:3" "Retour:4" )
 
+				case $B in
+				1)
+					echo "ESTIMATION REGULARISATION POUR LOCATAIRE"
+
+					# selection des propriétées éligibles aux régularisation ( aka avec des charges collectives )
+					res=$( psql -U ${PG_USER} -d $DB --csv -tc "select concat( bien_label, ':', id ) from ${SCHEMA}.bien_lister_avec_charges_collectives_regularisables()" )
+					prop_id=$( choose_or_nil "${res}" "Selectionnez la propriété :" "propriété avec charges collectives à réguler" )
+
+					res=$( psql -U ${PG_USER} -d $DB --csv -tc "select concat_ws( ' ', nom, prenom, ':', id ) from ${SCHEMA}.lister_locataires_presents( $prop_id )" )
+					loc_id=$( choose_or_nil "${res}" "Selectionnez le locataire :" "estimation locataire" )
+
+					regul_estim=$( psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.regularisation_estimer_encours( id_locataire => $loc_id ) as "${col_name}" " )
+
+					confirm_action "${col_name} = ${regul_estim} €."
+
+					;;
+				2)
+					echo "ESTIMATION REGULARISATION POUR UN BIEN DONNE"
+					# selection des propriétées éligibles aux régularisation ( aka avec des charges collectives )
+					res=$( psql -U ${PG_USER} -d $DB --csv -tc "select concat( bien_label, ':', id ) from ${SCHEMA}.bien_lister_avec_charges_collectives_regularisables()" )
+					prop_id=$( choose_or_nil "${res}" "Selectionnez la propriété :" "propriété avec charges collectives à réguler" )
+
+					regul_estim=$( psql -U ${PG_USER} -d $DB --csv -tc "select * from ${SCHEMA}.regularisation_estimer_encours( id_bien => $prop_id ) as "${col_name}" " )
+
+					confirm_action "${col_name} = ${regul_estim} €."
+					;;
+
+				3)
+					echo "TODO"
+					;;
+
+				4)
+					exec "$0"
+					;;
+
+				esac
 			;;
 			3)
 				

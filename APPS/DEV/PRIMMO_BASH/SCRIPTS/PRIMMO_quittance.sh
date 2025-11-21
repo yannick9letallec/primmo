@@ -76,9 +76,9 @@ quittance () {
 					then
 						quittances_a_envoyer=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( '${quittance_dest_repo}', '/', nom_fichier ) from ${SCHEMA}.quittance where id in ( "${ids::-1}" )" ) 
 
-						# Hot Oneliner. mutt is hadled by 'gum spin'. Attached files are by procee substitution, with content directly delivered from PG. Wich hack how mutt awaits for attachments. Finally, recipients are added ( after the last -- ).
+						# Hot Oneliner. mutt is handled by 'gum spin'. Attached files are by procee substitution, with content directly delivered from PG. Wich hack how mutt awaits for attachments. Finally, recipients are added ( after the last -- ).
 						# One could use cc / CC ...
-						if gum spin --show-error --show-stderr --title "Envoi email en cours ( ${ids} quittances attachées )." -- mutt -s "${email_subject}" -a ${quittances_a_envoyer} < <( psql -U ${PG_USER} -d ${DB} -tc "copy ( select config -> 'quittance_email_tpl' from ${SCHEMA}.bien b inner join ${SCHEMA}.actif a on b.id = a.fk_bien inner join ${SCHEMA}.location l on a.id = l.fk_actif where l.id = ${location_id} ) to stdout;" | sed -e 's/\\n/\n/g' ) -- ${email_dest} 
+						if gum spin --show-error --show-stderr --title "Envoi email en cours ( ${ids} quittances attachées )." -- mutt -s "${email_subject}" -a ${quittances_a_envoyer} < <( psql -U ${PG_USER} -d ${DB} -tc "copy ( select config ->> 'quittance_email_tpl' from ${SCHEMA}.bien b inner join ${SCHEMA}.actif a on b.id = a.fk_bien inner join ${SCHEMA}.location l on a.id = l.fk_actif where l.id = ${location_id} ) to stdout;" | sed -e 's/\\n/\n/g' ) -- ${email_dest} 
 						then
 							confirm_action "OK : Envoi email : " ${er}
 						else

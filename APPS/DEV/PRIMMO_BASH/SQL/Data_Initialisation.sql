@@ -417,11 +417,10 @@ INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance,
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mme', 'caution', 'Retraitée ?', 'Marie Laurence', 'Garet', DEFAULT, NULL, DEFAULT, DEFAULT, 'Relation : Grand Parent. Logée en HLM chez Val Touraine Habnitat.');
 INSERT INTO location ( fk_personas, fk_caution, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
-( 47, 48, 11, DEFAULT, 5, '[2025-10-07,]'::daterange, 360, 360, 1, 15, NULL, 'Changement du chauffe eau qqes jours après entrée. Fourniture joint pour isoler porte entrée à la demande du locataire. Cigarettes ?' );
+( 47, 48, 11, 5, DEFAULT, '[2025-10-07,]'::daterange, 360, 360, 1, 15, NULL, 'Changement du chauffe eau qqes jours après entrée. Fourniture joint pour isoler porte entrée à la demande du locataire. Cigarettes ?' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 47, '2025-10-16', '[2025-10-15,2026-10-09]', NULL, '', 'Direct Assurance', '' );
---INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
---( 47, '2025-09-05', '[2025-09-08,]', '2026-09-01', '', 'AXA', '' );
+update reservation set est_confirme = true where id = 5; 
 
 -- St G / AB / Chloe Bailey ( décalage ds personas du à la caution )
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 

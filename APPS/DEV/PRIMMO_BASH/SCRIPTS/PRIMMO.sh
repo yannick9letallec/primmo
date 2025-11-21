@@ -29,7 +29,7 @@ echo -e "ALerte Assurance Locataire"
 echo -e "Estimation des Régul"
 echo -e "Réservation en cours"
 echo -e "Caution à rembourser"
-echo -e "Vérifier factures sont saisies""
+echo -e "Vérifier factures sont saisies"
 
 
 ACTION_phrase="Que souhaitez vous faire ?"
