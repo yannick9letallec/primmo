@@ -74,9 +74,7 @@ BEGIN
 
   RETURN output;
 END
-$$
-LANGUAGE plpgsql
-VOLATILE;
+$$ LANGUAGE plpgsql VOLATILE;
 
 /*
 CREATE OR REPLACE PROCEDURE creer_compte( id text, PATH text )

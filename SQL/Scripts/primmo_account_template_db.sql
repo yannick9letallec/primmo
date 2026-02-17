@@ -92,7 +92,7 @@ locale_provider 'icu'
 icu_locale 'fr_FR'
 strategy wal_log
 tablespace tblspc_primmo;
-COMMENT ON DATABASE primmo_account_template_db IS 'BDD qui sert de base pour les autres. Hébérgées sur le tablespace par défault ( les bdds générées auront leur propre tablespace ). \
+COMMENT ON DATABASE primmo_account_template_db IS 'BDD qui sert de template pour les autres. Hébérgées sur le tablespace par défault ( les bdds générées auront leur propre tablespace ). \
 Personne ne devrait s''y connecter directement \
 Questions ? \
 Mettre à jour la bdd générée depuis un template qui a évolué ? ( pour en intéggrer les évolutions ) \
@@ -165,9 +165,7 @@ BEGIN
 
   RETURN output;
 END
-$$
-LANGUAGE plpgsql
-VOLATILE;
+$$ LANGUAGE plpgsql VOLATILE;
 
 
 \echo '\n SHARED OBJECTS CREATION \n'

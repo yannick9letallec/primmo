@@ -1,0 +1,79 @@
+<% layout( "./base_menage.eta", { html_title_menage: it.html_title_menage } ) %>
+
+<div id="logged">
+	<button> Me Déconnecter </button>
+	<div id="user_info">
+		<h5> Colocation : {{ nom_colocation }}
+		<br /> | <br />
+		Chambre : {{ N°Chambre }} 
+		<br /> | <br />
+		Mon Domaine : {{ ... Domaine ... }} 
+		<br /> | <br />
+		Date : {{ Date }} </h5>
+	</div>
+
+	<button> Vos Colocataires Actuels & Leur Domaine </button>
+
+	> Si première visite : <button> Choisir un domaine ( temps ou royaume ) </button>
+
+	<br /> 
+	<br /> 
+
+	<button> Créer un point </button>  Si domaine choisi : 
+	<button> Soulever un besoin / qqe chose à faire ... </button> 
+
+	<br /> 
+	<br /> 
+
+	<i> ... Template spécifique à créer ... </i>
+	<button> Consulter les POINTS DE MENAGE </button>
+		<em> badge : réaction attendue ( la mienne / tiers ) </em>
+		<em> badge : réactions finies </em>
+		<em> présence de point non réagis  </em>
+
+	
+	<br /> 
+	<br /> 
+	<i> ... Template spécifique à créer ... </i>
+	<button>  Afficher un point ménage ( perso ou tiers ). </button>
+		<ul>
+			<li> Doit permettre de voir les photos / text </li>
+			<li> Doit permettre de réagir positivement ou négativement </li>
+		</ul>
+		<code> VOIR LES REACTION ( date / nom_prenom ) </code>
+		<code> Mes réactions sont modifiables : objectif : que le point soit OK </code>
+
+
+	<br /> 
+	<br /> 
+	<i> ... Template spécifique à créer ... </i>
+	<button> Créer un point </button>
+		/ Date / USER / photos / Commentaire / 
+		<br />
+		<br />
+			
+	
+		<ul>
+			<li> Doit permettre de voir les photos / text </li>
+			<li> Doit permettre de réagir positivement ou négativement </li>
+		</ul>
+		<code> VOIR LES REACTION ( date / nom_prenom ) </code>
+		<code> Mes réactions sont modifiables : objectif : que le point soit OK </code>
+
+	<br /> 
+	<br /> 
+
+	<br /> 
+	<br /> <span> date / nom _ prenom / domaine </span>
+	
+	<div>
+		<h2> Choix actuels : </h2>
+		<ol>
+			<li> B. Chichery : les 2 salles de bain & WC </li
+			<li> C. Boulou : Cuisine ( frigo / meubles / sol / placard ) </li
+			<li> A. Guéno : Temps Hebdomadaire </li
+		</ol>
+
+	<div class="msg"></div>
+</div>
+</div>

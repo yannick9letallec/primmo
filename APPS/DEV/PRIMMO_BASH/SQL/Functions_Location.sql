@@ -53,7 +53,9 @@ RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail date, label_actif text 
 $$
 	declare
 		w text = '';
-	begin
+	BEGIN
+		raise notice 'FONCTION : lister_locataires_presents';
+
 		if id_bien <> 0 then
 			w = format( ' and b.id = %s', id_bien );
 		end if;
@@ -159,7 +161,8 @@ AS
 $$
 	declare 
 		id_loc int;
-	begin
+	BEGIN
+		raise notice 'FONCTION : locataire_existe';
 		id_loc = ( select id from location where id = id_locataire );
 
 		if id_loc is not null then
@@ -855,7 +858,7 @@ $$
 
 	-- 1 - on recupere le tpl
 	select 
-		config -> assurance_relance_tpl,
+		config ->> assurance_relance_tpl,
 		config -> 'bailleur_denomination_sociale'
 	into
 		assurance_relance_tpl,
@@ -906,9 +909,9 @@ COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Atte
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.assurance_habitation_situation( ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.assurance_habitation_situation( ) RETURNS table( 
-	loc_id int, denomination text, nom TEXT, statut text, id_assurance int, statut_relance text, info_location text, type_relance primmo_bash_dev.type_assurance_relance ) 
-SET search_path TO primmo_bash_dev SECURITY definer volatile
-BEGIN ATOMIC 
+	loc_id int, denomination text, nom TEXT, statut text, nb_jours_restant int, id_assurance int, statut_relance text, info_location text, type_relance primmo_bash_dev.type_assurance_relance ) 
+language sql SET search_path TO primmo_bash_dev SECURITY definer volatile
+ begin atomic
 		-- upper( periode_assuree ) is null = reconduction tacite
 		-- todo : add actif assuré ( adresse )?
 		-- cas : assurance sans limite de temps ( reconduction tacite )
@@ -941,7 +944,7 @@ BEGIN ATOMIC
 			left outer join assurance_resp_civ_relance r on r.fk_location = l.id
 			group by l.id
 		) select
-			p.id,
+			l.id,
 			p.denomination,
 			p.nom,
 			case 
@@ -963,9 +966,8 @@ BEGIN ATOMIC
 									'[ KO ] Périmé Depuis le ' || c.periode
 								-- periode couverte
 								when c.periode > current_date then
-									E'\t [ OK ] Expir dans ' || age( c.periode, current_date ) 
+									E'\t [ OK ] Expir dans ' || age( c.periode, current_date ) || ' jour(s)' 
 							end
-	
 					end 
 					-- Contrat Reconductions Tacites ( pas de date de fin ) / en absence de date limite, on renvoi la date minimum 
 					when rt.id is not null then
@@ -984,7 +986,18 @@ BEGIN ATOMIC
 									concat_ws( ' ', '[ KO ] RT. Périmée depuis', rt.periode  ) 
 							end
 				end as statut,
-			c.id,
+			CASE 
+				when c.periode is not null then
+					 c.periode - current_date
+				else 
+					null
+			end as nb_jours_restant,
+			CASE 	
+				when c.id is not null then
+					c.id
+				else
+					rt.id
+			end as id_assurance,
 			case 
 				when r.nb_relances = 0 then
 					E'\t 0 Relance.'
@@ -1042,12 +1055,11 @@ BEGIN ATOMIC
 			or 
 			current_date < upper( l.periode_occupation )
 		)
-		order by statut, l.id;
+		order by nb_jours_restant, statut;
 
-		-- where c.id = id_locataire
-END;
+end;
 COMMENT ON FUNCTION primmo_bash_dev.assurance_habitation_situation IS 'FUNCTION. Par défault filtre sur les locataires présents, et les actifs assurables, Renvoi la situation en regard de l''assurance habitaiton ( multirisque ).';
-
+select * from primmo_bash_dev.assurance_habitation_situation() order by nb_jours_restant;
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.location_obtenir_bien( integer ) CASCADE;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.location_obtenir_bien( id_loc integer ) RETURNS int

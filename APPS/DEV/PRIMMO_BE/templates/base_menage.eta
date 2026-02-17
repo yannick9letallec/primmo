@@ -1,0 +1,102 @@
+<html lang='fr'>
+<head>
+	<title> <%= it.html_title_menage ?? "HTML TITLE NOT FOUND" %> </title>
+	<meta charset="utf-8" />
+	<base href="../menage/">
+	<style>
+        	@font-face {
+		        font-family: "Noto";
+		        src: url("/assets/font/Noto_Sans_Mono/NotoSansMono-VariableFont_wdth,wght.ttf") format("ttf");
+		        font-weight: 200;
+		        font-display: swap;
+	      }
+		html, body {
+			box-sizing: border-box;
+			margin: 0;
+		body {
+			min-height: 100vh;
+			padding: 7px;
+			display: flex;
+			flex-direction: column;
+		}
+		body, a {
+			font-family: "Inter", system-ui, sans-serif;
+			background-color: black;
+			color: #e0e5bb;
+		}
+		main {
+			flex: 1;
+		}
+		input {
+			width: auto
+			padding: 8px;
+			height: 25px;
+		}
+		#login, #mdp_oublie, #logged {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			padding: 14px;
+		}
+		#login_form, #mdp_oublie_form, #options {
+			width: 60%;
+		}
+		#login_form fieldset, #mdp_oublie_form fieldset{
+			text-align: right;
+			padding: 0px 25px 20px;
+		}
+		legend {
+			padding: 0 25px;
+			text-align: left;
+		}
+		#login_form label {
+			justify-self: end;
+		}
+		#options {
+			text-align: end;
+		}
+		#options [type=submit] {
+			margin-top: 7px;
+			padding: 0 30px;
+		}
+		#grid-container {
+			display: grid;
+			grid-template-rows: 20% auto;	
+			grid-template-columns: 25% auto;
+			align-content: end;
+			gap: 20px;	
+		}
+		footer {
+			align-self: center;
+		}
+	</style>
+</head>
+<body hx-push-url="true" hx-ext="sse">
+	<header style="text-align: center;"> 
+		<h1> PRIMMO /  GESTION MENAGE </h1>
+
+		<% if ( it.user_name ) { %>
+			<h4> {{ USER }}, bienvenue ! </h4>
+			<div class="notification" sse-connect="sse" sse-swap="menage"> TODO : STYLE </div>
+		<% } else { %>
+			Ne devrait jamais apparaître
+		<% } %>
+	</header>
+	<p style="text-align: center;"> -------------------- </p>
+	<main>
+
+
+		<%~ it.body %>
+
+	</main>
+
+	<p style="text-align: center;"> -------------------- </p>
+	<footer> @PRIMMO | YLT <%= it.year %> </footer>
+	
+
+	<script src="htmx.js" type="text/javascript" defer></script>
+	<script src="htmx-ext-sse_2_2_4.js" type="text/javascript" defer></script>
+	<script src="_hyperscript@0.9.14.min.js" type="text/javascript" defer></script>
+</body>
+</html>
+

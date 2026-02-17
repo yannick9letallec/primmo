@@ -1,0 +1,65 @@
+<html lang='fr'>
+<head>
+	<title> <%= it.html_title_fe ?? "HTML TITLE NOT FOUND" %> </title>
+	<meta charset="utf-8" />
+	<base href="../">
+	<style>
+        	@font-face {
+		        font-family: "Noto";
+		        src: url("/assets/font/Noto_Sans_Mono/NotoSansMono-VariableFont_wdth,wght.ttf") format("ttf");
+		        font-weight: 200;
+		        font-display: swap;
+	      }
+		body {
+			font-family: "Inter", system-ui, sans-serif;
+			background-color: black;
+			color: #e0e5bb;
+		}
+	</style>
+</head>
+<body hx-push-url="true">
+
+<!-- hyperscript test -->
+<div _="on click call alert('You clicked me!')">
+  Click Me!
+</div>
+
+	<header> WIP Header ... </header>
+
+
+	<hr />
+	<main> WIP Main ... </main>
+	
+	<div _="init transition my opacity to 0% over 3 seconds">
+		Fade Me In
+	</div>	
+	
+	<button _="on click
+        	go to the bottom of the body smoothly ">
+	        Take A Trip
+	</button>
+	<section> <%~ it.body %> </section>
+
+	<hr />
+	<section style='color: black; text-align: center;'>
+		<article style='height: 500px; background-color:yellow;'>
+			UNE
+		</article>
+		<article style='height: 500px; background-color:orange;'>
+			DEUZE
+		</article>
+		<article style='height: 500px; background-color:red;'
+			_="on mouseenter log 'this is logging simplicity' ">
+			TROIZE
+		</article>
+	</section>
+
+
+	<footer> WIP Footer ... </footer>
+	<script src="htmx.js" type="text/javascript" defer></script>
+	<script src="_hyperscript@0.9.14.min.js" ></script>
+	<script type="text/hyperscript">
+		on click on body log "Yep, that was a comment"
+	</script>
+</body>
+</html>

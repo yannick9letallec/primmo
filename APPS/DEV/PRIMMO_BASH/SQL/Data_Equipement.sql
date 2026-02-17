@@ -116,7 +116,14 @@ id_equipement, fk_categorie_equipement, fk_periodicite, label, vendu_par, marque
 ( '01K25F97SDKETY5DYTTW15EDVC', 15, NULL, 'MITIGEUR', 'IKEA', 'IKEA', 'VOXNAN', '?', DEFAULT, DEFAULT, FALSE, 'Mitigeur Thermostatique Chromé. Bonne Affaire IKEA.' ),
 ( '01K25FQBH58RZHB21J9K3RKZ5F', 15, NULL, 'Kit Douche ( support / pommeau )', '?', 'Good Home', 'selenga', '?', DEFAULT, DEFAULT, FALSE, 'Garantie 5 ans. 4-9l / min.' ),
 ( '01K25FW68M5D6H7Y406Y0BE6XE', 9, NULL, 'Dalles Murales Etanches', '?', 'Dumaplast', 'Dumawall+', 'Gloss B56', DEFAULT, DEFAULT, FALSE, 'Garantie 10 ans. 5mm * 375mm * 650mm.' ),
-( '01K25G38H86N9J5NSRVT5MPXEA', 15, NULL, 'Receveur Douche 80 * 100', '?', 'REMIX', 'Light', '87683855', DEFAULT, DEFAULT, FALSE, '' )
+( '01K25G38H86N9J5NSRVT5MPXEA', 15, NULL, 'Receveur Douche 80 * 100', '?', 'REMIX', 'Light', '87683855', DEFAULT, DEFAULT, FALSE, '' ),
+( '01KFBZQR6B6H50BSZ0J43JDTP3', 4, NULL, 'Machine à Laver 7kg', 'ELECTRO DEPOT', 'VALBERG', 'WF 714 A W566C', '', 269.98, '2023-06-27', FALSE, '7KG' ),
+( '01KFC00VFH7CFNN3QRCD2Z2ZQ0', 4, NULL, 'Sèche Linge', 'ELECTRO DEPOT', 'BEKO', 'DBED10GWS', '', 379.00, '2023-06-27', FALSE, '10KG' ),
+( '01KFC06P54N36D0854N3T6ZS3S', 4, NULL, 'Machine à Laver 8kg', 'ELECTRO DEPOT', 'VALBERG', '814 A-10 S566C2', '', 284.50, '2026-01-13', FALSE, '8KG. Avec livraison et mise en service.' ),
+( '01KFC0JHK5S3R3RD5TJKMH10FN', 4, NULL, 'Plaque de cuisson induction ( 2 feux )', 'IKEA Tours', 'IKEA', 'VALBILDAD', '', 159.00, '2026-01-08', FALSE, 'Achat en bonne affaire. Garantie 2 ans. Prix normal : 239 €. Id Produit : 851264286' ),
+( '01KFC0VGTDDD3SMR0F890W49EW', 4, NULL, 'Frigo combiné Congello', 'IKEA Tours', 'IKEA', 'VINDAS', '', 299.00, '2026-01-08', FALSE, 'Achat en bonne affaire. Garantie 2 ans. Prix normal : 599 €. Id Produit : 851287090' ),
+( '01KFC0ZQN9C9WE64HDYZQ5A59W', 4, NULL, 'FOUR', 'IKEA Tours', 'IKEA', 'MATTRADITION', '', 139.00, '2026-01-08', FALSE, 'Achat en soldes. Garantie 5 ans. Prix normal : 278 €. EAN : 80411724' ),
+( '01KFC1CN134E5XF2MV67XXB6C2', 4, NULL, 'HOTTE', 'IKEA Tours', 'IKEA', 'MATTRADITION', '', 139.00, '2026-01-08', FALSE, 'Achat en soldes. Garantie 5 ans. Prix normal : 278 €. EAN : 70389144' )
 ON CONFLICT ( id_equipement ) DO NOTHING;
 
 
@@ -199,9 +206,15 @@ INSERT INTO equipement_suivi_etat ( fk_equipement, fk_etat_equipement, note ) VA
 ( '01K3QST9HFNPVEGN1XFKHNY0PF', 1, '' ),
 ( '01K3R178Q5AQ2HZXQAHRPTDEG7', 1, '' ),
 ( '01K86HCSV6CCTEH47AY9MMVRAE', 1, '' ),
-( '01K86P24YQSP4QHYEFM74BZFG8', 1, '' )
+( '01K86P24YQSP4QHYEFM74BZFG8', 1, '' ),
+( '01KFBZQR6B6H50BSZ0J43JDTP3', 1, '' ),
+( '01KFC00VFH7CFNN3QRCD2Z2ZQ0', 1, '' ),
+( '01KFC06P54N36D0854N3T6ZS3S', 1, '' ),
+( '01KFC0JHK5S3R3RD5TJKMH10FN', 1, '' ),
+( '01KFC0VGTDDD3SMR0F890W49EW', 1, '' ),
+( '01KFC0ZQN9C9WE64HDYZQ5A59W', 1, '' ),
+( '01KFC1CN134E5XF2MV67XXB6C2', 1, '' )
 ON CONFLICT ( id_suivi ) DO NOTHING;
-
 
 
 INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debut, quantite, note ) VALUES
@@ -282,7 +295,14 @@ INSERT INTO equipement_association_actif ( fk_equipement, fk_actif, ts_date_debu
 ( '01K3QST9HFNPVEGN1XFKHNY0PF', 47, '2024-09-01', '' ),
 ( '01K3R178Q5AQ2HZXQAHRPTDEG7', 47, '2025-10-01', '' ),
 ( '01K86HCSV6CCTEH47AY9MMVRAE', 11, '2025-10-23', '' ),
-( '01K86P24YQSP4QHYEFM74BZFG8', 29, '2025-10-01', '' )
+( '01K86P24YQSP4QHYEFM74BZFG8', 29, '2025-10-01', '' ),
+( '01KFBZQR6B6H50BSZ0J43JDTP3', 53, '2023-06-27', '' ),
+( '01KFC00VFH7CFNN3QRCD2Z2ZQ0', 53, '2023-06-27', '' ),
+( '01KFC06P54N36D0854N3T6ZS3S', 53, '2026-01-20', '' ),
+( '01KFC0JHK5S3R3RD5TJKMH10FN', 29, '2026-02-20', '' ),
+( '01KFC0VGTDDD3SMR0F890W49EW', 29, '2026-02-20', '' ),
+( '01KFC0ZQN9C9WE64HDYZQ5A59W', 29, '2026-02-20', '' ),
+( '01KFC1CN134E5XF2MV67XXB6C2', 29, '2026-02-20', '' )
 ON CONFLICT ( id_association_equipement ) DO NOTHING;
 
 

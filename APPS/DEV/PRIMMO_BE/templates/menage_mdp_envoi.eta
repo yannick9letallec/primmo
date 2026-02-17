@@ -1,0 +1,22 @@
+<% layout( "./base_menage.eta", { html_title_menage: it.html_title_menage } ) %>
+
+<div id="mdp_oublie">
+	<form id="mdp_oublie_form" ecntype="multipart/formdata" hx-post="mdp_oublie_submit" hx-target=".msg">
+		<fieldset>
+			<legend> Mot de passe oublié : </legend>
+			<br />
+
+			<div id="grid-container">
+
+				<label for='email'> Votre email : </label>
+				<input type='text' id='email' required />
+
+			</div>
+
+		</fieldset>
+	</form>
+	<div id="options">
+		<input type="submit" form="mdp_oublie_form" value="ENVOYER !" />
+	</div>
+</div>
+

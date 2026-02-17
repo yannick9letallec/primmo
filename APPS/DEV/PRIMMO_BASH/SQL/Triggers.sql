@@ -200,6 +200,34 @@ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
 COMMENT ON FUNCTION primmo_bash_dev.f_trg_location_insert IS 'on s''assure que le app_role du personas de la table location ( fk_personas ) soit bien ''locataire''. ';
 
 
+DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_personas_map_primmo_hub_account;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_personas_map_primmo_hub_account()
+RETURNS TRIGGER as $$
+ DECLARE
+	menage_pwd text = ( select config -> 'menage' -> 'mdp_menage' from bien where 
+						id = ( location_obtenir_bien( new.id ) ) 
+						and config @? '$.menage.gestion_menage' );
+	email text = ( select email from personas );
+ BEGIN
+	if email is null then
+		raise exception 'L''email du locataire ( personas ) est requis pour enregistrer une location';
+	end if;
+ 	-- repose sur dblink
+	-- tout nouveau locataire se voit créer un compte ds la db primmo_hub
+	-- si date_fin_bail alors, et si droit à la connexion, alors fin des droits
+	 fk=( SELECT ROLE FROM personas WHERE id = NEW.fk_personas );
+
+	 IF fk <> 'locataire' then
+	 	raise exception 'Le rôle du personas enregistré dans la table location doit être de type ''locataire'' . ';
+	 END IF;
+
+	return new;
+END
+$$ 
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
+COMMENT ON FUNCTION primmo_bash_dev.f_trg_personas_map_primmo_hub_account IS 'Si le role est locataire, créer un compte dans la base de données primmo_hub. Logique User Mapping au niveau applicatif.';
+
+
 DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_location_tiers_insert cascade;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_location_tiers_insert()
 RETURNS TRIGGER as $$
@@ -217,6 +245,25 @@ END
 $$ 
 LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
 COMMENT ON FUNCTION primmo_bash_dev.f_trg_location_insert IS 'on s''assure que le app_role du personas de la table location ( fk_personas ) soit bien ''locataire''. ';
+
+
+DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_gestionnaire_actif_insert_or_update cascade;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_gestionnaire_actif_insert_or_update()
+RETURNS TRIGGER as $$
+ DECLARE
+	fk text;
+ BEGIN
+	 fk=( SELECT ROLE FROM personas WHERE id = NEW.fk_personas );
+
+	 IF fk <> 'gestionnaire' then
+	 	raise exception 'Le rôle du personas enregistré dans la table gestionjaire_actif doit être de type ''gestionnaire''.';
+	 END IF;
+
+	return new;
+END
+$$ 
+LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
+COMMENT ON FUNCTION primmo_bash_dev.f_trg_gestionnaire_actif_insert_or_update IS 'on s''assure que le app_role du personas de la table  ( f_trg_gestionnaire_actif_insert_or_update ) soit bien ''gestionnaire''. ';
 --
 --
 -- TRIGGER CREATION
@@ -253,4 +300,18 @@ DROP TRIGGER IF EXISTS trg_location_tiers_insert ON primmo_bash_dev.location_tie
 CREATE OR REPLACE TRIGGER trg_location_tiers_insert 
 BEFORE INSERT ON primmo_bash_dev.location_tiers
 FOR EACH ROW EXECUTE FUNCTION primmo_bash_dev.f_trg_location_tiers_insert();
+
+
+--	TABLE : personas
+DROP TRIGGER IF EXISTS trg_personas_create_primmo_hub_account ON primmo_bash_dev.personas;
+CREATE OR REPLACE TRIGGER trg_personas_map_primmo_hub_account 
+AFTER INSERT or update ON primmo_bash_dev.personas
+FOR EACH ROW EXECUTE FUNCTION primmo_bash_dev.f_trg_personas_map_primmo_hub_account ();
+
+--	TABLE : gestionnaire_actif
+DROP TRIGGER IF EXISTS trg_location_tiers_insert ON primmo_bash_dev.location_tiers;
+	CREATE OR REPLACE TRIGGER trg_gestionnaire_actif_insert_or_update
+	BEFORE INSERT or update ON primmo_bash_dev.gestionnaire_actif
+	FOR EACH ROW EXECUTE FUNCTION primmo_bash_dev.f_trg_gestionnaire_actif_insert_or_update();
+
 \q

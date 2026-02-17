@@ -16,7 +16,7 @@ fi
 # DB Config
 export PGPASSWORD=Freedom4What
 export SCHEMA=primmo_bash_${ENV}
-export DB=primmo_bash
+export DB=primmo_yannick
 export PG_USER=yannick
 
 export email_test_0=yannick9letallec@gmail.com
@@ -153,11 +153,11 @@ choose_or_nil () {
 	local data="${1}"
 	local head="${2}"
 	local domain="${3}"
-
+	local options="${4}"
 
 	if [[ -n ${1} ]]
 	then 
-		echo -e "${data}" | gum choose --header="${head}" --label-delimiter=':'
+		echo -e "${data}" | gum choose --header="${head}" --label-delimiter=':' ${4}
 	else
 		nil_data "Aucun(e) ${domain^^} trouvé(e)"
 	fi

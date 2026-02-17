@@ -1,0 +1,10 @@
+{
+  "tasks": {
+    "dev": "deno run --allow-read --allow-net --allow-env --allow-write --watch=main.ts --watch=templates main.ts"
+  },
+  "imports": {
+    "@oak/oak": "jsr:@oak/oak@^17.2.0",
+    "@std/assert": "jsr:@std/assert@1",
+    "bootstrap": "npm:bootstrap@^5.3.8"
+  }
+}

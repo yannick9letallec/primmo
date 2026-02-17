@@ -16,6 +16,7 @@ Pour votre demande, merci d'indiquer l'adresse suivante :
 
 
 En vous souhaitant une bonne réception  
+&
 Dans l'attente de votre attestation renouvellée,  
 
 

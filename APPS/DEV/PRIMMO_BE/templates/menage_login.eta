@@ -1,0 +1,29 @@
+<% layout( "./base_menage.eta", { html_title_menage: it.html_title_menage, year: it.year } ) %>
+
+
+<div id="login">
+	<form id="login_form" ecntype="multipart/form-data" hx-post="login_submit">
+		<fieldset>
+			<legend> Pour vous authentifier : </legend>
+			<br />
+
+			<div id="grid-container">
+
+				<label for='log'> Login : </label>
+				<input id="log" type='text' name='log' width="auto" minLength="5" maxLength="100" required autofocus />
+		
+
+				<label for='mdp'> Mot de Passe : </label>
+				<input id="mdp" type='password' name='mdp' minLength="5" maxLength="100"  required />
+
+			</div>
+			<div id="form_msg"></div>
+
+		</fieldset>
+	</form>
+	<div id="options">
+			<a href='mdp_envoi'> Mot de passe oublié ... </a>
+			<br />
+			<input type="submit" form="login_form" name='valider' value="SE CONNECTER !" />
+	</div>
+</div>

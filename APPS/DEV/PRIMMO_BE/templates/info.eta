@@ -1,0 +1,4 @@
+<h1> INFO PARTIAL </h1>
+<article> <%= it.info_1 %> </article>
+<article> <%= it.info_2 %> </article>
+

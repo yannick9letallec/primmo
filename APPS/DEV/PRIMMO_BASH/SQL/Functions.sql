@@ -11,7 +11,8 @@ set search_path to primmo_bash_dev,public;
 \ir ./Functions_Bien_Actif.sql
 \ir ./Functions_Charge.sql
 \ir ./Functions_Regularisation.sql
-\ir ./Functions_Location.sql
+\ir ./Functions_Location.SQL
+\ir ./Functions_Personas.sql
 \ir ./Functions_Equipement.sql
 
 
