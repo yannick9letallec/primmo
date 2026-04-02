@@ -310,7 +310,7 @@ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STABLE STRI
 
 
 --SELECT regularisation_creer ( 26, true );
-DROP FUNCTION IF EXISTS regularisation_creer( int );
+DROP FUNCTION IF EXISTS regularisation_creer( int, boolean );
 CREATE OR REPLACE FUNCTION regularisation_creer( IN location_id integer, est_reportable boolean DEFAULT false )
 RETURNS regularisation_out_type AS
 $$
@@ -413,11 +413,11 @@ $$
 end
 $$ 
 LANGUAGE plpgsql VOLATILE SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
- --SELECT regularisation_creer ( 19 ); 
+ SELECT regularisation_creer ( 46 ); 
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.regularisation_estimer_encours ( int, int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_estimer_encours( id_locataire int default null, id_bien int default null )
+CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_estimer_encours( id_location int default null, id_bien int default null )
 RETURNS numeric( 10, 2 ) as -- table( id int, type_charge_label text, type_ligne_regul_label text, total money, total_individuel money, date_arret date, note text )
 $$
 declare 
@@ -431,24 +431,24 @@ BEGIN
 	truncate regularisation_estimation restart identity cascade;
 
 	-- TODO : pour les biens : ajouter un filtre avec les rôles ( propriétaire, gestionnaire )
-	if id_locataire is not null then
-		raise notice E'\t RUN for id_locataire = %', id_locataire;
+	if id_location is not null then
+		raise notice E'\t RUN for id_location = %', id_location;
 
 		raise notice E'\t 1st : CALLING : F :  regularisation_moteur_de_calcul ...';
-		perform regularisation_moteur_de_calcul( id_locataire, 'calcul', est_simulation => true );
+		perform regularisation_moteur_de_calcul( id_location, 'calcul', est_simulation => true );
 
 	elsif id_bien is not null then
 		raise notice E'\t RUN for id_bien = %', id_bien;
 
 		for l in ( select id from lister_locataires_presents( id_bien ) ) loop
-			raise notice E'\t\t id_locataire en cours = %', l;
+			raise notice E'\t\t id_location en cours = %', l;
 			raise notice E'\t 1st : CALLING : F :  regularisation_moteur_de_calcul ...';
 
 			perform regularisation_moteur_de_calcul( l, 'calcul', est_simulation => true );
 		end loop; 
 
 	else
-		raise notice 'All params null > run for all eligible properties.';
+		raise notice '[ TODO ] : All params null > run for all eligible properties.';
 	end if;
 
 	raise notice E'\t 2nd : SUMMING  ...';
@@ -457,8 +457,8 @@ BEGIN
 END
 $$ language plpgsql volatile SET search_path TO primmo_bash_dev SECURITY DEFINER called on null input;
 comment on function regularisation_estimer_encours( int, int ) is 'Point d''entrée pour l''estimation de la situation au vu des charges / provisions. Gère 3 Granularitées : locataire, 1 bien, n biens ( patrimoine éligible = prop = charges_recuperables )';
--- SELECT primmo_bash_dev.regularisation_estimer_encours( id_locataire => 24 ) as "credit bailleur sur provision";
--- SELECT primmo_bash_dev.regularisation_estimer_encours( id_bien => 2 ) as "credit bailleur sur provision";
+SELECT primmo_bash_dev.regularisation_estimer_encours( id_location => 46 ) as "credit bailleur sur provision";
+SELECT primmo_bash_dev.regularisation_estimer_encours( id_bien => 2 ) as "credit bailleur sur provision";
 
 
 /*
@@ -802,7 +802,7 @@ $$
 				if regularisation_est_cloturable and montant_j is null then 
 					raise notice E'\t CALCUL ZONE AVEUGLE';
 
-					if date_debut_synthetisation  is null then
+					if date_debut_synthetiprimmo_bash_dev.quittance_statut_from_gumsation  is null then
 						date_debut_synthetisation = d_current;
 					end if;
 				
@@ -991,7 +991,7 @@ BEGIN
 
 	bien_id = location_obtenir_bien( id_location );
 
-	if not charges_verifier_factures_sont_saisies( 1 ) then
+	if not charges_verifier_factures_sont_saisies( bien_id ) then
 		raise exception '[ KO ] - Saisie factures en retard.';
 	end if;
 	-- FIN DES CAS DE SORTIE INITIAUX
@@ -1148,7 +1148,7 @@ COMMENT ON FUNCTION primmo_bash_dev.regularisation_date_optimale_cloture( int ) 
 			on s''ajoute une marge ( paramétrée dans le code à 30j )
 	  
 ';
--- SELECT regularisation_date_optimale_cloture( 24 );
+SELECT regularisation_date_optimale_cloture( 46 );
 
 
 DROP FUNCTION IF EXISTS regularisation_creer_depuis_cron( int, text, bigint );

@@ -245,11 +245,26 @@ COMMENT ON FUNCTION authentification IS 'Appelée pour l''authentification.';
 
 DROP FUNCTION IF EXISTS menage_creer_session cascade;
 CREATE OR REPLACE function menage_creer_session( login_id text )
-returns text
+returns table ( session_id text, db_name text )
 as $$
-	insert into menage_session ( fk_utilisateur ) select id from utilisateur where login = login_id returning id;
-$$ 
-LANGUAGE sql SET search_path TO public SECURITY DEFINER;
+declare
+	sid text;
+	db_name text;
+begin
+	execute 
+		format ( 'insert into menage_session ( fk_utilisateur ) select id from utilisateur where login = %L returning id', login_id  ) 
+	into sid;
+	raise notice 'SID : %', sid;
+
+	execute 
+		format( 'select trim( concat( ''primmo_'', fk_compte ) ) from utilisateur where login = %L', login_id )
+	into db_name;
+	raise notice 'DB_NAME : %', db_name;
+
+	return query ( select sid, db_name );
+	
+end $$ 
+LANGUAGE plpgsql SET search_path TO public SECURITY DEFINER;
 COMMENT ON FUNCTION menage_creer_session IS 'Si l''authentification est OK, on crée une session pour le user.';
 
 

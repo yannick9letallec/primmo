@@ -17,9 +17,15 @@ DROP FUNCTION IF EXISTS primmo_bash_dev.lire_dernier_jour_du_mois( date ) CASCAD
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lire_dernier_jour_du_mois( d date ) RETURNS TEXT 
 SET search_path TO primmo_bash_dev security DEFINER STRICT
 BEGIN ATOMIC 
- 	select extract( day from ( extract ( year from d ) || '-' || extract( month from ( d + interval '1 month' )) || '-01' )::date - interval '1 day' );   
+ 	select extract( 
+ 		day from ( 
+ 			extract ( year from d ) ||
+			'-' || 
+			extract( month from ( d + interval '1 month' )) || 
+			'-01' )::date 
+		- interval '1 day' );   
 end;
-
+-- SELECT primmo_bash_dev.lire_dernier_jour_du_mois( '2026-02-15' );
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.num_to_words_lang( numeric, TEXT, text ) CASCADE;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.num_to_words_lang( numeric, TEXT, text DEFAULT 'currency' )
@@ -36,6 +42,7 @@ CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_remplir( INOUT quittance_fm
 	loyer_hc TEXT, provision_charges TEXT, montant_total TEXT, montant_total_lettre TEXT, periode_couverte TEXT )
 RETURNS text AS $$
 begin
+		notice 
 		-- substitution des variables et enregistrement
 		select replace( quittance_fmt, '{{ bailleur_denomination }}', bailleur_denomination ) into quittance_fmt;
 		select replace( quittance_fmt, '{{ bailleur_adresse }}', adresse_bailleur ) into quittance_fmt;

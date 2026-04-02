@@ -5,7 +5,7 @@ TRUNCATE location RESTART identity cascade;
 TRUNCATE charges RESTART identity cascade;
 TRUNCATE REGULARISATION RESTART identity CASCADE ;
 TRUNCATE LIGNE_REGULARISATION RESTART identity cascade;
--- TRUNCATE ligne_regularisation_type RESTART identity CASCADE ;
+-- TRUNCATE ligne_requittgularisation_type RESTART identity CASCADE ;
 
 
 \set quittance_tpl `cat ../SCRIPTS/Files/templates/quittance_fichier.md`
@@ -133,7 +133,7 @@ INSERT INTO bien ( label, surface_totale, mise_en_service, config, note ) VALUES
 'Ensemble de logements ( 2 garages, 6 apartements, 2 commerces et réserve de croissance en comble de 125m2 environs. Pas de TEOM.' ),
 ( 'Thouars', 180, '01-05-2021', jsonb_build_object ( 
 		'TEOM_pourcentage', '100',
-		'propriete_adresse', '25 bis rue de la Porte au µPRévost, 79 100 Thouars',
+		'propriete_adresse', '25 bis rue de la Porte au Prévost, 79 100 Thouars',
 		'bailleur_adresse', '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire',
 		'bailleur_denomination_sociale', 'SCI Kolenmen. Gérant : Mr Yannick Le Tallec',
 		'quittance_lieux', 'Thouars',
@@ -222,8 +222,8 @@ INSERT INTO actif ( label, fk_bien, surface, est_louable, est_a_assurer, adresse
 
 
 INSERT INTO actif ( label, fk_bien, surface, est_a_assurer, adresse, note ) VALUES 
-( 'Studio RDC', 4, 29, TRUE, '', 'RDC.' ),
-( 'Duplex 1er', 4, 60, TRUE, '', 'Duplex...' );
+( 'Studio RDC', 4, 29, TRUE, '25 bis rue de la Porte au Prévost, Apt RDC, 79 100 Thouars', 'RDC.' ),
+( 'Duplex 1er', 4, 60, TRUE, '25 bis rue de la Porte au Prévost, Apt 1er Et., 79 100 Thouars', 'Duplex...' );
 INSERT INTO actif ( label, fk_bien, surface, est_louable, est_a_assurer, adresse, note ) VALUES 
 ( 'Cave', 4, 30, FALSE, FALSE, '', 'Emplacement Chauffe Eau, apprt RDC. Arrivée d''eau + compteurs divisionnaires. Dépot pour outillage. Espace stockage possible mais accès difficile.');
 
@@ -347,7 +347,7 @@ INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, peri
 
 -- Séverin
 INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES
-( 28, 6, DEFAULT, 2, '[2025-08-16,]'::daterange, 340, 340, 50, NULL, '' );
+( 28, 6, DEFAULT, 2, '[2025-08-16,2026-03-07]'::daterange, 340, 340, 50, NULL, '' );
 
 
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
@@ -444,7 +444,7 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mme', DEFAULT, 'Aide Médico Sociale.', 'Sandrine', 'Tremblay', DEFAULT, 'vouvrillon.com@hotmail.fr', DEFAULT, DEFAULT, 'Handicap. Prothèse Mollet. Arrive de la Guadeloupe.');
 INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
-( 45, 4, DEFAULT, DEFAULT, '[2025-09-08,]'::daterange, 340, 680, 50, NULL, '' );
+( 45, 4, DEFAULT, DEFAULT, '[2025-09-08,2026-02-05]'::daterange, 340, 680, 50, NULL, '' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 46, '2025-09-05', '[2025-09-08,]', '2026-09-01', '', 'AXA', '' );
 
@@ -541,7 +541,7 @@ INSERT INTO charges ( fk_type_charge, fk_bien, fk_location, date_emission, perio
 ( 1, 1, null, '2024-05-10', '[2023-08-22, 2024-09-16)', 527.80, 'relle', NULL),
 --( 1, 1, null, '2025-05-09', '[2024-09-16, 2025-03-31]', 155.05, 'estimative', NULL ),
 --( 1, 1, null, '2025-11-13', '[2025-03-31, 2025-08-08)', 431.17, 'relle', NULL),
-( 1, 1, null, '2025-11-13', '[2024-09-19, 2025-08-08)', 586.22, 'relle', NULL);
+( 1, 1, null, '2025-11-13', '[2024-09-16, 2025-08-08)', 586.22, 'relle', NULL);
    
     
    -- GAZ : pas / Saisonnalité forte. Linéaire au nombre d''occupant. Fractionnable. Donc moyenne basée sur les factures est OK.
@@ -573,7 +573,8 @@ INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, 
 ( 2, 1, '2025-11-15', '[2025-10-04, 2025-11-04)', 229.24, 'Energie - a4JSm000003KtrS.pdf', '' ),
 ( 2, 1, '2025-12-15', '[2025-11-04, 2025-12-04)', 398.61, 'Energie - a4JSm000003Usam.pdf', '' ),
 ( 2, 1, '2026-01-15', '[2025-12-04,2026-01-04)', 170.29, 'Energie - a4JSm000003YCwH.pdf', '' ),
-( 2, 1, '2026-02-06', '[2026-01-04,2026-02-04)', 709.99, 'Energie - a4JSm000003YCwH.pdf', '' );;
+( 2, 1, '2026-02-06', '[2026-01-04,2026-02-04)', 709.99, '', '' ),
+( 2, 1, '2026-03-06', '[2026-02-04,2026-03-04)', 332.13, '', '' );
 
 
 
@@ -596,7 +597,8 @@ INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, 
 ( 3, 1, '2025-06-08', '[2025-04-06,2025-06-06)', 165.05, NULL ),
 ( 3, 1, '2025-08-18', '[2025-06-06,2025-08-06)', 172.49, NULL ),
 ( 3, 1, '2025-10-07', '[2025-08-06,2025-10-06)', 126.49, NULL ),
-( 3, 1, '2025-12-07', '[2025-10-06,2025-12-06)', 143.16, NULL );
+( 3, 1, '2025-12-07', '[2025-10-06,2025-12-06)', 143.16, NULL ),
+( 3, 1, '2026-02-08', '[2025-12-06,2026-02-06)', 166.62, NULL );
    
    -- TEOM : pas de variation saisonnière. Indépendant du nombre d''occupant ( le plus d'occupants, le moins la charge ). Fractionnable. Donc moyenne basée sur les factures est OK.'
 INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, file_name  ) VALUES 

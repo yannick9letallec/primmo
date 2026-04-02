@@ -1,0 +1,8 @@
+Règlase Métiers :
+- associer un point ménage à un besoin
+- alerte spécifique si absence de ménage
+- gérer les notifications SSE
+
+
+UI :
+- Gros boutons pour navigation principale ( avec icones et badge si besoin ) 

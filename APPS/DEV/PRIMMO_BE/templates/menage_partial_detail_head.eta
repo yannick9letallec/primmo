@@ -1,0 +1,18 @@
+<% if ( it.detail_type == 'point' ) { %>
+	<article id="head">
+		<div> Par : <%= it.menage_details.nom_prenom %> </div>		
+		<div> Chambre : <%= it.menage_details.chambre %> </div>		
+		<div> Titre : <%= it.menage_details.titre %></div>		
+		<div> Description : <%= it.menage_details.note %> </div>		
+		<div> <time> Date:  <%= it.menage_details.ts_date.toISOString().substring( 0, 10 ) %> </time> </div>		
+	</article>
+<% } %>
+<% if ( it.detail_type == 'besoin' ) { %>
+	<article id="head">
+		<div> Par : <%= it.menage_details.nom_prenom %> </div>		
+		<div> Chambre : <%= it.menage_details.chambre %> </div>		
+		<div> Titre : <%= it.menage_details.titre %></div>		
+		<div> Description : <%= it.menage_details.note %> </div>		
+		<div> <time> Date:  <%= it.menage_details.ts_date.toISOString().substring( 0, 10 ) %> </time> </div>		
+	</article>
+<% } %>

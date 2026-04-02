@@ -1,0 +1,48 @@
+<style type="text/css">
+	body > main {
+		display: initial;
+	}
+	#details {
+		& header {
+			display: block;
+			text-align: center;
+			margin-bottom: 2vh;
+		}
+		& main {
+			display: flex;
+			flex-direction: column;
+			justify-content: flex-start !important;
+			align-items: start;
+			
+			& article {
+				padding: 1vh;
+			}
+		}
+		& picture {
+			text-align: center;
+		}
+		& img {
+			width: 95%;
+		}
+	}
+</style>
+
+<section id="details" data-id_menage="<%= it.menage_details.id %>" hx-push-url="false">
+	<header> 
+		<h2> <%= it.detail_title %> </h2> 
+	</header>
+	
+	<main>
+		<%~ include( 'menage_partial_detail_head.eta') %>
+		<%~ include( 'menage_partial_detail_body.eta') %>
+
+		<% it.menage_details.documents.forEach( function( doc ){ %>
+			<picture>
+				<img src='<%= doc %>' type='image/*' />		
+				<source src='<%= doc %>' type='image/*' />		
+				<address> <%= doc %> </address>
+			</picture>
+		<% }) %>
+	</main>
+</section>
+

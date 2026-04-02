@@ -1,0 +1,7 @@
+<% it.menage_details.documents.forEach( function( doc ){ %>
+	<picture>
+		<img src='<%= doc %>' type='image/*' />		
+		<source src='<%= doc %>' type='image/*' />		
+		<address> <%= doc %> </address>
+	</picture>
+<% }) %>

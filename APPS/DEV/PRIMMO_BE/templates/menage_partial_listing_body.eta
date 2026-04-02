@@ -1,0 +1,7 @@
+			<% it.menage_list.forEach( function( k ){ %>
+				<article hx-get="<%= `${it.url_detail}/${k.id}` %>" hx-target="body > main" >
+					<span> <%= k.note %> </span>		
+					<span> <%= k.titre %> </span>		
+					<span> <time> <%= k.ts_date.toISOString().substring( 0, 10 ) %> </time> </span>		
+				</article>
+			<% }) %>

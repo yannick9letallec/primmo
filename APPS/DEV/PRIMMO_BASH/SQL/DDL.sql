@@ -311,6 +311,7 @@ CREATE TABLE IF NOT EXISTS quittance (
 	numero_quittance smallserial NOT NULL,
 	contenu TEXT,
 	nom_fichier text,
+	fichier bytea null,
 	note text NULL,
 	xtra_data jsonb NULL,
 	libre_1 text NULL,

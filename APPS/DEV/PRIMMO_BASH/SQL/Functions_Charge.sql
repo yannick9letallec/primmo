@@ -9,7 +9,7 @@
  * 		charge_est_facturee_sur_annee
  * 		charges_sont_facturees_sur_annee
  * 		verifier_factures_sont_adjacentes
- *		 charges_verifier_factures_sont_saisies
+ *		charges_verifier_factures_sont_saisies
  * 		verifier_factures_sont_completes
  * 		charges_sont_cloturees
  * 		charges_sont_periodes_fusionnables

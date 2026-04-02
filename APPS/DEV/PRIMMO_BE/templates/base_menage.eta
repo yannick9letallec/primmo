@@ -1,102 +1,202 @@
+<!DOCTYPE html>
 <html lang='fr'>
 <head>
-	<title> <%= it.html_title_menage ?? "HTML TITLE NOT FOUND" %> </title>
 	<meta charset="utf-8" />
-	<base href="../menage/">
-	<style>
-        	@font-face {
-		        font-family: "Noto";
-		        src: url("/assets/font/Noto_Sans_Mono/NotoSansMono-VariableFont_wdth,wght.ttf") format("ttf");
-		        font-weight: 200;
-		        font-display: swap;
-	      }
-		html, body {
-			box-sizing: border-box;
-			margin: 0;
-		body {
-			min-height: 100vh;
-			padding: 7px;
-			display: flex;
-			flex-direction: column;
-		}
-		body, a {
-			font-family: "Inter", system-ui, sans-serif;
-			background-color: black;
-			color: #e0e5bb;
-		}
-		main {
-			flex: 1;
-		}
-		input {
-			width: auto
-			padding: 8px;
-			height: 25px;
-		}
-		#login, #mdp_oublie, #logged {
-			display: flex;
-			flex-direction: column;
-			align-items: center;
-			padding: 14px;
-		}
-		#login_form, #mdp_oublie_form, #options {
-			width: 60%;
-		}
-		#login_form fieldset, #mdp_oublie_form fieldset{
-			text-align: right;
-			padding: 0px 25px 20px;
-		}
-		legend {
-			padding: 0 25px;
-			text-align: left;
-		}
-		#login_form label {
-			justify-self: end;
-		}
-		#options {
-			text-align: end;
-		}
-		#options [type=submit] {
-			margin-top: 7px;
-			padding: 0 30px;
-		}
-		#grid-container {
-			display: grid;
-			grid-template-rows: 20% auto;	
-			grid-template-columns: 25% auto;
-			align-content: end;
-			gap: 20px;	
-		}
-		footer {
-			align-self: center;
-		}
-	</style>
-</head>
-<body hx-push-url="true" hx-ext="sse">
-	<header style="text-align: center;"> 
-		<h1> PRIMMO /  GESTION MENAGE </h1>
+	<title> <%= it.html_title_menage ?? "HTML TITLE NOT FOUND" %> </title>
+	<base href="./menage/" />
+	<link rel="icon" href="data:," type="image/svg+xml">
+	<link rel="stylesheet" href="menage.css" type="text/css" >
+	<script src="htmx.js" type="text/javascript" defer></script>
+	<script src="htmx-ext-sse_2_2_4.js" type="text/javascript" defer></script>
+	<script src="_hyperscript@0.9.14.min.js" type="text/javascript" defer></script>
+	<script type="text/javascript" defer>
+		// verify script presence
+		window.onload = function () {
+			if( htmx ){
+				console.dir( htmx )
 
-		<% if ( it.user_name ) { %>
-			<h4> {{ USER }}, bienvenue ! </h4>
-			<div class="notification" sse-connect="sse" sse-swap="menage"> TODO : STYLE </div>
+				htmx.logAll()
+			} else {
+				console.error( '%c ERROR : HTMX not logged', 'color: red; font-size: 1.5em;' )
+			}
+		}
+	</script>
+</head>
+<body id="hx-indicator" hx-push-url="true" hx-ext="sse">
+	<header style="text-align: center;"> 
+		<div id="title" hx-get='/menage' hx-target='body' >
+			<h1> PRIMMO </h1>
+			<h3>  MA VIE EN COLOCATION </h3>
+		</div>
+
+		<% if ( it.user_info?.prenom ) { %>
+
+			<div id="user_info">
+				<div>
+					<%= it.user_info.prenom %> <%= it.user_info.nom %>
+					<br />
+					 <%= it.user_info.lieu %> / <%= it.user_info.label_actif %> 
+					<details>
+						<summary> Mon Domaine : <%= it.user_info.label_menage_domaine %> </summary>
+						<%= it.user_info.note_menage_domaine %>
+					</details>
+				</div>
+				<button hx-get="logout"> Me Déconnecter </button>
+				<!-- <img id="logout" src="box-arrow-right.svg" alt="Déconnexion" width="48" height="48"> -->
+			</div>
+
 		<% } else { %>
 			Ne devrait jamais apparaître
 		<% } %>
 	</header>
-	<p style="text-align: center;"> -------------------- </p>
 	<main>
-
-
 		<%~ it.body %>
-
 	</main>
 
-	<p style="text-align: center;"> -------------------- </p>
-	<footer> @PRIMMO | YLT <%= it.year %> </footer>
+	<footer> 
+		<h6> Date : <%= new Date().toLocaleDateString() %> </h6>
+		@PRIMMO | YLT <%= it.year %> 
+	</footer>
 	
+	<dialog>
+		<div id="container">
+			<header> 
+				<img id="fermer_popup" src="x-square-fill.svg" alt="Fermer" width="32" height="32">
+				<span id="container_title"></span>
+			</header>
+		</div>
+	</dialog>
 
-	<script src="htmx.js" type="text/javascript" defer></script>
-	<script src="htmx-ext-sse_2_2_4.js" type="text/javascript" defer></script>
-	<script src="_hyperscript@0.9.14.min.js" type="text/javascript" defer></script>
+	<template id="colocataires_lister">
+		<main>
+			<% if( it.colocataires ) { %>
+			<% it.colocataires.forEach( ( coloc ) => { %>
+				<%= coloc.label_actif + ' : ' + coloc.nom + ' > ' + coloc.prenom + ' > ' + coloc.label_domaine_menage + ' > ' + coloc.note_domaine_menage %>
+				<br />
+			<% } ) %>
+			<% } %>
+		</main>
+	</template>
+
+	<template id="form_menage_creer_point">
+		<form id="form_creer_point" 
+			hx-encoding="multipart/form-data" 
+			hx-post="creer_point_submit" 
+			hx-swap="outerhtml"
+			hx-push-url="false">
+			<fieldset>
+				<legend> Ajouter un point de ménage : </legend>  
+
+				<main>
+					<div>
+						<label for='date'> *Date : </label>
+						<div id='date'>
+							<input type='date' id='point_menage_date' name='date' 
+								min="<%= new Date().toISOString().slice( 0, 10 ) %>" />
+							<div id="date_error_msg"></div>
+						</div>
+					</div>
+
+					<div>
+						<label for='titre'> *Titre : </label>
+						<input type='text' id='titre' 
+							name='titre' 
+							required  
+							oninput="setCustomValidity('')" 
+							oninvalid="setCustomValidity('Veuillez renseigner le TITRE')" />
+					</div>
+
+					<div>
+						<label for='description'> *Description : </label>
+					</div>
+
+					<div>
+						<textarea id='description' name='description' placeholder="Entrez un descriptif de votre ménage ..." 
+							oninput="setCustomValidity('')" 
+							oninvalid="setCustomValidity('Veuillez renseigner une DESCRIPTION')" 
+							required></textarea>
+					</div>
+
+					<% /* if ( ) { */ %>
+						<div>
+							<label for='associer_besoin'> *Associer à un besoin : </label>
+							<input id='associer_besoin' type='checkbox' />
+						</div>
+					<% /* } */ %>
+
+					<div>
+						<label for='files'> *Fichier(s) à joindre : </label>
+						<input id='files' name='files' type='file' accept='image/*,video/*' multiple onchange="ajouter_fichiers( event )" capture="environment" required />	
+					</div>
+					<div id="file_list"></div>
+				</main>	
+			</fieldset>
+			<input type="reset" value="RESET" />
+			<input type="submit" value="VALIDER" />
+		</form>
+	</template>
+
+	<template id="form_menage_soulever_besoin">
+		<form id="form_soulever_point" 
+			hx-encoding="multipart/form-data" 
+			hx-post="soulever_point_submit"
+			hx-swap="outerhtml"
+			hx-push-url="false">
+
+			<article>
+				Ce formulaire vous permet de signaler à vos colocataires qaund le besoin de ménage se fait sentir. Soyez simplement factuel, et pensez à ajouter une/des phots ou vidéos de votre constat.
+			</article>
+
+			<fieldset>
+				<main>
+					<div>
+						<label for='titre'> *Titre : </label>
+						<input type='text' id='titre' name='titre' 
+							placeholder="Ex: Besoin detecté das la cuisine"
+							required 
+							oninput="setCustomValidity('')" 
+							oninvalid="setCustomValidity('Veuillez renseigner le TITRE')" />
+					</div>
+					
+					<div>
+						<label for='description'> *Description : </label>
+					</div>
+
+					<div>
+						<textarea id='description' name='description' placeholder="Merci d'entrer un descriptif de votre remarque ..." 
+							placeholder="Ex: La vaisselle n'est pas faite, et les frigo non plus."
+							required
+							oninput="setCustomValidity('')" 
+							oninvalid="setCustomValidity('Veuillez renseigner la DESCRIPTION')" /></textarea>
+					</div>
+
+					<div>
+						<label for='files'> *Fichier(s) à joindre : </label>
+						<input type='file' name="files" id='files' accept='image/*,video/*' multiple required 
+						onchange="ajouter_fichiers( event )" />
+					</div>
+					<div id="file_list"></div>
+				</main>
+			</fieldset>
+			<input type="reset" value="RESET" />
+			<input type="submit" name='valider' value="VALIDER" />
+		</form>
+	</template>
+
+	<script type="text/javascript">
+		document.body.addEventListener('htmx:beforeRequest', function( evt ) {
+			document.body.classList.add( 'spinner' )	
+		})
+		document.body.addEventListener('htmx:afterRequest', function( evt ) {
+			document.body.classList.remove( 'spinner' )	
+		})
+		document.body.addEventListener('htmx:afterSwap', function( evt ) {
+			console.log( 'BEFORE' )
+			htmx.process( document.body )	
+			console.log( 'AFTER' )
+		})
+	</script>
+
 </body>
 </html>
 

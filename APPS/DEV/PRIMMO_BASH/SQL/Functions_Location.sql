@@ -23,7 +23,8 @@
  */
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires( int, text, text, text, text, text ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires ( id_bien int ) RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail text, fin_bail text, label_actif text ) 
+CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires ( id_bien int ) 
+RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail text, fin_bail text, label_actif text ) 
 SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT
 BEGIN ATOMIC 
 	select 
@@ -45,40 +46,41 @@ BEGIN ATOMIC
 	where b.id = id_bien
 	order by l.id;
 END;
--- select primmo_bash_dev.lister_locataires( 1 );
+select primmo_bash_dev.lister_locataires( 1 );
+
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_presents( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_presents ( id_bien int DEFAULT 0 )
-RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail date, label_actif text ) AS 
+RETURNS setof type_locataire_info AS 
 $$
-	declare
-		w text = '';
-	BEGIN
-		raise notice 'FONCTION : lister_locataires_presents';
+declare
+	w text = '';
+BEGIN
+	raise notice 'FONCTION : lister_locataires_presents';
 
-		if id_bien <> 0 then
-			w = format( ' and b.id = %s', id_bien );
-		end if;
+	if id_bien <> 0 then
+		w = format( ' and b.id = %s', id_bien );
+	end if;
 
-		return query execute format( 'select 
-			l.id, 
-			nom, 
-			prenom, 
-			lower( periode_occupation ), 
-			a.label
-		from location l
-		inner join actif a on a.id = l.fk_actif
-		inner join personas p on p.id = l.fk_personas
-		inner join bien b on b.id = a.fk_bien
-		where 1 = 1
-		%s
-		and ( 
-			upper( periode_occupation ) is null
-			or 
-			( upper( periode_occupation ) is not null and periode_occupation @> current_date )
-		) 
-		order by l.id', w ); 
-	end
+	return query execute format( 'select 
+		l.id as id_location, 
+		nom, 
+		prenom, 
+		lower( periode_occupation ), 
+		a.label
+	from location l
+	inner join actif a on a.id = l.fk_actif
+	inner join personas p on p.id = l.fk_personas
+	inner join bien b on b.id = a.fk_bien
+	where 1 = 1
+	%s
+	and ( 
+		upper( periode_occupation ) is null
+		or 
+		( upper( periode_occupation ) is not null and periode_occupation @> current_date )
+	) 
+	order by l.id', w ); 
+end	
 $$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
 --select primmo_bash_dev.lister_locataires_presents( );
 
@@ -327,10 +329,12 @@ $$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.locataire_lire_basique_info( int );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.locataire_lire_basique_info( id_location int ) RETURNS table( lieu TEXT, nom TEXT, prenom TEXT, id_actif int, date_entree date, label_actif TEXT, total_provisions_reglees NUMERIC, nb_regul int ) 
+CREATE OR REPLACE FUNCTION primmo_bash_dev.locataire_lire_basique_info( id_location int ) 
+RETURNS table( id_personas integer, lieu TEXT, nom TEXT, prenom TEXT, id_actif int, date_entree date, label_actif TEXT, total_provisions_reglees NUMERIC, nb_regul int ) 
 SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT
 BEGIN ATOMIC 
-		select
+		SELECT
+			p.id as id_personas,
 			b.label as lieu,
 			nom,
 			prenom, 
@@ -345,7 +349,7 @@ BEGIN ATOMIC
 		inner join bien b on b.id = a.fk_bien  
 		where l.id = id_location;
 end;
-
+-- select * from primmo_bash_dev.locataire_lire_basique_info( 27 )
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.bilan_occupation( integer );
 CREATE OR REPLACE FUNCTION primmo_bash_dev.bilan_occupation( location_id integer )
@@ -492,6 +496,7 @@ $$
 $$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
 select primmo_bash_dev.calcul_provisions_payees( 10 );
 
+
 /*
  * l'algo choisi présuppose qu'il n'y a pas d'impayé. Donc, pour tout mois écoulé, une quittance est fournissable.
  * Ce qui est simpliste / Utilisation du Rasoir D'Ockham.
@@ -543,8 +548,7 @@ $$
 	raise notice 'FONCTION : quittance_generer';
 	
 	if not locataire_existe( location_id ) then
-		raise notice 'Aucune location trouvée avec l''id : %.', location_id;
-		return;
+		raise exception 'Aucune location trouvée avec l''id : %.', location_id;
 	end if;
 
 	date_derniere_quittance = ( select concat( periode_couverte, '-01' )::date from quittance where fk_location = location_id order by id desc limit 1 );
@@ -586,6 +590,8 @@ $$
 		quittance_periode = TO_CHAR( date_debut_bail, 'YYYY-MM');
 
 		nb_jours_mois = lire_dernier_jour_du_mois( date_debut_bail );
+
+		-- pour créer la 1ere quittance
 		date_fin_premiere_quittance = ( select extract( year from date_debut_bail ) || '-' || extract( month from date_debut_bail ) || '-' || nb_jours_mois );
 	
 		-- si entrée le premier jour, mois complet. Pas de prorata.
@@ -612,7 +618,8 @@ $$
 		quittance_fmt = ( select quittance_remplir( 
 					quittance_fmt, bailleur_denomination, adresse_bailleur, locataire_denomination, adresse_locataire, 
 					date_debut_premiere_quittance::text, date_fin_premiere_quittance::text,	date_paiement_quittance::text, date_emission_quittance::text, lieux_quittance, 
-					prorata_loyer_hc::text, prorata_provision_charges::text, prorata_loyer_total::text, montant_total_lettre, quittance_periode ) );
+					prorata_loyer_hc::text, prorata_provision_charges::text, prorata_loyer_total::text, montant_total_lettre, quittance_periode ) 
+		);
 
 		raise notice 'Quittance TPL >> %', quittance_fmt;
 
@@ -625,7 +632,8 @@ $$
 	else
 		raise notice 'Dernière Quittance en date >>  %', date_derniere_quittance;
 
-		if ( current_date > date_derniere_quittance and TO_CHAR( date_derniere_quittance, 'YYYY-MM') >= TO_CHAR( current_date, 'YYYY-MM') ) then   
+		--  and current_date >= date_derniere_quittance TO_CHAR( date_derniere_quittance, 'YYYY-MM') >= TO_CHAR( current_date, 'YYYY-MM') ) 
+		if ( TO_CHAR( date_derniere_quittance, 'YYYY-MM') = TO_CHAR( current_date, 'YYYY-MM') ) then
 			raise notice 'Pas de nouvelle Quittance à générer >> date dernière quittance : %, date d''appel : %.', date_derniere_quittance, current_date;
 			return;
 		else
@@ -739,7 +747,11 @@ $$
 	end loop;
  end
 $$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security DEFINER STRICT;
-
+select primmo_bash_dev.quittance_generer( 1000 );
+select concat( periode_couverte, '-01' )::date from quittance where fk_location = 47 order by id desc limit 1;
+select TO_CHAR( '2026-04-01'::date, 'YYYY-MM'); 
+select TO_CHAR( current_date, 'YYYY-MM'); 
+select TO_CHAR( '2025-04-26'::date, 'YYYY-MM') = TO_CHAR( current_date, 'YYYY-MM');
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.quittance_statut_from_gum( ) CASCADE;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_statut_from_gum( ) RETURNS TABLE( statut TEXT )
@@ -783,6 +795,38 @@ BEGIN ATOMIC
 END;
 COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Renvoi un statut simple des quittances par locataire. Formattage spécialisé pour GUM CHOOSE ';
 -- SELECT * FROM primmo_bash_dev.quittance_statut_from_gum( );
+
+/*
+DROP FUNCTION IF EXISTS primmo_bash_dev.quittance_statut_from_gum_2( ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_statut_from_gum_2( ) RETURNS TABLE( location_id TEXT, nom text, prenom text, statut text )
+SET search_path TO primmo_bash_dev,public security DEFINER STRICT
+BEGIN ATOMIC 
+		select 
+			l.id,
+			p.nom, 
+			p.prenom,
+			case 
+				when count( q.id ) = 0 then
+					'QUITTANCABLE ! Aucune Quittance trouvée'
+			ELSE 
+				CASE 
+					WHEN quittance_periode_arret( l.id ) = max( q.periode_couverte ) THEN 
+						concat( 'A jour. ', count( q.id ), ' Quittance(s)' )
+					WHEN quittance_periode_arret( l.id ) > max( q.periode_couverte ) THEN
+						concat( 'QUITTANCABLE !. ', count( q.id ), ' Quittance(s). Dernière ( ', max( q.periode_couverte ), ' )' )
+					ELSE
+						'Functionnal Error. Improvable Business Rule  Design'
+					END 
+			END
+		from location l
+		inner join personas p on l.fk_personas = p.id
+		LEFT OUTER JOIN quittance q
+		ON q.fk_location = l.id
+		GROUP BY l.id, p.nom, p.prenom
+		order by l.id;
+end; 
+SELECT * FROM primmo_bash_dev.quittance_statut_from_gum_2( );
+*/
 
 
 DROP procedure IF EXISTS primmo_bash_dev.assurance_habitation_generer_relance ( integer ) CASCADE;

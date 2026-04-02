@@ -204,6 +204,7 @@ DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_personas_map_primmo_hub_account;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_personas_map_primmo_hub_account()
 RETURNS TRIGGER as $$
  DECLARE
+ 	fk text;
 	menage_pwd text = ( select config -> 'menage' -> 'mdp_menage' from bien where 
 						id = ( location_obtenir_bien( new.id ) ) 
 						and config @? '$.menage.gestion_menage' );
@@ -215,7 +216,7 @@ RETURNS TRIGGER as $$
  	-- repose sur dblink
 	-- tout nouveau locataire se voit créer un compte ds la db primmo_hub
 	-- si date_fin_bail alors, et si droit à la connexion, alors fin des droits
-	 fk=( SELECT ROLE FROM personas WHERE id = NEW.fk_personas );
+	 fk = ( SELECT ROLE FROM personas WHERE id = NEW.fk_personas );
 
 	 IF fk <> 'locataire' then
 	 	raise exception 'Le rôle du personas enregistré dans la table location doit être de type ''locataire'' . ';
@@ -232,9 +233,9 @@ DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_location_tiers_insert cascade;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_location_tiers_insert()
 RETURNS TRIGGER as $$
  DECLARE
-	fk int;
+	fk text;
  BEGIN
-	 fk=( SELECT ROLE FROM personas WHERE id = NEW.fk_personas );
+	 fk = ( SELECT ROLE FROM personas WHERE id = NEW.fk_personas );
 
 	 IF fk = 'locataire' then
 	 	raise exception 'Le rôle du personas enregistré dans la table tiers ne peut être de type ''locataire''. Tout est OK sauf locataire.';
@@ -303,10 +304,12 @@ FOR EACH ROW EXECUTE FUNCTION primmo_bash_dev.f_trg_location_tiers_insert();
 
 
 --	TABLE : personas
+/*
 DROP TRIGGER IF EXISTS trg_personas_create_primmo_hub_account ON primmo_bash_dev.personas;
 CREATE OR REPLACE TRIGGER trg_personas_map_primmo_hub_account 
 AFTER INSERT or update ON primmo_bash_dev.personas
 FOR EACH ROW EXECUTE FUNCTION primmo_bash_dev.f_trg_personas_map_primmo_hub_account ();
+*/
 
 --	TABLE : gestionnaire_actif
 DROP TRIGGER IF EXISTS trg_location_tiers_insert ON primmo_bash_dev.location_tiers;

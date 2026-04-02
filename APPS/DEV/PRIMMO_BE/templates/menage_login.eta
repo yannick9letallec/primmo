@@ -24,6 +24,6 @@
 	<div id="options">
 			<a href='mdp_envoi'> Mot de passe oublié ... </a>
 			<br />
-			<input type="submit" form="login_form" name='valider' value="SE CONNECTER !" />
+			<input type="submit" form="login_form" value="SE CONNECTER !" />
 	</div>
 </div>

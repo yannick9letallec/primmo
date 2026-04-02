@@ -2,10 +2,12 @@
 import { create, verify, getNumericDate } from "https://deno.land/x/djwt@v3.0.2/mod.ts";
 import { datetime, diffInMin, diffInMillisec } from "https://deno.land/x/ptera/mod.ts";
 
+// PG
+import { Client } from "npm:pg";
 
 const secret = Deno.env.get( "jwt_secret" )
 
-export async function jwt_generate( role, pwd, session_id ){
+export async function jwt_generate( { login, mdp, session_id, db_name } ){
 	let iat = + new Date(),
 		nb_min = 0.5
 
@@ -26,8 +28,9 @@ export async function jwt_generate( role, pwd, session_id ){
 	    sub: "primmo_menage_user",
 	    exp, // 1/2 hour
 	    iat,
-	    role,
-	    pwd,
+	    login,
+	    mdp,
+	    db_name,
 	    session_id
 	  },
 	  key,
@@ -74,31 +77,29 @@ export async function jwtAuth_menage ( ctx: Context, next: Next ){
 	console.log( "For each request verify JWT validity ( exept login_submit path which inject the JWT cookie )" ) 
 	console.dir( ctx.request.url.pathname ) 
 
-	if( ! ctx.request.url.pathname.includes( 'login_submit' ) ){
+	let payload 
 
-		let eta = ctx.state.eta
-		let base_data = ctx.state.base_data
+	if( ! ctx.request.url.pathname.includes( 'login_submit' ) ){
+		console.log( 'REQUEST IS NOT > login_submit'  )
+
+		let { eta, base_data } = ctx.state
 
 		let jwt  = ( await ctx.cookies.get( 'auth_token' ) )
 		console.log( "JWT : ", jwt )
-		console.dir( jwt )
 
 		if ( !jwt ){
 			return ctx.response.body = eta.render( "menage_login.eta", base_data )
 		}
 
 		// decrypt cookie
-		const payload =  await jwt_verify( jwt ) 
+		payload =  await jwt_verify( jwt ) 
 		console.log( 'payload : ', payload )
 
-		// extract session key 
-		// verify validity 
-		
 		if ( jwt_is_expired( payload ) ){
-			console.log( 'JWT IS EEXPIRED' )
+			console.log( 'JWT IS EXPIRED' )
 				    
 			let pg_hub = ctx.state.pg_hub,
-			session_id = payload.session_id,
+			{ session_id } = payload,
 			sql = {
 				text: 'select menage_is_session_valid( $1 )',
 				values: [ session_id ] 
@@ -109,7 +110,8 @@ export async function jwtAuth_menage ( ctx: Context, next: Next ){
 
 			if( res.rows[ 0 ].menage_is_session_valid ) {
 				console.log( ' [ OK ] JWT SESSION > JWT & COOKIE RENEW. ' )
-				const { key, jwt }  = await jwt_generate( payload.login, payload.mdp, payload.session_id ) 
+				console.dir( payload )
+				const { key, jwt }  = await jwt_generate( payload ) 
 
 				ctx.response.headers.set(
 					"Set-Cookie",
@@ -120,12 +122,40 @@ export async function jwtAuth_menage ( ctx: Context, next: Next ){
 				console.log( ' [ KO ] JWT SESSION > JWT & COOKIE DROP > FORCE RELOGIN' )
 
 				await ctx.cookies.delete("auth_token");
-				await remove_pg_privileges( ctx, payload.role )
+				await remove_pg_privileges( ctx, payload.login )
 				return ctx.response.body = eta.render( "menage_login.eta", base_data )
 			}
+		} else {
+			console.log( 'JWT IS EXPIRED' )
+			payload =  await jwt_verify( jwt ) 
+			console.log( '/*/*/*/*/*/*/ payload : ', payload )
 		}
 	}
 
+
+	ctx.state.jwt_payload = payload
+	await next()
+}
+
+
+export async function defineMenageUser ( ctx: Context, next: Next ){
+	console.log( 'FUNCTION defineMenageUser' )
+
+	if( ! ctx.request.url.pathname.includes( 'login_submit' ) ){
+		const { db_name: database, login: user, mdp: password } = ctx.state.jwt_payload
+
+		const pg_menage = new Client ( {
+		  host: "127.0.0.1",
+		  port: 5432,
+		  database,
+		  user,
+		  password,
+		} );
+
+		ctx.state.pg_menage = pg_menage
+		await pg_menage.connect();
+
+	}
 	await next()
 }
 
@@ -144,4 +174,34 @@ async function remove_pg_privileges( ctx, login ){
 	} catch( e ) {
 		console.log( '[ERROR] : ' + e )
 	}
+}
+
+export async function executeSQL( sql, sql_client ){
+	let res 
+
+	try {
+		res = await sql_client.query( sql )
+	} catch( e ) {
+		console.log( '[ ERROR ] : ' + e )
+	}
+
+	return res.rows
+}
+
+export async function ecrire_fichiers_sur_disque( files, dest_path ){
+	let document_str = []
+
+	for( let i in files ){
+		console.log( 'DEBUG' )
+		console.dir( files[ i ] )
+		const f = files[ i ],
+			file_name = f.name.replaceAll( ' ', '_' ), 
+			bytes = new Uint8Array(await f.arrayBuffer() )
+
+		console.info( file_name )
+		document_str.push( dest_path + file_name )
+		await Deno.writeFile( dest_path + file_name, bytes);
+	}
+
+	return document_str
 }

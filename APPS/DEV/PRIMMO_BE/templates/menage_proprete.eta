@@ -1,0 +1,181 @@
+<div id="logged" hx-push-url="false">
+	<button id="voir_colocataires"> Vos Colocataires </button>
+
+	<br /> 
+
+	<button> Choisir un domaine ( temps ou royaume, si première visite ) </button>
+
+	<br /> 
+
+	<button id="menage_creer_point"> Créer point </button>  
+
+	<br /> 
+
+	<button id="menage_soulever_besoin"> Soulever un besoin </button> 
+
+	<br /> 
+
+	<button id="menage_lister_point" hx-get="menage_lister_point" hx-target="body > main"> LISTER POINTS DE MENAGE </button>
+		<em> badge : réaction attendue ( la mienne / tiers ) </em>
+		<em> badge : réactions finies </em>
+		<em> présence de point non réagis  </em>
+
+	<br /> 
+
+	<button id="menage_lister_besoin" hx-get="menage_lister_besoin" hx-target="body > main" > LISTER POINTS SOULEVES DE MENAGE </button>
+	<ul>
+		<li> Doit permettre de voir les photos / text </li>
+		<li> Doit permettre de réagir positivement ou négativement </li>
+		<li> VOIR LES REACTION ( date / nom_prenom ) </li>
+		<li> Réactions sont modifiables : objectif : que le point soit OK </li>
+	</ul>
+</div>
+<script type="text/javascript">
+	but_voir_colocataires = document.getElementById( "voir_colocataires" )
+	but_menage_creer_point = document.getElementById( "menage_creer_point" )
+	but_menage_soulever_besoin = document.getElementById( "menage_soulever_besoin" )
+	but_lister_point = document.getElementById( "menage_lister_point" )
+	but_lister_besoin = document.getElementById( "menage_lister_besoin" )
+	dialog = document.querySelector( "dialog" )
+	container = document.getElementById( "container" ),
+	fermer_popup = document.getElementById( "fermer_popup" )
+
+
+	but_voir_colocataires.addEventListener( 'click', () => {
+		container.querySelector( '#container_title' ).innerHTML =  'Vos Colocataires Actuels :' 
+
+		let tpl_colocataires_lister = document.querySelector( "#colocataires_lister" ),
+		clone = tpl_colocataires_lister.content.cloneNode( true )
+
+		console.log( tpl_colocataires_lister )
+		console.log( clone )
+
+		container.appendChild( clone )
+
+		htmx.process( container )
+
+		dialog.showModal()
+	})
+
+	but_menage_creer_point.addEventListener( 'click', () => {
+		container.querySelector( '#container_title' ).innerHTML =  'Ajouter un point de ménage : ' 
+
+		let tpl_menage_creer_point = document.querySelector( "#form_menage_creer_point" ),
+			clone = tpl_menage_creer_point.content.cloneNode( true )
+
+		console.log( tpl_menage_creer_point )
+		console.log( clone )
+
+		container.appendChild( clone )
+
+		input_date = document.querySelector( "#point_menage_date" ),
+		default_date = new Date()
+		input_date.valueAsDate = default_date
+
+		htmx.process( container )
+
+		dialog.showModal()
+	})
+
+	but_menage_soulever_besoin.addEventListener( 'click', () => {
+		container.querySelector( '#container_title' ).innerHTML =  'Soulever un point de ménage : ' 
+
+		let tpl_menage_soulever_besoin = document.querySelector( "#form_menage_soulever_besoin" ),
+			clone = tpl_menage_soulever_besoin.content.cloneNode( true )
+
+		console.log( tpl_menage_soulever_besoin)
+
+		container.appendChild( clone )
+
+		htmx.process( container )
+
+		dialog.showModal()
+	})
+
+	dialog.addEventListener( 'cancel', emptyDialog )
+	fermer_popup.addEventListener( 'click', emptyDialog )
+	fermer_popup.addEventListener( 'close', emptyDialog )
+
+	function emptyDialog( ev ){
+		dialog.close()
+
+		// remove loaded content from container except from header
+		let h = container.querySelector( '#container header' )
+
+		console.log( h )
+
+		while( h.nextElementSibling ){
+			console.log( h.nextElementSibling )
+			h.parentNode.removeChild( h.nextElementSibling )
+		}
+	}
+
+	ajouter_fichiers = function( e ){
+		console.dir( e )
+		let files = document.querySelector( '#file_list' ),
+			fl = e.target.files.length
+
+		while( files.hasChildNodes() ){
+			files.removeChild( files.firstChild )
+		}
+
+		for( let i = 0; i < fl; i++ ){
+			let d = document.createElement( 'div' ),				
+			c = document.createElement( 'code' ),
+			a = document.createElement( 'address' ),
+			trash_icon = document.createElement( 'img' )
+
+			d.setAttribute( 'id', 'fichier_detail' )
+	
+			trash_icon.setAttribute( 'id', 'supprimer_fichier' )
+			trash_icon.setAttribute( 'src', 'trash.svg' )
+			trash_icon.setAttribute( 'alt', 'Supprimer ce fichier' )
+			trash_icon.setAttribute( 'width', '25' )
+			trash_icon.setAttribute( 'height', '25' )
+			trash_icon.setAttribute( 'data-fileindex', i )
+
+			trash_icon.onclick = function( event ){
+				console.dir( event )
+				remove_file( e.srcElement.form, i )
+			}
+
+			console.dir( trash_icon )
+		
+			c.innerText = 'Fichier ' 
+			a.innerText = e.target.files[ i ].name 
+
+			d.appendChild( c )
+			d.appendChild( a )
+			d.appendChild( trash_icon )
+			
+			files.appendChild( d )
+
+			console.dir( e.target.files[ i ] )
+			console.log( e.target.files[ i ].name )
+		}
+	}
+
+	function remove_file( form_name, index_to_remove ){
+		console.log( 'Removing File(s) : index to remove : ' + index_to_remove + ', form name : ' + form_name )
+		console.dir( form_name )
+
+		const file_input = document.querySelector( `#${form_name.id} [type=file]` ),
+			dt = new DataTransfer(),
+			fl = file_input.files.length
+
+		console.log( file_input )
+
+		for( let i = 0; i < fl; i++ ){
+			if( i != index_to_remove ){
+				dt.items.add( file_input.files[ i ] )
+			}
+		}
+
+		console.log( dt.files )
+
+		file_input.files = dt.files
+		file_input.dispatchEvent(new Event("change", { bubbles: true }));					
+		
+	}
+
+</script>

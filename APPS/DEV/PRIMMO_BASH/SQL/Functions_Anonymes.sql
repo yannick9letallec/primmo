@@ -2,7 +2,7 @@
 
 do $$
 declare
-	pg_cron_cx_string text = 'dbname=primmo_hub user=yannick password=Freedom4What';
+	dblink_cx_string text = 'dbname=primmo_hub user=yannick password=Freedom4What';
 	r_personas personas%ROWTYPE;
 	current_primmo_account_id text = ( select split_part( current_database(), '_', 2 ) );
 	nb_lignes int = ( select count( id ) from personas where denomination <> 'Sté' );
@@ -13,7 +13,7 @@ declare
 	sql text;
 	dblink_msg text;
 begin
-	perform dblink_connect( '__dblink__', pg_cron_cx_string );
+	perform dblink_connect( '__dblink__', dblink_cx_string );
 
 	raise notice 'current_primmo_account_id: %', current_primmo_account_id;
 	for r_personas in ( 

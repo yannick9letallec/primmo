@@ -8,7 +8,7 @@ drop type IF EXISTS type_assurance_relance cascade;
 
 drop type IF EXISTS regularisation_type_synthetisation cascade;
 drop type IF EXISTS regularisation_mode_cloture cascade;
-
+drop type IF EXISTS type_locataire_info cascade;
 
 
 DROP TYPE IF EXISTS regularisation_out_type CASCADE;
@@ -42,6 +42,14 @@ CREATE TYPE location_small AS (
 	charges NUMERIC, 
 	caution_n_fois int,
 	note text
+);
+
+CREATE TYPE type_locataire_info AS (
+	id_location int, 
+	nom TEXT,
+	prenom TEXT,
+	debut_bail date,
+	label_actif text
 );
 
 create type type_assurance_relance as enum ( 'D', 'A', 'P' ); -- Défault / Périmée / Alerte
