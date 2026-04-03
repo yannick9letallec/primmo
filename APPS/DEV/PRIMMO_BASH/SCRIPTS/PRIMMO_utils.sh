@@ -19,7 +19,7 @@ export SCHEMA=primmo_bash_${ENV}
 export DB=primmo_yannick
 export PG_USER=yannick
 
-export email_test_0=yannick9letallec@gmail.com
+export email_admin=yannick9letallec@gmail.com
 export email_test_1=kolenmen.yannick@gmail.com
 
 reservation_delai_validite="interval( 45 days)" 
