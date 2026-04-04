@@ -33,6 +33,11 @@ quittance () {
 			confirm_action "OK : Formattage & Enregistrement en BDD des Quittances ( format : .md )." ${er}
 
 			# selection des quittances 
+			ids=""
+			for id in ${id_quittances_a_envoyer}; do
+				ids+="'${id}',"
+			done
+
 			id_quittances_a_envoyer=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( periode_couverte, ':', id ) from ${SCHEMA}.quittance where fk_location=${location_id} order by id" | gum choose --header="Envoyer des quittances par mail ?" --no-limit --label-delimiter=":" --output-delimiter=" " )
 
 			# preparation des fichiers binaires stockés en base ( bytea )
@@ -54,17 +59,15 @@ quittance () {
 			if gum confirm "Envoyer les quittances par email ?"
 			then
 				# copy bin content to file system
-				ids=""
 				file_name=""
 				file_names=""
 				for id in ${id_quittances_a_envoyer}; do
-					ids+="'${id}',"
+					echo "ID Quittance : ${id}"
 					file_name=$(psql -U ${PG_USER} -d ${DB} -Atc "select concat( '${quittance_dest_repo}', '/', nom_fichier ) from ${SCHEMA}.quittance where id = ${id};")
 
 					# ! copy from postgre generates pg ownership
-					psql -U ${PG_USER} -d ${DB} <<-EOF
-						\copy ( select fichier from ${SCHEMA}.quittance where fk_location = ${location_id} and id = ${id} ) to '${file_name}';
-					EOF
+					# psql -U ${PG_USER} -d ${DB} <<-EOF
+					psql -U ${PG_USER} -d ${DB} -c "select encode( fichier, 'hex' ) from ${SCHEMA}.quittance where id = ${id}"  | xxd -r -p > "${file_name}"
 					file_names+="${file_name} "
 				done
 
@@ -76,6 +79,13 @@ quittance () {
 				if gum spin --show-error --show-stderr --title "Envoi email en cours ( ${ids} quittances attachées )." -- mutt -s "${email_subject}" -a ${file_names} < <( psql -U ${PG_USER} -d ${DB} -tc "copy ( select config ->> 'quittance_email_tpl' from ${SCHEMA}.bien b inner join ${SCHEMA}.actif a on b.id = a.fk_bien inner join ${SCHEMA}.location l on a.id = l.fk_actif where l.id = ${location_id} ) to stdout;" | sed -e 's/\\n/\n/g' ) -- ${email_dest} 
 				then
 					confirm_action "OK : Envoi email : " ${er}
+
+					for f in ${file_names}; do
+						psql -U ${PG_USER} -d ${DB} <<-EOF
+							copy ( select '' ) to PROGRAM 'rm -f ${f}';
+						EOF
+					done
+
 				else
 					error  "KO : Envoi email :" "$er"
 				fi
