@@ -1,7 +1,23 @@
-			<% it.menage_list.forEach( function( k ){ %>
-				<article hx-get="<%= `${it.url_detail}/${k.id}` %>" hx-target="body > main" >
-					<span> <%= k.note %> </span>		
-					<span> <%= k.titre %> </span>		
-					<span> <time> <%= k.ts_date.toISOString().substring( 0, 10 ) %> </time> </span>		
-				</article>
-			<% }) %>
+<% it.menage_list.forEach( function( k ){ %>
+	<article id='list_item' hx-get="<%= `${it.url_detail}/${k.id}` %>" hx-target="body > main"> 
+		<span> <%= k.note %> </span>		
+		<span> <%= k.titre %> </span>		
+		<span> 
+			<time> <%= k.ts_date.toISOString().substring( 0, 10 ) %> </time> 
+		</span>		
+		<span> 
+			<% if ( it.listing_type == 'besoin' ) { %>
+				<% if ( k.fk_ferme_par ) { %>
+					<%= k.besoin_fait_par %>
+				<% } else { %>
+					<button onclick='afficherFormCreerPoint( event, { id_besoin: <%= k.id %> } )'> TRAITER </button>
+				<% } %> 
+			<% } %> 
+
+			<% if ( it.listing_type == 'point' ) { %>
+				SUPPRIMER
+			<% } %> 
+	
+		 </span>		
+	</article>
+<% }) %>

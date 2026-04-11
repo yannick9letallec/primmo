@@ -4,7 +4,7 @@
 	<meta charset="utf-8" />
 	<title> <%= it.html_title_menage ?? "HTML TITLE NOT FOUND" %> </title>
 	<base href="./menage/" />
-	<link rel="icon" href="data:," type="image/svg+xml">
+	<!-- <link rel="icon" href="data:," type="image/svg+xml"> -->
 	<link rel="stylesheet" href="menage.css" type="text/css" >
 	<script src="htmx.js" type="text/javascript" defer></script>
 	<script src="htmx-ext-sse_2_2_4.js" type="text/javascript" defer></script>
@@ -101,9 +101,11 @@
 						<label for='titre'> *Titre : </label>
 						<input type='text' id='titre' 
 							name='titre' 
-							required  
 							oninput="setCustomValidity('')" 
-							oninvalid="setCustomValidity('Veuillez renseigner le TITRE')" />
+							oninvalid="setCustomValidity('Veuillez renseigner le TITRE')" 
+       							placeholder="Ménage de Julien"
+							required  
+       						/>
 					</div>
 
 					<div>
@@ -117,12 +119,14 @@
 							required></textarea>
 					</div>
 
-					<% /* if ( ) { */ %>
-						<div>
-							<label for='associer_besoin'> *Associer à un besoin : </label>
-							<input id='associer_besoin' type='checkbox' />
-						</div>
-					<% /* } */ %>
+					<!-- !! SPECIAL !!
+	     					!! FEED BY MUTATION OBSERVER & GET REQUEST FROM HTMX TO TARGET NEXT DIV -->
+					<div id='in_form_creer_point_besoin_display'
+						hx-get='menage_get_lister_besoin_pour_select' 
+						hx-trigger='load'
+						hx-swap='replace'>
+					</div>
+					<!-- END -->
 
 					<div>
 						<label for='files'> *Fichier(s) à joindre : </label>
@@ -137,9 +141,9 @@
 	</template>
 
 	<template id="form_menage_soulever_besoin">
-		<form id="form_soulever_point" 
+		<form id="form_besoin_menage" 
 			hx-encoding="multipart/form-data" 
-			hx-post="soulever_point_submit"
+			hx-post="menage_besoin_submit"
 			hx-swap="outerhtml"
 			hx-push-url="false">
 
@@ -183,20 +187,68 @@
 		</form>
 	</template>
 
-	<script type="text/javascript">
+	<script type="text/javascript" defer>
+		document.body.addEventListener('htmx:trigger', function( ...args ) {
+			console.log( '//////////////// HTMX TRIGGER EVENT CAPTURED ////////////////////////////' )	
+			for( let o in arguments ){
+				console.log( [...arguments] )	
+				console.log( o )	
+			}
+		})
 		document.body.addEventListener('htmx:beforeRequest', function( evt ) {
 			document.body.classList.add( 'spinner' )	
 		})
-		document.body.addEventListener('htmx:afterRequest', function( evt ) {
+		document.addEventListener('htmx:afterRequest', function( evt ) {
 			document.body.classList.remove( 'spinner' )	
+
+			console.dir( event )
 		})
 		document.body.addEventListener('htmx:afterSwap', function( evt ) {
 			console.log( 'BEFORE' )
 			htmx.process( document.body )	
 			console.log( 'AFTER' )
 		})
-	</script>
+		// MUTATION OBSERVER  -
+		// DIALOG PART -
+		// This part to track changes in the dialog element. In order to remove hx-* attr. They are required, to be programmatically called at draw time. And delete just after draw.
+		let dialog = document.getElementsByTagName( 'dialog' )[ 0 ]
+		function dialogMutationObserverCB ( mutationRecord ){
+			console.log( '[ FUNCTION ] : MUTATION OBSERVER CB' )
 
+			mutationRecord.forEach( ( m ) => {
+				console.log( 'IN THE LOOP' )
+				console.dir( m )
+
+				m.addedNodes.forEach( ( node ) => {
+					console.log( node.id )
+					if( node.id === 'form_creer_point' ){
+						console.log( '----- OK -----' )
+						htmx.trigger( '#in_form_creer_point_besoin_display', 'click' )
+
+						target = document.getElementById( 'in_form_creer_point_besoin_display' )
+						console.dir( target )
+
+						// the 2 loops are valid ... Keeped just for memory
+						// ;[...target.attributes].forEach( ( attr ) => { 
+						Array.from( target.attributes ).forEach( ( attr ) => {
+							console.log( '----- ATTR -----', attr )
+
+							if( attr.name.startsWith( 'hx-' ) ) { 
+								target.removeAttributeNode( attr ) 
+							}
+						})
+					}
+				})
+			})
+		}
+		let dialogMutationObserver = new MutationObserver( dialogMutationObserverCB ),
+			dialogMutationObserverOptions = {
+				childList: true,
+				subtree: true
+			}
+
+		dialogMutationObserver.observe( dialog, dialogMutationObserverOptions )
+		// DIALOG | END PART
+	</script>
 </body>
 </html>
-

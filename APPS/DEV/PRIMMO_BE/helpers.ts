@@ -205,3 +205,9 @@ export async function ecrire_fichiers_sur_disque( files, dest_path ){
 
 	return document_str
 }
+
+export async function getMenageBesoins( pg_menage, user ){
+	const sql = { text: `select * from menage.menage_besoin where fk_ferme_par is null`, }
+	const res = await executeSQL( sql, pg_menage )
+	return res
+}

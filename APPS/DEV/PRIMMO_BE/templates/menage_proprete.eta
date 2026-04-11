@@ -15,14 +15,14 @@
 
 	<br /> 
 
-	<button id="menage_lister_point" hx-get="menage_lister_point" hx-target="body > main"> LISTER POINTS DE MENAGE </button>
+	<button id="menage_lister_point" hx-get="menage_lister_point" hx-target="body > main"> LISTER POINT(S) DE MENAGE </button>
 		<em> badge : réaction attendue ( la mienne / tiers ) </em>
 		<em> badge : réactions finies </em>
 		<em> présence de point non réagis  </em>
 
 	<br /> 
 
-	<button id="menage_lister_besoin" hx-get="menage_lister_besoin" hx-target="body > main" > LISTER POINTS SOULEVES DE MENAGE </button>
+	<button id="menage_lister_besoin" hx-get="menage_lister_besoin" hx-target="body > main" > LISTER BESOIN(S) MENAGE </button>
 	<ul>
 		<li> Doit permettre de voir les photos / text </li>
 		<li> Doit permettre de réagir positivement ou négativement </li>
@@ -30,7 +30,7 @@
 		<li> Réactions sont modifiables : objectif : que le point soit OK </li>
 	</ul>
 </div>
-<script type="text/javascript">
+<script type="text/javascript" defer>
 	but_voir_colocataires = document.getElementById( "voir_colocataires" )
 	but_menage_creer_point = document.getElementById( "menage_creer_point" )
 	but_menage_soulever_besoin = document.getElementById( "menage_soulever_besoin" )
@@ -57,8 +57,14 @@
 		dialog.showModal()
 	})
 
-	but_menage_creer_point.addEventListener( 'click', () => {
+
+	function afficherFormCreerPoint ( event, data ) {
+		console.log( '[ FUNCTION ] : afficherFormCreerPoint' )
+		console.log( data )
+ 
 		container.querySelector( '#container_title' ).innerHTML =  'Ajouter un point de ménage : ' 
+
+		event.stopPropagation()
 
 		let tpl_menage_creer_point = document.querySelector( "#form_menage_creer_point" ),
 			clone = tpl_menage_creer_point.content.cloneNode( true )
@@ -75,9 +81,22 @@
 		htmx.process( container )
 
 		dialog.showModal()
-	})
 
-	but_menage_soulever_besoin.addEventListener( 'click', () => {
+		if( data.id_besoin ){
+			let elem = document.getElementById( 'form_creer_point' )
+			elem.setAttribute( 'data-id_besoin', data.id_besoin )
+		}
+	}
+	but_menage_creer_point.addEventListener( 'click', ( event ) => {
+		let data = {}
+		afficherFormCreerPoint( event, data )
+	})
+	function form_creer_point__map_besoin_to_point() {
+	}
+
+	function afficherFormCreerBesoin () {
+		console.log( '[ FUNCTION ] : afficherFormCreerBesoin' )
+
 		container.querySelector( '#container_title' ).innerHTML =  'Soulever un point de ménage : ' 
 
 		let tpl_menage_soulever_besoin = document.querySelector( "#form_menage_soulever_besoin" ),
@@ -90,13 +109,15 @@
 		htmx.process( container )
 
 		dialog.showModal()
-	})
+	}
+	but_menage_soulever_besoin.addEventListener( 'click', afficherFormCreerBesoin )
 
 	dialog.addEventListener( 'cancel', emptyDialog )
 	fermer_popup.addEventListener( 'click', emptyDialog )
 	fermer_popup.addEventListener( 'close', emptyDialog )
 
 	function emptyDialog( ev ){
+		console.log( '[ FUNCTION ] : emptyDialog' )
 		dialog.close()
 
 		// remove loaded content from container except from header
@@ -110,7 +131,9 @@
 		}
 	}
 
-	ajouter_fichiers = function( e ){
+	function ajouter_fichiers ( e ){
+		console.log( '[ FUNCTION ] : ajouter_fichiers' )
+
 		console.dir( e )
 		let files = document.querySelector( '#file_list' ),
 			fl = e.target.files.length
@@ -156,6 +179,8 @@
 	}
 
 	function remove_file( form_name, index_to_remove ){
+		console.log( '[ FUNCTION ] : remove_file' )
+
 		console.log( 'Removing File(s) : index to remove : ' + index_to_remove + ', form name : ' + form_name )
 		console.dir( form_name )
 
@@ -175,7 +200,6 @@
 
 		file_input.files = dt.files
 		file_input.dispatchEvent(new Event("change", { bubbles: true }));					
-		
 	}
 
 </script>

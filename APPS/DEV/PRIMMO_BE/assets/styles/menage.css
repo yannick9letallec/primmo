@@ -25,6 +25,9 @@ body, a {
 		border-bottom: 1px solid var( --main-border-color );
 	}
 }
+.hidden {
+	display: none;
+}
 .spinner {
 	cursor: wait;
 }		
@@ -118,7 +121,7 @@ dialog::backdrop {
 #fermer_popup, #supprimer_fichier, #title, button {
 	cursor: pointer;			
 }
-#form_creer_point, #form_soulever_point {
+#form_creer_point, #form_besoin_menage {
 	& article {
 		padding: 15px;
 	}
@@ -145,14 +148,14 @@ dialog::backdrop {
 	flex-direction: column;
 }
 [type=file] {
-	 max-width: 108px;
+	 max-width: 100px;
 }
-#form_creer_point main > div, #form_soulever_point main > div {
+#form_creer_point main > div, #form_besoin_menage main > div {
 	display: flex;
 	justify-content: space-between;
 	padding: 6px;
 }
-#form_creer_point div input, #form_soulever_point main > div input {
+#form_creer_point div input, #form_besoin_menage main > div input {
 	width: 80%;
 	text-align: right;
 }

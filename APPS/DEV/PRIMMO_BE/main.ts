@@ -7,7 +7,7 @@ import { Client } from "npm:pg";
 // Template Engine ( Deno compatible )
 import { Eta } from "jsr:@bgub/eta";
 // local app
-import { jwt_generate, jwt_verify, jwtAuth_menage, defineMenageUser, executeSQL, ecrire_fichiers_sur_disque } from "./helpers.ts";
+import { jwt_generate, jwt_verify, jwtAuth_menage, defineMenageUser, executeSQL, ecrire_fichiers_sur_disque, getMenageBesoins } from "./helpers.ts";
 
 const html_title_fe = "PRIMMO | Gestion Locative",
 	html_title_menage = "PRIMMO | Gestion Ménage & Hygiène",
@@ -99,6 +99,8 @@ router_menage
 		console.log( '2 : ___________________________' )
 		console.dir( base_data.user_info.colocataires )
 
+		
+		// t( lieu TEXT, nom TEXT, prenom TEXT, id_actif int, date_entree date, label_actif TEXT, total_provisions_reglees NUMERIC, nb_regul int, id_menage_domaine int, label_menage_domaine text, note_menage_domaine text )`,
 		return ctx.response.body = eta.render( "menage_index.eta", base_data )
 	})
 	.get( "/proprete", async ( ctx ) => {
@@ -141,16 +143,27 @@ router_menage
 
 		return ctx.response.body = eta.render( "menage_details.eta", base_data )
 	})
+	.get( "/menage_get_lister_besoin_pour_select", async ( ctx ) => {
+		console.log( '[ ROUTE ] : /menage_get_lister_besoin_pour_select' )
+
+		const { pg_menage } = ctx.state
+
+		base_data.menage_besoin_ouvert = await getMenageBesoins( pg_menage, base_data.user_info.login )
+		console.dir( base_data.menage_besoin_ouvert )
+
+		return ctx.response.body = eta.render( 'menage_partial_besoin_listing_pour_select.eta', base_data)
+	})
 	.get( "/menage_lister_besoin", async ( ctx ) => {
 		console.log( '[ ROUTE ] : /menage_lister_besoin' )
 
 		let { login } = ctx.state.jwt_payload,
 			{ pg_menage } = ctx.state,
-			sql = { text: `select * from menage.lister_besoin_menage( $1, $2 )`,
-				values: [ login, true ], // true to get only active 'besoin'
+			sql = { text: `select (t.mb).*, besoin_fait_par from menage.lister_menage_besoin( $1 ) as t`,
+				values: [ login ], 
 			}
 
 		base_data.menage_list = await executeSQL( sql, pg_menage )
+		console.dir( base_data )
 		base_data.listing_title = 'HISTORIQUE DES BESOINS'
 		base_data.listing_type = 'besoin'
 		base_data.url_detail = 'menage_detail_besoin'
@@ -163,7 +176,7 @@ router_menage
 		let id_besoin = ctx.params.id_besoin,
 			{ login } = ctx.state.jwt_payload,
 			{ pg_menage } = ctx.state,
-			sql = { text: `select  ( details ).*, nom_prenom, chambre, documents from menage.detail_besoin_menage( $1 )`,
+			sql = { text: `select  ( details ).*, nom_prenom, chambre, documents from menage.detail_menage_besoin( $1 )`,
 				values: [ id_besoin ],
 			}
 
@@ -286,6 +299,7 @@ router_menage
 				titre = form.get( 'titre' ),
 				description = form.get( 'description' ),
 				files = form.getAll( 'files' ),
+				besoins = form.getAll( 'besoins_a_cloturer' ),
 				{ pg_menage } = ctx.state
 
 			console.dir( form )
@@ -310,8 +324,8 @@ router_menage
 			let document_str = await ecrire_fichiers_sur_disque( files, dest_path )
 			console.log( 'DOCUMENT_STR', document_str )
 
-			sql = { text: "select menage.inserer_point_menage( $1, $2, $3, $4, $5 )",
-				values: [ fk_location, titre, date, description, [ document_str ] ] 
+			sql = { text: "select menage.inserer_point_menage( $1, $2, $3, $4, $5, $6 )",
+				values: [ fk_location, titre, date, description, document_str, besoins ] 
 			}
 			res = await executeSQL( sql, pg_menage )
 
@@ -344,7 +358,7 @@ router_menage
 			ctx.response.body = "<div id='date_error_msg' hx-swap-oob='true'></div>"
 		}
 	})
-	.post("/soulever_point_submit", async ( ctx: Context ) => {
+	.post("/menage_besoin_submit", async ( ctx: Context ) => {
 		console.log( 'FORM SOULEVER POINT' )
 
 		try {
@@ -378,9 +392,10 @@ router_menage
 			let document_str = await ecrire_fichiers_sur_disque( files, dest_path )
 			console.log( 'DOCUMENT_STR', document_str )
 
-			sql = { text: "select menage.soulever_point_menage( $1, $2, $3, $4 )",
-				values: [ fk_location, titre, description, [ document_str ] ] 
+			sql = { text: "select menage.inserer_menage_besoin( $1, $2, $3, $4 )",
+				values: [ fk_location, titre, description, document_str ] 
 			}
+			console.log( sql )
 
 			await executeSQL( sql, pg_menage )
 

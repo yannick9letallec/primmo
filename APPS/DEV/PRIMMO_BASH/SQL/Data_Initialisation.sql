@@ -264,7 +264,7 @@ INSERT INTO personas ( denomination, role, activite, prenom, nom, date_naissance
 ( 'Mr', DEFAULT, 'Sous tutelle de l''UDAF 37', 'Johny', 'Gallois', DEFAULT, 'pbouchekioua@udaf37.fr', DEFAULT, DEFAULT, ''),
 ( 'Mr', DEFAULT, 'Cavalier. Près de ses sous.', 'Yohan', 'Quantin', DEFAULT, 'yohan85.quentin@gmail.com', DEFAULT, DEFAULT, ''),
 ( 'Melle', DEFAULT, 'Arrivée employée LIDL. Dossier fragile. Chèques avance. Forcage cammion devant la porte....', 'Marie', 'Lucas', DEFAULT, DEFAULT, DEFAULT, DEFAULT, ''),
-( 'Mr', DEFAULT, 'Apprenti en taille de pierre. Objectif marbrerie et maconnerie pour autonomie en pose', 'Erwann', 'Savary / Gallais', DEFAULT, DEFAULT, DEFAULT, DEFAULT, 'Problématique état civil. Maman infirmière ( Garante ). Famille nombreuse. Papa menuisier.');
+( 'Mr', DEFAULT, 'Apprenti en taille de pierre. Objectif marbrerie et maconnerie pour autonomie en pose', 'Erwann', 'Savary - Gallais', DEFAULT, DEFAULT, DEFAULT, DEFAULT, 'Problématique état civil. Maman infirmière ( Garante ). Famille nombreuse. Papa menuisier.');
 
 
 INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 

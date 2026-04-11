@@ -9,6 +9,7 @@
 	<article id="head">
 		<span> Par : </span>		
 		<span> Titre : </span>		
-		<span> Date: </span>		
+		<span> Date : </span>		
+		<span> STATUT : </span>
 	</article>
 <% } %>

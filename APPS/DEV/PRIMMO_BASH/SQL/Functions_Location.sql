@@ -613,8 +613,9 @@ $$
 		montant_total_lettre = ( select concat( num_to_words_lang( prorata_loyer_total, 'fr' ), ' euros' ) );
 		date_paiement_quittance = date_debut_bail;
 		date_debut_generation_quittances = date_debut_bail;
-		quittance_nom_fichier = 'quittance_loc_id_' || location_id || locataire_nom_prenom ||quittance_periode || '.pdf';
-	
+		-- quittance_nom_fichier = 'quittance_loc_id_' || location_id || locataire_nom_prenom ||quittance_periode || '.pdf';
+		quittance_nom_fichier = 'PRIMMO_' || locataire_nom_prenom ||quittance_periode || '.pdf';
+
 		quittance_fmt = ( select quittance_remplir( 
 					quittance_fmt, bailleur_denomination, adresse_bailleur, locataire_denomination, adresse_locataire, 
 					date_debut_premiere_quittance::text, date_fin_premiere_quittance::text,	date_paiement_quittance::text, date_emission_quittance::text, lieux_quittance, 
@@ -728,7 +729,7 @@ $$
 			end if;
 			
 			-- WRITE
-			quittance_nom_fichier = 'quittance_loc_id_' || location_id || locataire_nom_prenom ||quittance_periode || '.pdf';
+			quittance_nom_fichier = 'PRIMMO_' || locataire_nom_prenom ||quittance_periode || '.pdf';
 
 			insert into quittance ( fk_location, ts_date_emission, periode_couverte, contenu, nom_fichier) values 
 			( location_id, date_emission_quittance, quittance_periode, quittance_fmt, replace( quittance_nom_fichier, ' ', '_' ) );
