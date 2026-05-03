@@ -100,7 +100,7 @@ RETURNS TRIGGER as $$
   oid int;
  BEGIN
   raise notice 'FUNCTION : f_trg_charges_map_lo WKS ! ';
-  raise notice 'Type charge : %', NEW.fk_type_charge;
+  raise notice 'Type charge : %, file_name : %', NEW.fk_type_charge, NEW.file_name;
 
 	if new.file_name is not null then 
 		raise notice 'File Name : %', NEW.file_name;

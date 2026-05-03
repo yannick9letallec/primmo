@@ -2,11 +2,15 @@
 
 <div  hx-push-url="false">
 	<div class='nav'>
-		<button id='menage' hx-get='proprete' hx-target='body > main'> PROPRETE </button>
+		<button id='menage' hx-get='proprete' hx-target='body > main' hx-push-url="true"> PROPRETE </button>
 	</div>
 
 	<div class='nav'>
-		<button id='consommable' hx-get='consommable' hx-target='body > main'> CONSOMMABLES </button>
+		<button id='consommable' hx-get='consommable' hx-target='body > main' > CONSOMMABLES </button>
+	</div>
+
+	<div class='nav'>
+		<button id='reporting' hx-get='reporting' hx-target='body > main'> REPORTING </button>
 	</div>
 </div>
 

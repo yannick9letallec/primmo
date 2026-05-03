@@ -1,0 +1,1281 @@
+[m_arguments:comparguments:327: can only be called from completion function
+[m_arguments:comparguments:327: can only be called from completion function
+[m]133;A\                                                                                                                                                                                                                     
+[m               MMM.           .MMM
+[m               MMMMMMMMMMMMMMMMMMM
+[m               MMMMMMMMMMMMMMMMMMM      _________________________________________
+[m              MMMMMMMMMMMMMMMMMMMMM    |                                         |
+[m             MMMMMMMMMMMMMMMMMMMMMMM   | It's not fully shipped until it's fast. |
+[m            MMMMMMMMMMMMMMMMMMMMMMMM   |_   _____________________________________|
+[m            MMMM::- -:::::::- -::MMMM    |/
+[m             MM~:~ 00~:::::~ 00~:~MM
+[m        .. MMMMM::.00:::+:::.00::MMMMM ..
+[m              .MM::::: ._. :::::MM.
+[m                 MMMM;:::::;MMMM
+[m          -MM        MMMMMMM
+[m          ^  M+     MMMMMMMMM
+[m              MMMMMMM MM MM MM
+[m                   MM MM MM MM
+[m                   MM MM MM MM
+[m                .~~MM~MM~MM~MM~~.
+[m             ~~~~MM:~MM~~~MM~:MM~~~~
+[m            ~~~~~~==~==~~~==~==~~~~~~
+[m             ~~~~~~==~==~==~==~~~~~~
+[m                 :~==~==~==~==~~
+
+[m[37;44m [1mjeu. 16 avril - 11:00[22m [34;46m[37m [1m~[22m [36;49m
+[m[35;43m [1m@yannickletallec[22m [33;49m[39m htop
+[m]133;A\
+[m[37;44m [1mjeu. 16 avril - 11:01[22m [34;46m[37m [1m~[22m [36;49m
+[m[35;43m [1m@yannickletallec[22m [33;49m[39m z /home/yannickletallec/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE 
+[m]133;C\
+[mdirenv: loading ~/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE/.envrc
+[mdirenv: export +jwt_secret
+[m                                                                                                                                                                                                                     
+[m]133;A\
+[m[37;44m [1mjeu. 16 avril - 11:01[22m [34;46m[37m [1m~/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE[22m [36;45m[37m [1m menage_avis 1⚙ 2☀ 5●[22m [35;49m
+[m[35;43m [1m@yannickletallec[22m [33;49m[39m 
+[m]133;A\
+[m[37;44m [1mjeu. 16 avril - 11:01[22m [34;46m[37m [1m~/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE[22m [36;45m[37m [1m menage_avis 1⚙ 2☀ 5●[22m [35;49m
+[m[35;43m [1m@yannickletallec[22m [33;49m[39m 
+[m]133;A\
+[m[37;44m [1mjeu. 16 avril - 11:01[22m [34;46m[37m [1m~/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE[22m [36;45m[37m [1m menage_avis 1⚙ 2☀ 5●[22m [35;49m
+[m[35;43m [1m@yannickletallec[22m [33;49m[39m deno run dev
+[m]133;C\[1;31m----------
+
+[m[1;31mNOTICE:
+
+[m[1;31mYou have tried to upgrade to asdf 0.16.0 or newer. Versions 0.16.0 is a
+[m[1;31mcomplete rewrite of asdf in Go. This text is being printed by the older
+[m[1;31mBash implementation. If you are seeing this you have not migrated to
+[m[1;31masdf 0.16.0. Please follow the instructions on the upgrade guide to
+[m[1;31mmigrate to the new version.
+
+[m[1;31mAside from this notice, this older Bash implementation works as it did
+[m[1;31min asdf version 0.15.0 and older.
+
+[m[1;31mMigration guide: https://asdf-vm.com/guide/upgrading-to-v0-16
+[m[1;31masdf website: https://asdf-vm.com
+[m[1;31mSource code: https://github.com/asdf-vm/asdf
+
+
+[m[32mA new release of Deno is available:[39m [36m2.6.3[39m → [36m2.7.12[39m [3;90mRun `deno upgrade` to install it.
+[m[32mTask[39m [36mdev[39m deno run --allow-read --allow-net --allow-env --allow-write --watch=main.ts --watch=templates main.ts
+[m[94mWatcher[39m Process started.
+[m---------------------------------
+[m---------------------------------
+[mURL {
+[m  href: [32m"http://127.0.0.1:9000/menage"[39m,
+[m  origin: [32m"http://127.0.0.1:9000"[39m,
+[m  protocol: [32m"http:"[39m,
+[m  username: [32m""[39m,
+[m  password: [32m""[39m,
+[m  host: [32m"127.0.0.1:9000"[39m,
+[m  hostname: [32m"127.0.0.1"[39m,
+[m  port: [32m"9000"[39m,
+[m  pathname: [32m"/menage"[39m,
+[m  hash: [32m""[39m,
+[m  search: [32m""
+[m}
+[mmenage
+[mRequest {
+[m  body: Body { has: false, used: false },
+[m  hasBody: false,
+[m  headers: Headers {
+[m    accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
+[m    "accept-encoding": "gzip, deflate, br, zstd",
+[m    "accept-language": "fr-FR,fr;q=0.5",
+[m    "cache-control": "no-cache",
+[m    connection: "keep-alive",
+[m    cookie: "auth_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzI5ODU0NzkwLCJpYXQiOjE3NzYzMjk4MjQ3OTAsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4
+[mQGdtYWlsLmNvbSIsIm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.SG4F2jEgqMEtbm4ni_69ytlV3WGk62lBxFxsQ8eW6lA",
+[m    host: "127.0.0.1:9000",
+[m    pragma: "no-cache",
+[m    referer: "http://127.0.0.1:9000/menage",
+[m    "sec-ch-ua": '"Chromium";v="146", "Not-A.Brand";v="24", "Brave";v="146"',
+[m    "sec-ch-ua-mobile": "?0",
+[m    "sec-ch-ua-platform": '"Linux"',
+[m    "sec-fetch-dest": "document",
+[m    "sec-fetch-mode": "navigate",
+[m    "sec-fetch-site": "same-origin",
+[m    "sec-fetch-user": "?1",
+[m    "sec-gpc": "1",
+[m    "upgrade-insecure-requests": "1",
+[m    "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  },
+[m  ip: "127.0.0.1",
+[m  ips: [],
+[m  method: "GET",
+[m  secure: false,
+[m  url: "http://127.0.0.1:9000/menage",
+[m  userAgent: UserAgent {
+[m    browser: { name: "Chrome", version: "146.0.0.0", major: "146" },
+[m    cpu: { architecture: "amd64" },
+[m    device: { model: undefined, type: undefined, vendor: undefined },
+[m    engine: { name: "Blink", version: "146.0.0.0" },
+[m    os: { name: "Linux", version: "x86_64" },
+[m    ua: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  }
+[m}
+[m---------------------------------
+[m---------------------------------
+[mbasename :  menage
+[mdeno cwd :  /home/yannickletallec/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE
+[m---------- STATE FACTORY -----------------
+[m[
+[m  Layer {
+[m  methods: [],
+[m  middleware: [ [AsyncFunction (anonymous)] ],
+[m  options: {
+[m    end: false,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: true
+[m  },
+[m  paramNames: [ 0 ],
+[m  path: "/menage(.*)",
+[m  regexp: /^\/menage(.*)(?:[\/#\?](?=[]|$))?(?=[\/#\?]|[]|$)/i
+[m},
+[m  Layer {
+[m  methods: [],
+[m  middleware: [ [AsyncFunction: jwtAuth_menage] ],
+[m  options: {
+[m    end: false,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: true
+[m  },
+[m  paramNames: [ 0 ],
+[m  path: "/menage(.*)",
+[m  regexp: /^\/menage(.*)(?:[\/#\?](?=[]|$))?(?=[\/#\?]|[]|$)/i
+[m},
+[m  Layer {
+[m  methods: [],
+[m  middleware: [ [AsyncFunction: defineMenageUser] ],
+[m  options: {
+[m    end: false,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: true
+[m  },
+[m  paramNames: [ 0 ],
+[m  path: "/menage(.*)",
+[m  regexp: /^\/menage(.*)(?:[\/#\?](?=[]|$))?(?=[\/#\?]|[]|$)/i
+[m},
+[m  Layer {
+[m  methods: [ "HEAD", "GET" ],
+[m  middleware: [ [AsyncFunction (anonymous)] ],
+[m  options: {
+[m    end: undefined,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: undefined
+[m  },
+[m  paramNames: [],
+[m  path: "/menage",
+[m  regexp: /^\/menage[\/#\?]?$/i
+[m},
+[m  Layer {
+[m  methods: [],
+[m  middleware: [ [AsyncFunction (anonymous)] ],
+[m  options: {
+[m    end: false,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: true
+[m  },
+[m  paramNames: [ 0 ],
+[m  path: "/menage(.*)",
+[m  regexp: /^\/menage(.*)(?:[\/#\?](?=[]|$))?(?=[\/#\?]|[]|$)/i
+[m}
+[m]
+[mFor each request verify JWT validity ( exept login_submit path which inject the JWT cookie )
+[m/menage
+[mREQUEST IS NOT > login_submit
+[mJWT :  eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzI5ODU0NzkwLCJpYXQiOjE3NzYzMjk4MjQ3OTAsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4QGdtYWlsLmNvbSIsI
+[mm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.SG4F2jEgqMEtbm4ni_69ytlV3WGk62lBxFxsQ8eW6lA
+[mpayload :  {
+[m  iss: [32m"menage_app"[39m,
+[m  sub: [32m"primmo_menage_user"[39m,
+[m  exp: [33m1776329854790[39m,
+[m  iat: [33m1776329824790[39m,
+[m  login: [32m"brandonchicheri928@gmail.com"[39m,
+[m  mdp: [32m"coup_de_propre"[39m,
+[m  db_name: [32m"primmo_yannick"[39m,
+[m  session_id: [32m"01KPAP2MECYY14B9G0V9HKC50T"
+[m}
+[miat / exp :  [33m1776329824790[39m [33m1776329854790[39m [33m0.008333333333333333
+[m[ KO ] : JWT Expired
+[mJWT IS EXPIRED
+[m[33mtrue[39m 01KPAP2MECYY14B9G0V9HKC50T
+[m [ OK ] JWT SESSION > JWT & COOKIE RENEW. 
+[m{
+[m  iss: [32m"menage_app"[39m,
+[m  sub: [32m"primmo_menage_user"[39m,
+[m  exp: [33m1776329854790[39m,
+[m  iat: [33m1776329824790[39m,
+[m  login: [32m"brandonchicheri928@gmail.com"[39m,
+[m  mdp: [32m"coup_de_propre"[39m,
+[m  db_name: [32m"primmo_yannick"[39m,
+[m  session_id: [32m"01KPAP2MECYY14B9G0V9HKC50T"
+[m}
+[mkey :  CryptoKey {
+[m  type: [32m"secret"[39m,
+[m  extractable: [33mfalse[39m,
+[m  algorithm: { name: [32m"HMAC"[39m, length: [33m176[39m, hash: { name: [32m"SHA-256"[39m } },
+[m  usages: [ [32m"sign"[39m, [32m"verify"[39m ]
+[m}
+[mjwt :  eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzMwMTI1NzY2LCJpYXQiOjE3NzYzMzAwOTU3NjYsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4QGdtYWlsLmNvbSIsI
+[mm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.ZMW2OdahbAo17xwY5S7FfgbqZI_1Ju5JRS5zq_R2rNc
+[mFUNCTION defineMenageUser
+[m::::::::::::::::::::::::::: base path ' / ' 
+[m::::::::::::::::::::::::::: brandonchicheri928@gmail.com
+[m1 : ___________________________
+[m{
+[m  id_personas: [33m27[39m,
+[m  nom: [32m"Chicheri"[39m,
+[m  prenom: [32m"Brandon"[39m,
+[m  lieu: [32m"Montlouis Maison"[39m,
+[m  id_actif: [33m7[39m,
+[m  label_actif: [32m"Chambre 7"[39m,
+[m  id_menage_domaine: [33m2[39m,
+[m  label_menage_domaine: [32m"Salles de bain & WC"[39m,
+[m  note_menage_domaine: [32m"Nettoyage des salles de bain. Sols, meubles, détartrage, dépoussiérage, curage des siphons ...."
+[m}
+[m{
+[m  id_personas: [33m27[39m,
+[m  nom: [32m"Chicheri"[39m,
+[m  prenom: [32m"Brandon"[39m,
+[m  lieu: [32m"Montlouis Maison"[39m,
+[m  id_actif: [33m7[39m,
+[m  label_actif: [32m"Chambre 7"[39m,
+[m  id_menage_domaine: [33m2[39m,
+[m  label_menage_domaine: [32m"Salles de bain & WC"[39m,
+[m  note_menage_domaine: [32m"Nettoyage des salles de bain. Sols, meubles, détartrage, dépoussiérage, curage des siphons ...."
+[m}
+[m2 : ___________________________
+[m[
+[m  {
+[m    id_location: [33m25[39m,
+[m    nom: [32m"Boulou"[39m,
+[m    prenom: [32m"Chris"[39m,
+[m    debut_bail: [35m2025-02-13T23:00:00.000Z[39m,
+[m    label_actif: [32m"Chambre 5"[39m,
+[m    id_domaine_menage: [33m3[39m,
+[m    label_domaine_menage: [32m"Cuisine"[39m,
+[m    note_domaine_menage: [32m"Nettayage de la cuisine, sol, frigo et meubles ( intérieur / extérieur ) ... "
+[m  },
+[m  {
+[m    id_location: [33m47[39m,
+[m    nom: [32m"Nguemo"[39m,
+[m    prenom: [32m"Andy"[39m,
+[m    debut_bail: [35m2025-09-13T22:00:00.000Z[39m,
+[m    label_actif: [32m"Chambre 3"[39m,
+[m    id_domaine_menage: [33m5[39m,
+[m    label_domaine_menage: [32m"Temps hebdomadaire"[39m,
+[m    note_domaine_menage: [32m"30 mn par semaine à allouer au ménage, en fonction des besoins. A l'exclusion des domaines réservés."
+[m  }
+[m]
+[m---------------------------------
+[m---------------------------------
+[mURL {
+[m  href: [32m"http://127.0.0.1:9000/menage/menage.css"[39m,
+[m  origin: [32m"http://127.0.0.1:9000"[39m,
+[m  protocol: [32m"http:"[39m,
+[m  username: [32m""[39m,
+[m  password: [32m""[39m,
+[m  host: [32m"127.0.0.1:9000"[39m,
+[m  hostname: [32m"127.0.0.1"[39m,
+[m  port: [32m"9000"[39m,
+[m  pathname: [32m"/menage/menage.css"[39m,
+[m  hash: [32m""[39m,
+[m  search: [32m""
+[m}
+[mmenage.css
+[mRequest {
+[m  body: Body { has: false, used: false },
+[m  hasBody: false,
+[m  headers: Headers {
+[m    accept: "text/css,*/*;q=0.1",
+[m    "accept-encoding": "gzip, deflate, br, zstd",
+[m    "accept-language": "fr-FR,fr;q=0.5",
+[m    "cache-control": "no-cache",
+[m    connection: "keep-alive",
+[m    cookie: "auth_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzMwMTI1NzY2LCJpYXQiOjE3NzYzMzAwOTU3NjYsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4
+[mQGdtYWlsLmNvbSIsIm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.ZMW2OdahbAo17xwY5S7FfgbqZI_1Ju5JRS5zq_R2rNc",
+[m    host: "127.0.0.1:9000",
+[m    pragma: "no-cache",
+[m    referer: "http://127.0.0.1:9000/menage",
+[m    "sec-ch-ua": '"Chromium";v="146", "Not-A.Brand";v="24", "Brave";v="146"',
+[m    "sec-ch-ua-mobile": "?0",
+[m    "sec-ch-ua-platform": '"Linux"',
+[m    "sec-fetch-dest": "style",
+[m    "sec-fetch-mode": "no-cors",
+[m    "sec-fetch-site": "same-origin",
+[m    "sec-gpc": "1",
+[m    "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  },
+[m  ip: "127.0.0.1",
+[m  ips: [],
+[m  method: "GET",
+[m  secure: false,
+[m  url: "http://127.0.0.1:9000/menage/menage.css",
+[m  userAgent: UserAgent {
+[m    browser: { name: "Chrome", version: "146.0.0.0", major: "146" },
+[m    cpu: { architecture: "amd64" },
+[m    device: { model: undefined, type: undefined, vendor: undefined },
+[m    engine: { name: "Blink", version: "146.0.0.0" },
+[m    os: { name: "Linux", version: "x86_64" },
+[m    ua: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  }
+[m}
+[m---------------------------------
+[m---------------------------------
+[mbasename :  menage.css
+[mdeno cwd :  /home/yannickletallec/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE
+[m---------------------------------
+[m---------------------------------
+[mURL {
+[m  href: [32m"http://127.0.0.1:9000/menage/htmx.js"[39m,
+[m  origin: [32m"http://127.0.0.1:9000"[39m,
+[m  protocol: [32m"http:"[39m,
+[m  username: [32m""[39m,
+[m  password: [32m""[39m,
+[m  host: [32m"127.0.0.1:9000"[39m,
+[m  hostname: [32m"127.0.0.1"[39m,
+[m  port: [32m"9000"[39m,
+[m  pathname: [32m"/menage/htmx.js"[39m,
+[m  hash: [32m""[39m,
+[m  search: [32m""
+[m}
+[mhtmx.js
+[mRequest {
+[m  body: Body { has: false, used: false },
+[m  hasBody: false,
+[m  headers: Headers {
+[m    accept: "*/*",
+[m    "accept-encoding": "gzip, deflate, br, zstd",
+[m    "accept-language": "fr-FR,fr;q=0.5",
+[m    "cache-control": "no-cache",
+[m    connection: "keep-alive",
+[m    cookie: "auth_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzMwMTI1NzY2LCJpYXQiOjE3NzYzMzAwOTU3NjYsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4
+[mQGdtYWlsLmNvbSIsIm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.ZMW2OdahbAo17xwY5S7FfgbqZI_1Ju5JRS5zq_R2rNc",
+[m    host: "127.0.0.1:9000",
+[m    pragma: "no-cache",
+[m    referer: "http://127.0.0.1:9000/menage",
+[m    "sec-ch-ua": '"Chromium";v="146", "Not-A.Brand";v="24", "Brave";v="146"',
+[m    "sec-ch-ua-mobile": "?0",
+[m    "sec-ch-ua-platform": '"Linux"',
+[m    "sec-fetch-dest": "script",
+[m    "sec-fetch-mode": "no-cors",
+[m    "sec-fetch-site": "same-origin",
+[m    "sec-gpc": "1",
+[m    "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  },
+[m  ip: "127.0.0.1",
+[m  ips: [],
+[m  method: "GET",
+[m  secure: false,
+[m  url: "http://127.0.0.1:9000/menage/htmx.js",
+[m  userAgent: UserAgent {
+[m    browser: { name: "Chrome", version: "146.0.0.0", major: "146" },
+[m    cpu: { architecture: "amd64" },
+[m    device: { model: undefined, type: undefined, vendor: undefined },
+[m    engine: { name: "Blink", version: "146.0.0.0" },
+[m    os: { name: "Linux", version: "x86_64" },
+[m    ua: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  }
+[m}
+[m---------------------------------
+[m---------------------------------
+[mbasename :  htmx.js
+[mdeno cwd :  /home/yannickletallec/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE
+[m---------------------------------
+[m---------------------------------
+[mURL {
+[m  href: [32m"http://127.0.0.1:9000/menage/htmx-ext-sse_2_2_4.js"[39m,
+[m  origin: [32m"http://127.0.0.1:9000"[39m,
+[m  protocol: [32m"http:"[39m,
+[m  username: [32m""[39m,
+[m  password: [32m""[39m,
+[m  host: [32m"127.0.0.1:9000"[39m,
+[m  hostname: [32m"127.0.0.1"[39m,
+[m  port: [32m"9000"[39m,
+[m  pathname: [32m"/menage/htmx-ext-sse_2_2_4.js"[39m,
+[m  hash: [32m""[39m,
+[m  search: [32m""
+[m}
+[mhtmx-ext-sse_2_2_4.js
+[mRequest {
+[m  body: Body { has: false, used: false },
+[m  hasBody: false,
+[m  headers: Headers {
+[m    accept: "*/*",
+[m    "accept-encoding": "gzip, deflate, br, zstd",
+[m    "accept-language": "fr-FR,fr;q=0.5",
+[m    "cache-control": "no-cache",
+[m    connection: "keep-alive",
+[m    cookie: "auth_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzMwMTI1NzY2LCJpYXQiOjE3NzYzMzAwOTU3NjYsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4
+[mQGdtYWlsLmNvbSIsIm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.ZMW2OdahbAo17xwY5S7FfgbqZI_1Ju5JRS5zq_R2rNc",
+[m    host: "127.0.0.1:9000",
+[m    pragma: "no-cache",
+[m    referer: "http://127.0.0.1:9000/menage",
+[m    "sec-ch-ua": '"Chromium";v="146", "Not-A.Brand";v="24", "Brave";v="146"',
+[m    "sec-ch-ua-mobile": "?0",
+[m    "sec-ch-ua-platform": '"Linux"',
+[m    "sec-fetch-dest": "script",
+[m    "sec-fetch-mode": "no-cors",
+[m    "sec-fetch-site": "same-origin",
+[m    "sec-gpc": "1",
+[m    "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  },
+[m  ip: "127.0.0.1",
+[m  ips: [],
+[m  method: "GET",
+[m  secure: false,
+[m  url: "http://127.0.0.1:9000/menage/htmx-ext-sse_2_2_4.js",
+[m  userAgent: UserAgent {
+[m    browser: { name: "Chrome", version: "146.0.0.0", major: "146" },
+[m    cpu: { architecture: "amd64" },
+[m    device: { model: undefined, type: undefined, vendor: undefined },
+[m    engine: { name: "Blink", version: "146.0.0.0" },
+[m    os: { name: "Linux", version: "x86_64" },
+[m    ua: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  }
+[m}
+[m---------------------------------
+[m---------------------------------
+[mbasename :  htmx-ext-sse_2_2_4.js
+[mdeno cwd :  /home/yannickletallec/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE
+[m---------------------------------
+[m---------------------------------
+[mURL {
+[m  href: [32m"http://127.0.0.1:9000/menage/_hyperscript@0.9.14.min.js"[39m,
+[m  origin: [32m"http://127.0.0.1:9000"[39m,
+[m  protocol: [32m"http:"[39m,
+[m  username: [32m""[39m,
+[m  password: [32m""[39m,
+[m  host: [32m"127.0.0.1:9000"[39m,
+[m  hostname: [32m"127.0.0.1"[39m,
+[m  port: [32m"9000"[39m,
+[m  pathname: [32m"/menage/_hyperscript@0.9.14.min.js"[39m,
+[m  hash: [32m""[39m,
+[m  search: [32m""
+[m}
+[m_hyperscript@0.9.14.min.js
+[mRequest {
+[m  body: Body { has: false, used: false },
+[m  hasBody: false,
+[m  headers: Headers {
+[m    accept: "*/*",
+[m    "accept-encoding": "gzip, deflate, br, zstd",
+[m    "accept-language": "fr-FR,fr;q=0.5",
+[m    "cache-control": "no-cache",
+[m    connection: "keep-alive",
+[m    cookie: "auth_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzMwMTI1NzY2LCJpYXQiOjE3NzYzMzAwOTU3NjYsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4
+[mQGdtYWlsLmNvbSIsIm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.ZMW2OdahbAo17xwY5S7FfgbqZI_1Ju5JRS5zq_R2rNc",
+[m    host: "127.0.0.1:9000",
+[m    pragma: "no-cache",
+[m    referer: "http://127.0.0.1:9000/menage",
+[m    "sec-ch-ua": '"Chromium";v="146", "Not-A.Brand";v="24", "Brave";v="146"',
+[m    "sec-ch-ua-mobile": "?0",
+[m    "sec-ch-ua-platform": '"Linux"',
+[m    "sec-fetch-dest": "script",
+[m    "sec-fetch-mode": "no-cors",
+[m    "sec-fetch-site": "same-origin",
+[m    "sec-gpc": "1",
+[m    "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  },
+[m  ip: "127.0.0.1",
+[m  ips: [],
+[m  method: "GET",
+[m  secure: false,
+[m  url: "http://127.0.0.1:9000/menage/_hyperscript@0.9.14.min.js",
+[m  userAgent: UserAgent {
+[m    browser: { name: "Chrome", version: "146.0.0.0", major: "146" },
+[m    cpu: { architecture: "amd64" },
+[m    device: { model: undefined, type: undefined, vendor: undefined },
+[m    engine: { name: "Blink", version: "146.0.0.0" },
+[m    os: { name: "Linux", version: "x86_64" },
+[m    ua: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  }
+[m}
+[m---------------------------------
+[m---------------------------------
+[mbasename :  _hyperscript@0.9.14.min.js
+[mdeno cwd :  /home/yannickletallec/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE
+[m---------------------------------
+[m---------------------------------
+[mURL {
+[m  href: [32m"http://127.0.0.1:9000/menage/x-square-fill.svg"[39m,
+[m  origin: [32m"http://127.0.0.1:9000"[39m,
+[m  protocol: [32m"http:"[39m,
+[m  username: [32m""[39m,
+[m  password: [32m""[39m,
+[m  host: [32m"127.0.0.1:9000"[39m,
+[m  hostname: [32m"127.0.0.1"[39m,
+[m  port: [32m"9000"[39m,
+[m  pathname: [32m"/menage/x-square-fill.svg"[39m,
+[m  hash: [32m""[39m,
+[m  search: [32m""
+[m}
+[mx-square-fill.svg
+[mRequest {
+[m  body: Body { has: false, used: false },
+[m  hasBody: false,
+[m  headers: Headers {
+[m    accept: "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+[m    "accept-encoding": "gzip, deflate, br, zstd",
+[m    "accept-language": "fr-FR,fr;q=0.5",
+[m    "cache-control": "no-cache",
+[m    connection: "keep-alive",
+[m    cookie: "auth_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzMwMTI1NzY2LCJpYXQiOjE3NzYzMzAwOTU3NjYsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4
+[mQGdtYWlsLmNvbSIsIm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.ZMW2OdahbAo17xwY5S7FfgbqZI_1Ju5JRS5zq_R2rNc",
+[m    host: "127.0.0.1:9000",
+[m    pragma: "no-cache",
+[m    referer: "http://127.0.0.1:9000/menage",
+[m    "sec-ch-ua": '"Chromium";v="146", "Not-A.Brand";v="24", "Brave";v="146"',
+[m    "sec-ch-ua-mobile": "?0",
+[m    "sec-ch-ua-platform": '"Linux"',
+[m    "sec-fetch-dest": "image",
+[m    "sec-fetch-mode": "no-cors",
+[m    "sec-fetch-site": "same-origin",
+[m    "sec-gpc": "1",
+[m    "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  },
+[m  ip: "127.0.0.1",
+[m  ips: [],
+[m  method: "GET",
+[m  secure: false,
+[m  url: "http://127.0.0.1:9000/menage/x-square-fill.svg",
+[m  userAgent: UserAgent {
+[m    browser: { name: "Chrome", version: "146.0.0.0", major: "146" },
+[m    cpu: { architecture: "amd64" },
+[m    device: { model: undefined, type: undefined, vendor: undefined },
+[m    engine: { name: "Blink", version: "146.0.0.0" },
+[m    os: { name: "Linux", version: "x86_64" },
+[m    ua: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  }
+[m}
+[m---------------------------------
+[m---------------------------------
+[mbasename :  x-square-fill.svg
+[mdeno cwd :  /home/yannickletallec/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE
+[m---------------------------------
+[m---------------------------------
+[mURL {
+[m  href: [32m"http://127.0.0.1:9000/.well-known/appspecific/com.chrome.devtools.json"[39m,
+[m  origin: [32m"http://127.0.0.1:9000"[39m,
+[m  protocol: [32m"http:"[39m,
+[m  username: [32m""[39m,
+[m  password: [32m""[39m,
+[m  host: [32m"127.0.0.1:9000"[39m,
+[m  hostname: [32m"127.0.0.1"[39m,
+[m  port: [32m"9000"[39m,
+[m  pathname: [32m"/.well-known/appspecific/com.chrome.devtools.json"[39m,
+[m  hash: [32m""[39m,
+[m  search: [32m""
+[m}
+[mcom.chrome.devtools.json
+[mRequest {
+[m  body: Body { has: false, used: false },
+[m  hasBody: false,
+[m  headers: Headers {
+[m    "accept-encoding": "gzip, deflate, br, zstd",
+[m    "accept-language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
+[m    "cache-control": "no-cache",
+[m    connection: "keep-alive",
+[m    cookie: "auth_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzMwMTI1NzY2LCJpYXQiOjE3NzYzMzAwOTU3NjYsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4
+[mQGdtYWlsLmNvbSIsIm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.ZMW2OdahbAo17xwY5S7FfgbqZI_1Ju5JRS5zq_R2rNc",
+[m    host: "127.0.0.1:9000",
+[m    pragma: "no-cache",
+[m    "sec-fetch-dest": "empty",
+[m    "sec-fetch-mode": "no-cors",
+[m    "sec-fetch-site": "same-origin",
+[m    "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  },
+[m  ip: "127.0.0.1",
+[m  ips: [],
+[m  method: "GET",
+[m  secure: false,
+[m  url: "http://127.0.0.1:9000/.well-known/appspecific/com.chrome.devtools.json",
+[m  userAgent: UserAgent {
+[m    browser: { name: "Chrome", version: "146.0.0.0", major: "146" },
+[m    cpu: { architecture: "amd64" },
+[m    device: { model: undefined, type: undefined, vendor: undefined },
+[m    engine: { name: "Blink", version: "146.0.0.0" },
+[m    os: { name: "Linux", version: "x86_64" },
+[m    ua: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  }
+[m}
+[m---------------------------------
+[m---------------------------------
+[mbasename :  com.chrome.devtools.json
+[mdeno cwd :  /home/yannickletallec/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE
+[m---------------------------------
+[m---------------------------------
+[mURL {
+[m  href: [32m"http://127.0.0.1:9000/menage/proprete"[39m,
+[m  origin: [32m"http://127.0.0.1:9000"[39m,
+[m  protocol: [32m"http:"[39m,
+[m  username: [32m""[39m,
+[m  password: [32m""[39m,
+[m  host: [32m"127.0.0.1:9000"[39m,
+[m  hostname: [32m"127.0.0.1"[39m,
+[m  port: [32m"9000"[39m,
+[m  pathname: [32m"/menage/proprete"[39m,
+[m  hash: [32m""[39m,
+[m  search: [32m""
+[m}
+[mproprete
+[mRequest {
+[m  body: Body { has: false, used: false },
+[m  hasBody: false,
+[m  headers: Headers {
+[m    accept: "*/*",
+[m    "accept-encoding": "gzip, deflate, br, zstd",
+[m    "accept-language": "fr-FR,fr;q=0.5",
+[m    "cache-control": "no-cache",
+[m    connection: "keep-alive",
+[m    cookie: "auth_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzMwMTI1NzY2LCJpYXQiOjE3NzYzMzAwOTU3NjYsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4
+[mQGdtYWlsLmNvbSIsIm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.ZMW2OdahbAo17xwY5S7FfgbqZI_1Ju5JRS5zq_R2rNc",
+[m    host: "127.0.0.1:9000",
+[m    "hx-current-url": "http://127.0.0.1:9000/menage",
+[m    "hx-request": "true",
+[m    "hx-trigger": "menage",
+[m    pragma: "no-cache",
+[m    referer: "http://127.0.0.1:9000/menage",
+[m    "sec-ch-ua": '"Chromium";v="146", "Not-A.Brand";v="24", "Brave";v="146"',
+[m    "sec-ch-ua-mobile": "?0",
+[m    "sec-ch-ua-platform": '"Linux"',
+[m    "sec-fetch-dest": "empty",
+[m    "sec-fetch-mode": "cors",
+[m    "sec-fetch-site": "same-origin",
+[m    "sec-gpc": "1",
+[m    "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  },
+[m  ip: "127.0.0.1",
+[m  ips: [],
+[m  method: "GET",
+[m  secure: false,
+[m  url: "http://127.0.0.1:9000/menage/proprete",
+[m  userAgent: UserAgent {
+[m    browser: { name: "Chrome", version: "146.0.0.0", major: "146" },
+[m    cpu: { architecture: "amd64" },
+[m    device: { model: undefined, type: undefined, vendor: undefined },
+[m    engine: { name: "Blink", version: "146.0.0.0" },
+[m    os: { name: "Linux", version: "x86_64" },
+[m    ua: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  }
+[m}
+[m---------------------------------
+[m---------------------------------
+[mbasename :  proprete
+[mdeno cwd :  /home/yannickletallec/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE
+[m---------- STATE FACTORY -----------------
+[m[
+[m  Layer {
+[m  methods: [],
+[m  middleware: [ [AsyncFunction (anonymous)] ],
+[m  options: {
+[m    end: false,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: true
+[m  },
+[m  paramNames: [ 0 ],
+[m  path: "/menage(.*)",
+[m  regexp: /^\/menage(.*)(?:[\/#\?](?=[]|$))?(?=[\/#\?]|[]|$)/i
+[m},
+[m  Layer {
+[m  methods: [],
+[m  middleware: [ [AsyncFunction: jwtAuth_menage] ],
+[m  options: {
+[m    end: false,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: true
+[m  },
+[m  paramNames: [ 0 ],
+[m  path: "/menage(.*)",
+[m  regexp: /^\/menage(.*)(?:[\/#\?](?=[]|$))?(?=[\/#\?]|[]|$)/i
+[m},
+[m  Layer {
+[m  methods: [],
+[m  middleware: [ [AsyncFunction: defineMenageUser] ],
+[m  options: {
+[m    end: false,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: true
+[m  },
+[m  paramNames: [ 0 ],
+[m  path: "/menage(.*)",
+[m  regexp: /^\/menage(.*)(?:[\/#\?](?=[]|$))?(?=[\/#\?]|[]|$)/i
+[m},
+[m  Layer {
+[m  methods: [ "HEAD", "GET" ],
+[m  middleware: [ [AsyncFunction (anonymous)] ],
+[m  options: {
+[m    end: undefined,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: undefined
+[m  },
+[m  paramNames: [],
+[m  path: "/menage/proprete",
+[m  regexp: /^\/menage\/proprete[\/#\?]?$/i
+[m},
+[m  Layer {
+[m  methods: [],
+[m  middleware: [ [AsyncFunction (anonymous)] ],
+[m  options: {
+[m    end: false,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: true
+[m  },
+[m  paramNames: [ 0 ],
+[m  path: "/menage(.*)",
+[m  regexp: /^\/menage(.*)(?:[\/#\?](?=[]|$))?(?=[\/#\?]|[]|$)/i
+[m}
+[m]
+[mFor each request verify JWT validity ( exept login_submit path which inject the JWT cookie )
+[m/menage/proprete
+[mREQUEST IS NOT > login_submit
+[mJWT :  eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzMwMTI1NzY2LCJpYXQiOjE3NzYzMzAwOTU3NjYsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4QGdtYWlsLmNvbSIsI
+[mm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.ZMW2OdahbAo17xwY5S7FfgbqZI_1Ju5JRS5zq_R2rNc
+[mpayload :  {
+[m  iss: [32m"menage_app"[39m,
+[m  sub: [32m"primmo_menage_user"[39m,
+[m  exp: [33m1776330125766[39m,
+[m  iat: [33m1776330095766[39m,
+[m  login: [32m"brandonchicheri928@gmail.com"[39m,
+[m  mdp: [32m"coup_de_propre"[39m,
+[m  db_name: [32m"primmo_yannick"[39m,
+[m  session_id: [32m"01KPAP2MECYY14B9G0V9HKC50T"
+[m}
+[miat / exp :  [33m1776330095766[39m [33m1776330125766[39m [33m0.008333333333333333
+[m[ OK ] : JWT Active
+[mJWT IS EXPIRED
+[m/*/*/*/*/*/*/ payload :  {
+[m  iss: [32m"menage_app"[39m,
+[m  sub: [32m"primmo_menage_user"[39m,
+[m  exp: [33m1776330125766[39m,
+[m  iat: [33m1776330095766[39m,
+[m  login: [32m"brandonchicheri928@gmail.com"[39m,
+[m  mdp: [32m"coup_de_propre"[39m,
+[m  db_name: [32m"primmo_yannick"[39m,
+[m  session_id: [32m"01KPAP2MECYY14B9G0V9HKC50T"
+[m}
+[mFUNCTION defineMenageUser
+[m[ ROUTE ] : /proprete
+[m---------------------------------
+[m---------------------------------
+[mURL {
+[m  href: [32m"http://127.0.0.1:9000/menage/menage_lister_point"[39m,
+[m  origin: [32m"http://127.0.0.1:9000"[39m,
+[m  protocol: [32m"http:"[39m,
+[m  username: [32m""[39m,
+[m  password: [32m""[39m,
+[m  host: [32m"127.0.0.1:9000"[39m,
+[m  hostname: [32m"127.0.0.1"[39m,
+[m  port: [32m"9000"[39m,
+[m  pathname: [32m"/menage/menage_lister_point"[39m,
+[m  hash: [32m""[39m,
+[m  search: [32m""
+[m}
+[mmenage_lister_point
+[mRequest {
+[m  body: Body { has: false, used: false },
+[m  hasBody: false,
+[m  headers: Headers {
+[m    accept: "*/*",
+[m    "accept-encoding": "gzip, deflate, br, zstd",
+[m    "accept-language": "fr-FR,fr;q=0.5",
+[m    "cache-control": "no-cache",
+[m    connection: "keep-alive",
+[m    cookie: "auth_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzMwMTI1NzY2LCJpYXQiOjE3NzYzMzAwOTU3NjYsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4
+[mQGdtYWlsLmNvbSIsIm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.ZMW2OdahbAo17xwY5S7FfgbqZI_1Ju5JRS5zq_R2rNc",
+[m    host: "127.0.0.1:9000",
+[m    "hx-current-url": "http://127.0.0.1:9000/menage",
+[m    "hx-request": "true",
+[m    "hx-trigger": "menage_lister_point",
+[m    pragma: "no-cache",
+[m    referer: "http://127.0.0.1:9000/menage",
+[m    "sec-ch-ua": '"Chromium";v="146", "Not-A.Brand";v="24", "Brave";v="146"',
+[m    "sec-ch-ua-mobile": "?0",
+[m    "sec-ch-ua-platform": '"Linux"',
+[m    "sec-fetch-dest": "empty",
+[m    "sec-fetch-mode": "cors",
+[m    "sec-fetch-site": "same-origin",
+[m    "sec-gpc": "1",
+[m    "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  },
+[m  ip: "127.0.0.1",
+[m  ips: [],
+[m  method: "GET",
+[m  secure: false,
+[m  url: "http://127.0.0.1:9000/menage/menage_lister_point",
+[m  userAgent: UserAgent {
+[m    browser: { name: "Chrome", version: "146.0.0.0", major: "146" },
+[m    cpu: { architecture: "amd64" },
+[m    device: { model: undefined, type: undefined, vendor: undefined },
+[m    engine: { name: "Blink", version: "146.0.0.0" },
+[m    os: { name: "Linux", version: "x86_64" },
+[m    ua: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  }
+[m}
+[m---------------------------------
+[m---------------------------------
+[mbasename :  menage_lister_point
+[mdeno cwd :  /home/yannickletallec/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE
+[m---------- STATE FACTORY -----------------
+[m[
+[m  Layer {
+[m  methods: [],
+[m  middleware: [ [AsyncFunction (anonymous)] ],
+[m  options: {
+[m    end: false,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: true
+[m  },
+[m  paramNames: [ 0 ],
+[m  path: "/menage(.*)",
+[m  regexp: /^\/menage(.*)(?:[\/#\?](?=[]|$))?(?=[\/#\?]|[]|$)/i
+[m},
+[m  Layer {
+[m  methods: [],
+[m  middleware: [ [AsyncFunction: jwtAuth_menage] ],
+[m  options: {
+[m    end: false,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: true
+[m  },
+[m  paramNames: [ 0 ],
+[m  path: "/menage(.*)",
+[m  regexp: /^\/menage(.*)(?:[\/#\?](?=[]|$))?(?=[\/#\?]|[]|$)/i
+[m},
+[m  Layer {
+[m  methods: [],
+[m  middleware: [ [AsyncFunction: defineMenageUser] ],
+[m  options: {
+[m    end: false,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: true
+[m  },
+[m  paramNames: [ 0 ],
+[m  path: "/menage(.*)",
+[m  regexp: /^\/menage(.*)(?:[\/#\?](?=[]|$))?(?=[\/#\?]|[]|$)/i
+[m},
+[m  Layer {
+[m  methods: [ "HEAD", "GET" ],
+[m  middleware: [ [AsyncFunction (anonymous)] ],
+[m  options: {
+[m    end: undefined,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: undefined
+[m  },
+[m  paramNames: [],
+[m  path: "/menage/menage_lister_point",
+[m  regexp: /^\/menage\/menage_lister_point[\/#\?]?$/i
+[m},
+[m  Layer {
+[m  methods: [],
+[m  middleware: [ [AsyncFunction (anonymous)] ],
+[m  options: {
+[m    end: false,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: true
+[m  },
+[m  paramNames: [ 0 ],
+[m  path: "/menage(.*)",
+[m  regexp: /^\/menage(.*)(?:[\/#\?](?=[]|$))?(?=[\/#\?]|[]|$)/i
+[m}
+[m]
+[mFor each request verify JWT validity ( exept login_submit path which inject the JWT cookie )
+[m/menage/menage_lister_point
+[mREQUEST IS NOT > login_submit
+[mJWT :  eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzMwMTI1NzY2LCJpYXQiOjE3NzYzMzAwOTU3NjYsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4QGdtYWlsLmNvbSIsI
+[mm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.ZMW2OdahbAo17xwY5S7FfgbqZI_1Ju5JRS5zq_R2rNc
+[mpayload :  {
+[m  iss: [32m"menage_app"[39m,
+[m  sub: [32m"primmo_menage_user"[39m,
+[m  exp: [33m1776330125766[39m,
+[m  iat: [33m1776330095766[39m,
+[m  login: [32m"brandonchicheri928@gmail.com"[39m,
+[m  mdp: [32m"coup_de_propre"[39m,
+[m  db_name: [32m"primmo_yannick"[39m,
+[m  session_id: [32m"01KPAP2MECYY14B9G0V9HKC50T"
+[m}
+[miat / exp :  [33m1776330095766[39m [33m1776330125766[39m [33m0.008333333333333333
+[m[ OK ] : JWT Active
+[mJWT IS EXPIRED
+[m/*/*/*/*/*/*/ payload :  {
+[m  iss: [32m"menage_app"[39m,
+[m  sub: [32m"primmo_menage_user"[39m,
+[m  exp: [33m1776330125766[39m,
+[m  iat: [33m1776330095766[39m,
+[m  login: [32m"brandonchicheri928@gmail.com"[39m,
+[m  mdp: [32m"coup_de_propre"[39m,
+[m  db_name: [32m"primmo_yannick"[39m,
+[m  session_id: [32m"01KPAP2MECYY14B9G0V9HKC50T"
+[m}
+[mFUNCTION defineMenageUser
+[m[ ROUTE ] : /menage_lister_point
+[m[90mundefined
+[m---------------------------------
+[m---------------------------------
+[mURL {
+[m  href: [32m"http://127.0.0.1:9000/menage/menage_detail_point/5?reaction_attendue=false"[39m,
+[m  origin: [32m"http://127.0.0.1:9000"[39m,
+[m  protocol: [32m"http:"[39m,
+[m  username: [32m""[39m,
+[m  password: [32m""[39m,
+[m  host: [32m"127.0.0.1:9000"[39m,
+[m  hostname: [32m"127.0.0.1"[39m,
+[m  port: [32m"9000"[39m,
+[m  pathname: [32m"/menage/menage_detail_point/5"[39m,
+[m  hash: [32m""[39m,
+[m  search: [32m"?reaction_attendue=false"
+[m}
+[m5
+[mRequest {
+[m  body: Body { has: false, used: false },
+[m  hasBody: false,
+[m  headers: Headers {
+[m    accept: "*/*",
+[m    "accept-encoding": "gzip, deflate, br, zstd",
+[m    "accept-language": "fr-FR,fr;q=0.5",
+[m    "cache-control": "no-cache",
+[m    connection: "keep-alive",
+[m    cookie: "auth_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzMwMTI1NzY2LCJpYXQiOjE3NzYzMzAwOTU3NjYsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4
+[mQGdtYWlsLmNvbSIsIm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.ZMW2OdahbAo17xwY5S7FfgbqZI_1Ju5JRS5zq_R2rNc",
+[m    host: "127.0.0.1:9000",
+[m    "hx-current-url": "http://127.0.0.1:9000/menage",
+[m    "hx-request": "true",
+[m    "hx-trigger": "list_item",
+[m    pragma: "no-cache",
+[m    referer: "http://127.0.0.1:9000/menage",
+[m    "sec-ch-ua": '"Chromium";v="146", "Not-A.Brand";v="24", "Brave";v="146"',
+[m    "sec-ch-ua-mobile": "?0",
+[m    "sec-ch-ua-platform": '"Linux"',
+[m    "sec-fetch-dest": "empty",
+[m    "sec-fetch-mode": "cors",
+[m    "sec-fetch-site": "same-origin",
+[m    "sec-gpc": "1",
+[m    "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  },
+[m  ip: "127.0.0.1",
+[m  ips: [],
+[m  method: "GET",
+[m  secure: false,
+[m  url: "http://127.0.0.1:9000/menage/menage_detail_point/5?reaction_attendue=false",
+[m  userAgent: UserAgent {
+[m    browser: { name: "Chrome", version: "146.0.0.0", major: "146" },
+[m    cpu: { architecture: "amd64" },
+[m    device: { model: undefined, type: undefined, vendor: undefined },
+[m    engine: { name: "Blink", version: "146.0.0.0" },
+[m    os: { name: "Linux", version: "x86_64" },
+[m    ua: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  }
+[m}
+[m---------------------------------
+[m---------------------------------
+[mbasename :  5
+[mdeno cwd :  /home/yannickletallec/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE
+[m---------- STATE FACTORY -----------------
+[m[
+[m  Layer {
+[m  methods: [],
+[m  middleware: [ [AsyncFunction (anonymous)] ],
+[m  options: {
+[m    end: false,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: true
+[m  },
+[m  paramNames: [ 0 ],
+[m  path: "/menage(.*)",
+[m  regexp: /^\/menage(.*)(?:[\/#\?](?=[]|$))?(?=[\/#\?]|[]|$)/i
+[m},
+[m  Layer {
+[m  methods: [],
+[m  middleware: [ [AsyncFunction: jwtAuth_menage] ],
+[m  options: {
+[m    end: false,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: true
+[m  },
+[m  paramNames: [ 0 ],
+[m  path: "/menage(.*)",
+[m  regexp: /^\/menage(.*)(?:[\/#\?](?=[]|$))?(?=[\/#\?]|[]|$)/i
+[m},
+[m  Layer {
+[m  methods: [],
+[m  middleware: [ [AsyncFunction: defineMenageUser] ],
+[m  options: {
+[m    end: false,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: true
+[m  },
+[m  paramNames: [ 0 ],
+[m  path: "/menage(.*)",
+[m  regexp: /^\/menage(.*)(?:[\/#\?](?=[]|$))?(?=[\/#\?]|[]|$)/i
+[m},
+[m  Layer {
+[m  methods: [ "HEAD", "GET" ],
+[m  middleware: [ [AsyncFunction (anonymous)] ],
+[m  options: {
+[m    end: undefined,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: undefined
+[m  },
+[m  paramNames: [ "id_point" ],
+[m  path: "/menage/menage_detail_point/:id_point",
+[m  regexp: /^\/menage\/menage_detail_point(?:\/([^\/#\?]+?))[\/#\?]?$/i
+[m},
+[m  Layer {
+[m  methods: [],
+[m  middleware: [ [AsyncFunction (anonymous)] ],
+[m  options: {
+[m    end: false,
+[m    sensitive: undefined,
+[m    strict: undefined,
+[m    ignoreCaptures: true
+[m  },
+[m  paramNames: [ 0 ],
+[m  path: "/menage(.*)",
+[m  regexp: /^\/menage(.*)(?:[\/#\?](?=[]|$))?(?=[\/#\?]|[]|$)/i
+[m}
+[m]
+[mFor each request verify JWT validity ( exept login_submit path which inject the JWT cookie )
+[m/menage/menage_detail_point/5
+[mREQUEST IS NOT > login_submit
+[mJWT :  eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzMwMTI1NzY2LCJpYXQiOjE3NzYzMzAwOTU3NjYsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4QGdtYWlsLmNvbSIsI
+[mm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.ZMW2OdahbAo17xwY5S7FfgbqZI_1Ju5JRS5zq_R2rNc
+[mpayload :  {
+[m  iss: [32m"menage_app"[39m,
+[m  sub: [32m"primmo_menage_user"[39m,
+[m  exp: [33m1776330125766[39m,
+[m  iat: [33m1776330095766[39m,
+[m  login: [32m"brandonchicheri928@gmail.com"[39m,
+[m  mdp: [32m"coup_de_propre"[39m,
+[m  db_name: [32m"primmo_yannick"[39m,
+[m  session_id: [32m"01KPAP2MECYY14B9G0V9HKC50T"
+[m}
+[miat / exp :  [33m1776330095766[39m [33m1776330125766[39m [33m0.008333333333333333
+[m[ OK ] : JWT Active
+[mJWT IS EXPIRED
+[m/*/*/*/*/*/*/ payload :  {
+[m  iss: [32m"menage_app"[39m,
+[m  sub: [32m"primmo_menage_user"[39m,
+[m  exp: [33m1776330125766[39m,
+[m  iat: [33m1776330095766[39m,
+[m  login: [32m"brandonchicheri928@gmail.com"[39m,
+[m  mdp: [32m"coup_de_propre"[39m,
+[m  db_name: [32m"primmo_yannick"[39m,
+[m  session_id: [32m"01KPAP2MECYY14B9G0V9HKC50T"
+[m}
+[mFUNCTION defineMenageUser
+[m[ ROUTE ] : /menage_detail_point
+[m{
+[m  id: [33m5[39m,
+[m  fk_location: [33m27[39m,
+[m  titre: [32m"Nouveau Ménage de Brandon"[39m,
+[m  ts_date: [35m2026-04-14T22:00:00.000Z[39m,
+[m  besoins_menage: [],
+[m  menage_point_statut: [32m"ouvert"[39m,
+[m  note: [32m"654"[39m,
+[m  xtra_data: [1mnull[22m,
+[m  libre_1: [1mnull[22m,
+[m  libre_2: [1mnull[22m,
+[m  libre_3: [1mnull[22m,
+[m  nom_prenom: [32m"Chicheri Brandon"[39m,
+[m  chambre: [32m"Chambre 7"[39m,
+[m  documents: [ [32m"./documents_uploaded/27/23722_1641482164_5615823.jpg"[39m ]
+[m}
+[m---------------------------------
+[m---------------------------------
+[mURL {
+[m  href: [32m"http://127.0.0.1:9000/menage/hand-thumbs-up.svg"[39m,
+[m  origin: [32m"http://127.0.0.1:9000"[39m,
+[m  protocol: [32m"http:"[39m,
+[m  username: [32m""[39m,
+[m  password: [32m""[39m,
+[m  host: [32m"127.0.0.1:9000"[39m,
+[m  hostname: [32m"127.0.0.1"[39m,
+[m  port: [32m"9000"[39m,
+[m  pathname: [32m"/menage/hand-thumbs-up.svg"[39m,
+[m  hash: [32m""[39m,
+[m  search: [32m""
+[m}
+[mhand-thumbs-up.svg
+[mRequest {
+[m  body: Body { has: false, used: false },
+[m  hasBody: false,
+[m  headers: Headers {
+[m    accept: "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+[m    "accept-encoding": "gzip, deflate, br, zstd",
+[m    "accept-language": "fr-FR,fr;q=0.5",
+[m    "cache-control": "no-cache",
+[m    connection: "keep-alive",
+[m    cookie: "auth_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzMwMTI1NzY2LCJpYXQiOjE3NzYzMzAwOTU3NjYsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4
+[mQGdtYWlsLmNvbSIsIm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.ZMW2OdahbAo17xwY5S7FfgbqZI_1Ju5JRS5zq_R2rNc",
+[m    host: "127.0.0.1:9000",
+[m    pragma: "no-cache",
+[m    referer: "http://127.0.0.1:9000/menage",
+[m    "sec-ch-ua": '"Chromium";v="146", "Not-A.Brand";v="24", "Brave";v="146"',
+[m    "sec-ch-ua-mobile": "?0",
+[m    "sec-ch-ua-platform": '"Linux"',
+[m    "sec-fetch-dest": "image",
+[m    "sec-fetch-mode": "no-cors",
+[m    "sec-fetch-site": "same-origin",
+[m    "sec-gpc": "1",
+[m    "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  },
+[m  ip: "127.0.0.1",
+[m  ips: [],
+[m  method: "GET",
+[m  secure: false,
+[m  url: "http://127.0.0.1:9000/menage/hand-thumbs-up.svg",
+[m  userAgent: UserAgent {
+[m    browser: { name: "Chrome", version: "146.0.0.0", major: "146" },
+[m    cpu: { architecture: "amd64" },
+[m    device: { model: undefined, type: undefined, vendor: undefined },
+[m    engine: { name: "Blink", version: "146.0.0.0" },
+[m    os: { name: "Linux", version: "x86_64" },
+[m    ua: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  }
+[m}
+[m---------------------------------
+[m---------------------------------
+[mbasename :  hand-thumbs-up.svg
+[mdeno cwd :  /home/yannickletallec/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE
+[m---------------------------------
+[m---------------------------------
+[mURL {
+[m  href: [32m"http://127.0.0.1:9000/menage/hand-thumbs-down.svg"[39m,
+[m  origin: [32m"http://127.0.0.1:9000"[39m,
+[m  protocol: [32m"http:"[39m,
+[m  username: [32m""[39m,
+[m  password: [32m""[39m,
+[m  host: [32m"127.0.0.1:9000"[39m,
+[m  hostname: [32m"127.0.0.1"[39m,
+[m  port: [32m"9000"[39m,
+[m  pathname: [32m"/menage/hand-thumbs-down.svg"[39m,
+[m  hash: [32m""[39m,
+[m  search: [32m""
+[m}
+[mhand-thumbs-down.svg
+[mRequest {
+[m  body: Body { has: false, used: false },
+[m  hasBody: false,
+[m  headers: Headers {
+[m    accept: "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+[m    "accept-encoding": "gzip, deflate, br, zstd",
+[m    "accept-language": "fr-FR,fr;q=0.5",
+[m    "cache-control": "no-cache",
+[m    connection: "keep-alive",
+[m    cookie: "auth_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzMwMTI1NzY2LCJpYXQiOjE3NzYzMzAwOTU3NjYsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4
+[mQGdtYWlsLmNvbSIsIm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.ZMW2OdahbAo17xwY5S7FfgbqZI_1Ju5JRS5zq_R2rNc",
+[m    host: "127.0.0.1:9000",
+[m    pragma: "no-cache",
+[m    referer: "http://127.0.0.1:9000/menage",
+[m    "sec-ch-ua": '"Chromium";v="146", "Not-A.Brand";v="24", "Brave";v="146"',
+[m    "sec-ch-ua-mobile": "?0",
+[m    "sec-ch-ua-platform": '"Linux"',
+[m    "sec-fetch-dest": "image",
+[m    "sec-fetch-mode": "no-cors",
+[m    "sec-fetch-site": "same-origin",
+[m    "sec-gpc": "1",
+[m    "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  },
+[m  ip: "127.0.0.1",
+[m  ips: [],
+[m  method: "GET",
+[m  secure: false,
+[m  url: "http://127.0.0.1:9000/menage/hand-thumbs-down.svg",
+[m  userAgent: UserAgent {
+[m    browser: { name: "Chrome", version: "146.0.0.0", major: "146" },
+[m    cpu: { architecture: "amd64" },
+[m    device: { model: undefined, type: undefined, vendor: undefined },
+[m    engine: { name: "Blink", version: "146.0.0.0" },
+[m    os: { name: "Linux", version: "x86_64" },
+[m    ua: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  }
+[m}
+[m---------------------------------
+[m---------------------------------
+[mbasename :  hand-thumbs-down.svg
+[mdeno cwd :  /home/yannickletallec/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE
+[m---------------------------------
+[m---------------------------------
+[mURL {
+[m  href: [32m"http://127.0.0.1:9000/menage/documents_uploaded/27/23722_1641482164_5615823.jpg"[39m,
+[m  origin: [32m"http://127.0.0.1:9000"[39m,
+[m  protocol: [32m"http:"[39m,
+[m  username: [32m""[39m,
+[m  password: [32m""[39m,
+[m  host: [32m"127.0.0.1:9000"[39m,
+[m  hostname: [32m"127.0.0.1"[39m,
+[m  port: [32m"9000"[39m,
+[m[m  pathname: [32m"/menage/documents_uploaded/27/23722_1641482164_5615823.jpg"[39m,
+[m  hash: [32m""[39m,
+[m  search: [32m""
+[m}
+[m23722_1641482164_5615823.jpg
+[mRequest {
+[m  body: Body { has: false, used: false },
+[m  hasBody: false,
+[m  headers: Headers {
+[m    accept: "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+[m    "accept-encoding": "gzip, deflate, br, zstd",
+[m    "accept-language": "fr-FR,fr;q=0.5",
+[m    "cache-control": "no-cache",
+[m    connection: "keep-alive",
+[m    cookie: "auth_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtZW5hZ2VfYXBwIiwic3ViIjoicHJpbW1vX21lbmFnZV91c2VyIiwiZXhwIjoxNzc2MzMwMTI1NzY2LCJpYXQiOjE3NzYzMzAwOTU3NjYsImxvZ2luIjoiYnJhbmRvbmNoaWNoZXJpOTI4
+[mQGdtYWlsLmNvbSIsIm1kcCI6ImNvdXBfZGVfcHJvcHJlIiwiZGJfbmFtZSI6InByaW1tb195YW5uaWNrIiwic2Vzc2lvbl9pZCI6IjAxS1BBUDJNRUNZWTE0QjlHMFY5SEtDNTBUIn0.ZMW2OdahbAo17xwY5S7FfgbqZI_1Ju5JRS5zq_R2rNc",
+[m    host: "127.0.0.1:9000",
+[m    pragma: "no-cache",
+[m    referer: "http://127.0.0.1:9000/menage",
+[m    "sec-ch-ua": '"Chromium";v="146", "Not-A.Brand";v="24", "Brave";v="146"',
+[m    "sec-ch-ua-mobile": "?0",
+[m    "sec-ch-ua-platform": '"Linux"',
+[m    "sec-fetch-dest": "image",
+[m    "sec-fetch-mode": "no-cors",
+[m    "sec-fetch-site": "same-origin",
+[m    "sec-gpc": "1",
+[m    "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  },
+[m  ip: "127.0.0.1",
+[m  ips: [],
+[m  method: "GET",
+[m  secure: false,
+[m  url: "http://127.0.0.1:9000/menage/documents_uploaded/27/23722_1641482164_5615823.jpg",
+[m  userAgent: UserAgent {
+[m    browser: { name: "Chrome", version: "146.0.0.0", major: "146" },
+[m    cpu: { architecture: "amd64" },
+[m    device: { model: undefined, type: undefined, vendor: undefined },
+[m    engine: { name: "Blink", version: "146.0.0.0" },
+[m    os: { name: "Linux", version: "x86_64" },
+[m    ua: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+[m  }
+[m}
+[m---------------------------------
+[m---------------------------------
+[mbasename :  23722_1641482164_5615823.jpg
+[mdeno cwd :  /home/yannickletallec/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE
+[m[ FILE TYPE ] is IMAGE
+[mdeno cwd :  /home/yannickletallec/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE
+[mfilePath :  /documents_uploaded/27/23722_1641482164_5615823.jpg
+[mfull path /home/yannickletallec/Documents/IMMO-APP/CODE/APPS/DEV/PRIMMO_BE/documents_uploaded/27/23722_1641482164_5615823.jpg
+[m^F^FFF^[^F

@@ -428,6 +428,7 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 ( 37, '2025-02-28', '[2025-02-28,2026-02-01]', '', 'AXA', '' ),
 ( 42, '2021-07-06', '[2021-07-06,2022-07-01]', '', 'Filiassur', '' ),
 ( 42, '2025-01-03', '[2025-02-01,2026-01-31]', '', 'La Banque Postale Assurance', '' ),
+( 42, '2025-01-03', '[2026-02-01,2027-01-31]', '', 'La Banque Postale Assurance', 'N° Contrat : NM24123086' ),
 ( 43, '2023-11-20', '[2023-06-01,2024-06-01]', '', 'MMA', '' ),
 ( 43, '2025-06-05', '[2025-06-01,2026-06-01]', '', 'MMA', '' ),
 ( 44, '2025-06-23', '[2025-01-01,2026-12-31]', '', 'MMA', 'MMA Pro-PME' );
@@ -529,6 +530,22 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 update reservation set est_confirme = true where id = 8; 
 
 
+-- ML / Coliving / Soares
+INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
+( 'Mr', DEFAULT, 'Employé chez Mac Donal pour payer son permis de conduire. Souhaites reprendre un BTS ds le BTP,avec une entreprise cible : Garcia.', 'Malo', 'Soares', '2007-09-20', 'soaresmalo86@gmail.com', '06 58 80 84 20', DEFAULT, 'Originaire de Mayotte. Aime le foot. Boire des bières avec ses pots. Réseau de Réunionnais.');
+INSERT INTO location ( fk_personas, fk_actif, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES
+( 59, 2, default, '[2026-04-18,]'::daterange, 340, 680, default, 50, NULL, 'Caution réglée avec 1 chèque de 340 € et 3 chèques de 130 €. Beau père employé ds une boite de BTP ( dont dératisation ).' );
+INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
+( 54, '2026-04-23', '[2026-04-24,2027-04-23]', NULL, '', 'Direct Assurance', 'contrat habitation n° 200035272016' );
+
+-- ML / Coliving / Jules Banga ...
+INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
+( 'Mr', DEFAULT, 'Employé chez Otis. En retrait ( pré séparation ? ), d''avec sa copine suite à la naissance de son bébé. Intéressé par un investissement locatif, mais investissement qui se passe mal en cours au pays ( Cameroun ). TRansfert d''argent pour les travaux mais fuites ...', 'Jules', 'BANGA KIBAMBAHERMANN', '2007-09-20', 'soaresmalo86@gmail.com', '06 58 80 84 20', DEFAULT, 'Originaire de Mayotte. Aime le foot. Boire des bières avec ses pots. Réseau de Réunionnais.');
+INSERT INTO location ( fk_personas, fk_actif, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES
+( 60, 4, default, '[2026-04-21,]'::daterange, 340, 680, default, 50, NULL, '340 € : Caution réglée en espèce. Reste 340 € au 22/04/2026.' );
+-- INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
+-- ( 55, '2026-01-15', '[2026-01-15,2027-01-01]', NULL, '', 'AXA', '' );
+
 ALTER TABLE charges DISABLE TRIGGER ALL;
 
 
@@ -574,8 +591,8 @@ INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, 
 ( 2, 1, '2025-12-15', '[2025-11-04, 2025-12-04)', 398.61, 'Energie - a4JSm000003Usam.pdf', '' ),
 ( 2, 1, '2026-01-15', '[2025-12-04,2026-01-04)', 170.29, 'Energie - a4JSm000003YCwH.pdf', '' ),
 ( 2, 1, '2026-02-06', '[2026-01-04,2026-02-04)', 709.99, '', '' ),
-( 2, 1, '2026-03-06', '[2026-02-04,2026-03-04)', 332.13, '', '' );
-
+( 2, 1, '2026-03-06', '[2026-02-04,2026-03-04)', 332.13, '', '' ),
+( 2, 1, '2026-04-06', '[2026-03-04,2026-04-04)', 298.77, '', '' );
 
 
 /*------------------------   	
@@ -598,8 +615,11 @@ INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, 
 ( 3, 1, '2025-08-18', '[2025-06-06,2025-08-06)', 172.49, NULL ),
 ( 3, 1, '2025-10-07', '[2025-08-06,2025-10-06)', 126.49, NULL ),
 ( 3, 1, '2025-12-07', '[2025-10-06,2025-12-06)', 143.16, NULL ),
-( 3, 1, '2026-02-08', '[2025-12-06,2026-02-06)', 166.62, NULL );
+( 3, 1, '2026-02-08', '[2025-12-06,2026-02-06)', 166.62, NULL ),
+( 3, 1, '2026-04-08', '[2026-02-06,2026-04-06)', 154.55, NULL );
    
+
+
    -- TEOM : pas de variation saisonnière. Indépendant du nombre d''occupant ( le plus d'occupants, le moins la charge ). Fractionnable. Donc moyenne basée sur les factures est OK.'
 INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, file_name  ) VALUES 
 ( 8888, 1, '2024-05-01', '[2023-01-01, 2023-12-31]', 1000, NULL ),

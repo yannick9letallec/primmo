@@ -15,14 +15,20 @@
 
 	<br /> 
 
-	<button id="menage_lister_point" hx-get="menage_lister_point" hx-target="body > main"> LISTER POINT(S) DE MENAGE </button>
+	<button id="menage_lister_point" 
+		hx-get="menage_lister_point" 
+		hx-target="body > main"
+		hx-push-url="true"> LISTER POINT(S) DE MENAGE </button>
 		<em> badge : réaction attendue ( la mienne / tiers ) </em>
 		<em> badge : réactions finies </em>
 		<em> présence de point non réagis  </em>
 
 	<br /> 
 
-	<button id="menage_lister_besoin" hx-get="menage_lister_besoin" hx-target="body > main" > LISTER BESOIN(S) MENAGE </button>
+	<button id="menage_lister_besoin" 
+		hx-get="menage_lister_besoin" 
+		hx-target="body > main" 
+		hx-push-url="true"> LISTER BESOIN(S) MENAGE </button>
 	<ul>
 		<li> Doit permettre de voir les photos / text </li>
 		<li> Doit permettre de réagir positivement ou négativement </li>
@@ -74,7 +80,7 @@
 
 		container.appendChild( clone )
 
-		input_date = document.querySelector( "#point_menage_date" ),
+		input_date = document.querySelector( "#point_menage_date" )
 		default_date = new Date()
 		input_date.valueAsDate = default_date
 
@@ -118,6 +124,7 @@
 
 	function emptyDialog( ev ){
 		console.log( '[ FUNCTION ] : emptyDialog' )
+
 		dialog.close()
 
 		// remove loaded content from container except from header

@@ -7,7 +7,7 @@ import { Client } from "npm:pg";
 // Template Engine ( Deno compatible )
 import { Eta } from "jsr:@bgub/eta";
 // local app
-import { jwt_generate, jwt_verify, jwtAuth_menage, defineMenageUser, executeSQL, ecrire_fichiers_sur_disque, getMenageBesoins } from "./helpers.ts";
+import { jwt_generate, jwt_verify, jwtAuth_menage, defineMenageUser, executeSQL, ecrire_fichiers_sur_disque, getMenageBesoins, getFileType } from "./helpers.ts";
 
 const html_title_fe = "PRIMMO | Gestion Locative",
 	html_title_menage = "PRIMMO | Gestion Ménage & Hygiène",
@@ -89,6 +89,13 @@ router_menage
 		console.dir( res[ 0 ])
 		console.dir( base_data.user_info )
 
+		// EXIT if any of user info values is null
+		if( Object.values( base_data.user_info ).some( ( u ) => u === null ) ){
+			// RESPONSE
+			console.log( 'PB OCCURED' )
+			return ctx.response.body = '[ ERROR ] PRIMMO - Un PB est survenu, merci de prévenir votre administrateur'
+		}
+
 		// get colocataires info
 		sql = { text: `select (t.colocataire_info).*, t.id_domaine_menage, t.label_domaine_menage, t.note_domaine_menage from menage.menage_get_colocataires_presents( $1 ) as t`,
 			values: [ base_data.user_info.id_personas ],
@@ -112,7 +119,7 @@ router_menage
 
 		let { login } = ctx.state.jwt_payload,
 			{ pg_menage } = ctx.state,
-			sql = { text: `select * from menage.lister_point_menage( $1 )`,
+			sql = { text: `select (t.details).*, t.nom_prenom, t.est_reaction_attendue, t.nb_reaction_actuel, t.nb_reaction_attendus from menage.menage_lister_point( $1 ) as t`,
 				values: [ login ],
 			}
 
@@ -129,24 +136,67 @@ router_menage
 		console.log( '[ ROUTE ] : /menage_detail_point' )
 
 		let id_point = ctx.params.id_point,
+			est_reaction_attendue = ctx.request.url.searchParams.get( 'est_reaction_attendue' ),
+			nb_reaction_actuel = ctx.request.url.searchParams.get( 'nb_reaction_actuel' ),
+			nb_reaction_attendus = ctx.request.url.searchParams.get( 'nb_reaction_attendus' ),
 			{ login } = ctx.state.jwt_payload,
 			{ pg_menage } = ctx.state,
 			sql = { text: `select  ( details ).*, nom_prenom, chambre, documents from menage.detail_point_menage( $1 )`,
 				values: [ id_point ],
+			},
+			menage_details = await executeSQL( sql, pg_menage )
+			
+			sql = { text: 'select * from menage.menage_point_obtenir_reaction( $1 )', 
+				values: [ id_point ]
 			}
+			const reactions_list = await executeSQL( sql, pg_menage )
+			console.dir( reactions_list )
 
-		base_data.detail_title = 'DETAIL COUPS DE PROPRE'
-		base_data.detail_type = 'point'
-		base_data.menage_details = await executeSQL( sql, pg_menage )
-		base_data.menage_details = base_data.menage_details[ 0 ] 
+		base_data = {
+			...base_data,
+			detail_title: 'DETAIL COUPS DE PROPRE',
+			detail_type: 'point',
+			est_reaction_attendue,
+			nb_reaction_actuel,
+			nb_reaction_attendus,
+			menage_details: menage_details[ 0 ],
+			reactions_list,
+			getFileType: getFileType
+		}
+		
 		console.dir( base_data.menage_details )
 
-		return ctx.response.body = eta.render( "menage_details.eta", base_data )
+		return ctx.response.body = await eta.renderAsync( "menage_details.eta", base_data )
+	})
+	.get( "/menage_reagir/:id_point", async ( ctx ) => {
+		console.log( '[ ROUTE ] : /menage_reagir/:id_point' )
+
+		const id_point = ctx.params.id_point,
+			{ pg_menage } = ctx.state,
+			reaction_mood = ctx.request.url.searchParams.get( 'reaction_mood' ),
+			reaction_note = ctx.request.url.searchParams.get( 'reaction_note' ),
+			id_personas = base_data.user_info.id_personas
+
+			try {
+				const sql = { 'text': 'select menage.menage_point_enregistrer_reaction( $1, $2, $3, $4 );',
+					'values': [ reaction_mood, id_personas, id_point, reaction_note ]
+				}
+				await executeSQL( sql, pg_menage )
+
+				return ctx.response.body = `<div id='notification_body' 
+						hx-on::load="afficherNotification( { msg : '[ OK ] Votre réaction a bien été enregistrée.' } ); 
+							document.getElementById( 'menage_reactions_des_tiers' ).classList.toggle( 'hidden' );">
+					</div>`
+						
+			} catch( e ){
+				console.dir( e )
+				return ctx.response.body = `<div id='notification_body' hx-on::load="afficherNotification( { msg : '[ KO ] Une erreur est survenue lors de l'enregistrement de Votre réaction.' } )"></div>`
+			}	
 	})
 	.get( "/menage_get_lister_besoin_pour_select", async ( ctx ) => {
 		console.log( '[ ROUTE ] : /menage_get_lister_besoin_pour_select' )
 
-		const { pg_menage } = ctx.state
+		const { pg_menage, base_data } = ctx.state
 
 		base_data.menage_besoin_ouvert = await getMenageBesoins( pg_menage, base_data.user_info.login )
 		console.dir( base_data.menage_besoin_ouvert )
@@ -162,11 +212,15 @@ router_menage
 				values: [ login ], 
 			}
 
-		base_data.menage_list = await executeSQL( sql, pg_menage )
+		base_data = {
+			...base_data,
+			menage_list: await executeSQL( sql, pg_menage ),
+			listing_title: 'HISTORIQUE DES BESOINS',
+			listing_type: 'besoin',
+			url_detail: 'menage_detail_besoin',
+		}
+
 		console.dir( base_data )
-		base_data.listing_title = 'HISTORIQUE DES BESOINS'
-		base_data.listing_type = 'besoin'
-		base_data.url_detail = 'menage_detail_besoin'
 
 		return ctx.response.body = eta.render( "menage_listing.eta", base_data )
 	})
@@ -462,7 +516,7 @@ app.use( async ( ctx, next ) => {
 	 const url = ctx.request.url.pathname,
 		 basename = path.basename( url ),
 		 regexp_is_img = /\.(jpg|jpeg|png|gif|webp|avif|heif|heic|bmp|tiff|tif|apng)$/gi,
-		 regexp_is_video = /\.(jpg|jpeg|png|gif|webp|avif|heif|heic|bmp|tiff|tif|apng)$/gi
+		 regexp_is_video = /\.(mp4|m4v|mov|avi|mkv|webm|flv|wmv|mpeg|mpg|3gp|ogv)$/gi;
 
 	console.log( 'basename : ', basename )
 	console.log( 'deno cwd : ', Deno.cwd() )
@@ -484,6 +538,21 @@ app.use( async ( ctx, next ) => {
 	} 
 	if( [ ...url.matchAll( regexp_is_img ) ].length > 0  ){
 		console.log( '[ FILE TYPE ] is IMAGE' )
+
+		let start_index = url.indexOf( '/documents_uploaded/' ),
+			filePath = url.slice( start_index )
+
+		console.log( 'deno cwd : ', Deno.cwd() )
+		console.log( 'filePath : ', filePath )
+		console.log( 'full path', Deno.cwd() + filePath )
+
+		await send( ctx, filePath, {
+			root: Deno.cwd()
+		})
+	}
+
+	if( [ ...url.matchAll( regexp_is_video ) ].length > 0  ){
+		console.log( '[ FILE TYPE ] is VIDEO' )
 
 		let start_index = url.indexOf( '/documents_uploaded/' ),
 			filePath = url.slice( start_index )

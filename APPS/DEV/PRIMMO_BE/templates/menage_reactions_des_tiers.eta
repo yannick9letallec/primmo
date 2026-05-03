@@ -1,0 +1,25 @@
+<br />
+<br />
+REACTION DES TIERS
+
+
+<progress id='reactions_tiers_etat' min='0' max='<%= it.nb_reaction_attendus %>' value='<%= it.nb_reaction_actuel %>'> </progress>
+(  <%= it.nb_reaction_actuel %> / <%= it.nb_reaction_attendus %> )
+
+<% it.reactions_list.forEach( ( r ) => { %>
+	<div>
+		<span>  <%= r.nom_prenom %> </span>
+
+		<% if( r.reaction_mood === null ){ %>
+			Réaction en attente ...
+		<% } else if ( r.reaction_mood ){ %>
+			<span> Thumbs Up </span>
+		<% } else { %>
+			<span></span>
+			<details> 
+				<summary>  Thumbs Down </summary>
+				<%= r.reaction_note %>
+			</details>
+		<% } %>
+	</div>
+<% }) %>

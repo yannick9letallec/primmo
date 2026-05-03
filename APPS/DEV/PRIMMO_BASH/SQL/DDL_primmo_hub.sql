@@ -184,8 +184,10 @@ COMMENT ON TABLE authz IS 'USER DATA. Table qui permet de gérer les droits d''a
 create table menage_session (
 	id char(26) default generate_ulid() primary key,
 	fk_utilisateur char( 26 ) NOT NULL REFERENCES utilisateur ON DELETE NO ACTION ON UPDATE CASCADE,
+	mdp text not null,
 	created_at timestamp without time zone default now(),
-	validity_duration interval default '7 DAY'
+	validity_duration interval default '7 DAY',
+	is_valid boolean default true
 );
 
 -- eventually a table of revoked jwt tokens
@@ -205,7 +207,7 @@ LANGUAGE plpgsql SET search_path TO public SECURITY DEFINER;
 COMMENT ON FUNCTION utilisateur_ajouter IS 'Normallement, aucun utilisateur ajouté en direct. Tous les utilisateurs Primmo doivent passer par cette fonction. Sauf : lors de la création de compte et de l''ajout du créateur du compte.';
 
 DROP FUNCTION IF EXISTS authentification cascade;
-CREATE OR REPLACE FUNCTION authentification( app text default null, login_id text default null, mdp text default null )
+CREATE OR REPLACE FUNCTION authentification( app text, login_id text, mdp text )
 RETURNS boolean as $$
 declare
 	ctx text;
@@ -241,7 +243,7 @@ END
 $$ 
 LANGUAGE plpgsql SET search_path TO public SECURITY definer;
 COMMENT ON FUNCTION authentification IS 'Appelée pour l''authentification.';
-
+select authentification( 'wilmailkrisboulou@gmail.com ')
 
 DROP FUNCTION IF EXISTS menage_creer_session cascade;
 CREATE OR REPLACE function menage_creer_session( login_id text )
@@ -252,7 +254,7 @@ declare
 	db_name text;
 begin
 	execute 
-		format ( 'insert into menage_session ( fk_utilisateur ) select id from utilisateur where login = %L returning id', login_id  ) 
+		format ( 'insert into menage_session ( fk_utilisateur, mdp ) select id, password from utilisateur where login = %L returning id', login_id  ) 
 	into sid;
 	raise notice 'SID : %', sid;
 
@@ -268,15 +270,32 @@ LANGUAGE plpgsql SET search_path TO public SECURITY DEFINER;
 COMMENT ON FUNCTION menage_creer_session IS 'Si l''authentification est OK, on crée une session pour le user.';
 
 
+DROP FUNCTION IF EXISTS menage_get_user_password_for_session cascade;
+CREATE OR REPLACE function menage_get_user_password_for_session( p_session_id text )
+returns text
+as $$
+	select mdp from menage_session where id = p_session_id;
+$$ 
+LANGUAGE sql SET search_path TO public SECURITY DEFINER;
+
+
 DROP FUNCTION IF EXISTS menage_is_session_valid cascade;
 CREATE OR REPLACE function menage_is_session_valid( sid text )
 returns boolean
 as $$
-	select now() < ( created_at + validity_duration ) from menage_session where id = sid;
+	select now() < ( created_at + validity_duration ) from menage_session where id = sid and is_valid;
 $$ 
 LANGUAGE sql SET search_path TO public SECURITY DEFINER;
 COMMENT ON FUNCTION menage_is_session_valid IS 'Dans le cadre de l''utilisation du JWT comme Token, cette table sert à stocker l''equivalent hybride d''une session et d''un refresh token.', '.';
 
+
+drop function if exists invalidateMenageSession( text );
+create or replace function invalidateMenageSession( p_sid text )
+returns boolean
+language sql set search_path to menage, primmo_bash_dev security definer
+begin atomic
+	update menage_session set is_valid = false where id = p_sid returning is_valid;
+end;
 
 DROP procedure IF EXISTS menage_attacher_privileges cascade;
 CREATE OR REPLACE procedure menage_attacher_privileges( login_id text )

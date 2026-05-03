@@ -161,7 +161,7 @@ $$
  end 
 $$ 
 STABLE LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
-
+-- select regularisation_est_pertinente( 28 );
 
 DROP FUNCTION IF EXISTS regularisation_obtenir_derniere_date( int );
 CREATE OR REPLACE FUNCTION regularisation_obtenir_derniere_date( location_id integer )
@@ -413,7 +413,7 @@ $$
 end
 $$ 
 LANGUAGE plpgsql VOLATILE SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
- SELECT regularisation_creer ( 46 ); 
+ SELECT regularisation_creer ( 28 ); 
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.regularisation_estimer_encours ( int, int ) RESTRICT;

@@ -34,15 +34,7 @@
 	
 	<main>
 		<%~ include( 'menage_partial_detail_head.eta') %>
-		<%~ include( 'menage_partial_detail_body.eta') %>
-
-		<% it.menage_details.documents.forEach( function( doc ){ %>
-			<picture>
-				<img src='<%= doc %>' type='image/*' />		
-				<source src='<%= doc %>' type='image/*' />		
-				<address> <%= doc %> </address>
-			</picture>
-		<% }) %>
+		<%~ await includeAsync( 'menage_partial_detail_body.eta') %>
 	</main>
 </section>
 

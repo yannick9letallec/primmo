@@ -2,16 +2,19 @@
 import { create, verify, getNumericDate } from "https://deno.land/x/djwt@v3.0.2/mod.ts";
 import { datetime, diffInMin, diffInMillisec } from "https://deno.land/x/ptera/mod.ts";
 
+// For filetype extraction ( more secure from buffer ). vs std lib from path ( less secure; prone to spoofing )
+import { fileTypeFromBuffer } from "npm:file-type";
 // PG
 import { Client } from "npm:pg";
 
 const secret = Deno.env.get( "jwt_secret" )
 
 export async function jwt_generate( { login, mdp, session_id, db_name } ){
-	let iat = + new Date(),
-		nb_min = 0.5
+	console.log( 'FUNCTION jwt_generate' )
 
-	let exp = iat + ( 1000 * 60 * nb_min ) // for testing ( 5 mn jwt validity )
+	let iat = getNumericDate( 0 ),
+		nb_min = 0.5,
+		exp = iat + getNumericDate( 60 * nb_min ) // for testing ( 5 mn jwt validity )
 
 	const key = await crypto.subtle.importKey(
 		"raw",
@@ -44,6 +47,8 @@ export async function jwt_generate( { login, mdp, session_id, db_name } ){
 
 
 export async function jwt_verify( jwt ){
+	console.log( 'FUNCTION jwt_verify' )
+
 	const key = await crypto.subtle.importKey(
 		"raw",
 		new TextEncoder().encode(secret),
@@ -57,11 +62,13 @@ export async function jwt_verify( jwt ){
 }
 
 export function jwt_is_expired( { iat, exp } ){
+	console.log( 'FUNCTION jwt_is_expired' )
+
 	console.log( 'iat / exp : ', iat, exp, ( exp - iat ) / 1000 / 60 / 60 )
 	// console.log( 'datetime diffinmin : ', diffInMin( datetime( iat ), datetime( exp  ) ) ) 
 
 	// JWT invalid :
-	if ( + new Date() - exp > 0 ){
+	if ( getNumericDate( 0 ) - exp > 0 ){
 		console.log( "[ KO ] : JWT Expired" )
 
 		return true
@@ -74,6 +81,8 @@ export function jwt_is_expired( { iat, exp } ){
 }
 
 export async function jwtAuth_menage ( ctx: Context, next: Next ){
+	console.log( 'FUNCTION jwtAuth_menage' )
+
 	console.log( "For each request verify JWT validity ( exept login_submit path which inject the JWT cookie )" ) 
 	console.dir( ctx.request.url.pathname ) 
 
@@ -177,6 +186,8 @@ async function remove_pg_privileges( ctx, login ){
 }
 
 export async function executeSQL( sql, sql_client ){
+	console.log( 'FUNCTION executeSQL' )
+
 	let res 
 
 	try {
@@ -189,6 +200,8 @@ export async function executeSQL( sql, sql_client ){
 }
 
 export async function ecrire_fichiers_sur_disque( files, dest_path ){
+	console.log( 'FUNCTION ecrire_fichiers_sur_disque' )
+
 	let document_str = []
 
 	for( let i in files ){
@@ -207,7 +220,21 @@ export async function ecrire_fichiers_sur_disque( files, dest_path ){
 }
 
 export async function getMenageBesoins( pg_menage, user ){
+	console.log( 'FUNCTION getMenageBesoins' )
+
 	const sql = { text: `select * from menage.menage_besoin where fk_ferme_par is null`, }
 	const res = await executeSQL( sql, pg_menage )
 	return res
+}
+
+export async function getFileType( doc ){
+	console.log( 'FUNCTION getFileType' )
+	console.dir( doc )
+
+	const buf = await Deno.readFile( doc ),
+		type = await fileTypeFromBuffer( buf )
+
+	console.dir( type )
+	return type
+
 }

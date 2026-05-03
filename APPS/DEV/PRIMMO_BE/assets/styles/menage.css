@@ -46,6 +46,43 @@ header {
 		margin-left: 35px;
 	}
 }
+/* 
+ * FORM STYLING 
+ *
+ * */
+input,
+textarea,
+button,
+select {
+  font: inherit;
+}
+input:not([type="checkbox"]):not([type="radio"]),
+input,
+textarea,
+select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 12px;
+  background: white;
+  outline: none;
+}
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
+}
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: yellow;
+}
+/* END */
+
+#notification_body {
+	text-align: center; 
+	padding: 10px;
+}
 #user_info {
 	text-align: right;
 }
