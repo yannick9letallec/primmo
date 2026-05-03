@@ -748,11 +748,11 @@ $$
 	end loop;
  end
 $$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security DEFINER STRICT;
-select primmo_bash_dev.quittance_generer( 1000 );
-select concat( periode_couverte, '-01' )::date from quittance where fk_location = 47 order by id desc limit 1;
-select TO_CHAR( '2026-04-01'::date, 'YYYY-MM'); 
-select TO_CHAR( current_date, 'YYYY-MM'); 
-select TO_CHAR( '2025-04-26'::date, 'YYYY-MM') = TO_CHAR( current_date, 'YYYY-MM');
+-- select primmo_bash_dev.quittance_generer( 1000 );
+-- select concat( periode_couverte, '-01' )::date from quittance where fk_location = 47 order by id desc limit 1;
+-- select TO_CHAR( '2026-04-01'::date, 'YYYY-MM'); 
+-- select TO_CHAR( current_date, 'YYYY-MM'); 
+-- select TO_CHAR( '2025-04-26'::date, 'YYYY-MM') = TO_CHAR( current_date, 'YYYY-MM');
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.quittance_statut_from_gum( ) CASCADE;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_statut_from_gum( ) RETURNS TABLE( statut TEXT )

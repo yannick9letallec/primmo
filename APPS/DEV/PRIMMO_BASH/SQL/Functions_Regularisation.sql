@@ -413,7 +413,7 @@ $$
 end
 $$ 
 LANGUAGE plpgsql VOLATILE SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
- SELECT regularisation_creer ( 28 ); 
+ --SELECT regularisation_creer ( 28 ); 
 
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.regularisation_estimer_encours ( int, int ) RESTRICT;
@@ -457,8 +457,8 @@ BEGIN
 END
 $$ language plpgsql volatile SET search_path TO primmo_bash_dev SECURITY DEFINER called on null input;
 comment on function regularisation_estimer_encours( int, int ) is 'Point d''entrée pour l''estimation de la situation au vu des charges / provisions. Gère 3 Granularitées : locataire, 1 bien, n biens ( patrimoine éligible = prop = charges_recuperables )';
-SELECT primmo_bash_dev.regularisation_estimer_encours( id_location => 46 ) as "credit bailleur sur provision";
-SELECT primmo_bash_dev.regularisation_estimer_encours( id_bien => 2 ) as "credit bailleur sur provision";
+-- SELECT primmo_bash_dev.regularisation_estimer_encours( id_location => 46 ) as "credit bailleur sur provision";
+-- SELECT primmo_bash_dev.regularisation_estimer_encours( id_bien => 2 ) as "credit bailleur sur provision";
 
 
 /*
@@ -1148,7 +1148,7 @@ COMMENT ON FUNCTION primmo_bash_dev.regularisation_date_optimale_cloture( int ) 
 			on s''ajoute une marge ( paramétrée dans le code à 30j )
 	  
 ';
-SELECT regularisation_date_optimale_cloture( 46 );
+-- SELECT regularisation_date_optimale_cloture( 46 );
 
 
 DROP FUNCTION IF EXISTS regularisation_creer_depuis_cron( int, text, bigint );

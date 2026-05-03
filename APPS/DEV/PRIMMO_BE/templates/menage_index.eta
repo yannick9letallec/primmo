@@ -1,6 +1,6 @@
 <% layout( "./base_menage.eta", { html_title_menage: it.html_title_menage, user_info: it.user_info, colocataires: it.user_info.colocataires } ) %>
 
-<div  hx-push-url="false">
+<div class="menage-nav" hx-push-url="false">
 	<div class='nav'>
 		<button id='menage' hx-get='proprete' hx-target='body > main' hx-push-url="true"> PROPRETE </button>
 	</div>
@@ -13,5 +13,4 @@
 		<button id='reporting' hx-get='reporting' hx-target='body > main'> REPORTING </button>
 	</div>
 </div>
-
 

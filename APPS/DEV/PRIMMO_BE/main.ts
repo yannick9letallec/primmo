@@ -7,7 +7,17 @@ import { Client } from "npm:pg";
 // Template Engine ( Deno compatible )
 import { Eta } from "jsr:@bgub/eta";
 // local app
-import { jwt_generate, jwt_verify, jwtAuth_menage, defineMenageUser, executeSQL, ecrire_fichiers_sur_disque, getMenageBesoins, getFileType } from "./helpers.ts";
+import { jwt_generate, 
+	jwt_verify, 
+	jwtAuth_menage, 
+	defineUserInfo, 
+	defineDBMenageUser, 
+	executeSQL, 
+	ecrire_fichiers_sur_disque, 
+	getMenageBesoins, 
+	getFileType,
+	invalidateMenageSession
+} from "./helpers.ts";
 
 const html_title_fe = "PRIMMO | Gestion Locative",
 	html_title_menage = "PRIMMO | Gestion Ménage & Hygiène",
@@ -23,13 +33,14 @@ const html_title_fe = "PRIMMO | Gestion Locative",
 
 const year = new Date().getFullYear()
 
-let base_data 
 function setBaseData(){
-	base_data = { html_title_menage, year }
+	console.log( '[ FUNCTION ] [ setBaseData ]' )
+	return { html_title_menage, year }
 }
-setBaseData()
 
-const app = new Application()
+const app = new Application( { keys: [ 'qsd_#123*)-' ] } )
+//
+
 
 let event;
 
@@ -54,21 +65,48 @@ await pg_hub.query( 'listen menage' );
 
 const router_menage = new Router( { prefix: '/menage' } )
 
+app.use( async ( ctx, next ) => {
+	console.log( '[ OAK MIDDLEWARE ] [ trailing_slash_sanitizer ]' )
+	
+	 const pathname = ctx.request.url.pathname
+	 if( pathname.length > 1 && pathname.endsWith( '/' ) ) {
+		ctx.response.status = 308
+  		ctx.response.headers.set(
+  			"Location",
+  			pathname.slice(0, -1)
+  		)
+  		return
+	 }
+	
+	await next()
+})
 router_menage.use( async ( ctx, next ) => {
-	console.log( "---------- STATE FACTORY -----------------" )
+	console.log( '[ OAK MIDDLEWARE ] [ set_base_data ]' )
+
+	ctx.state.base_data = setBaseData()
+	await next()
+})
+router_menage.use( async ( ctx, next ) => {
+	console.log( '[ OAK MIDDLEWARE ] [ state_factory ]' )
+
+	console.log( ctx.request.url )
 	console.log( ctx.matched )
 
-	ctx.state.pg_hub = pg_hub
 	ctx.state.eta = eta
-	ctx.state.base_data = base_data 
-
+	
+	if( await ctx.cookies.get( 'auth_token' ) ){
+		ctx.state.pg_hub = pg_hub
+	} else {
+		ctx.state.base_data = setBaseData() 
+	}
 	await next()
 })
 router_menage.use( jwtAuth_menage )
-router_menage.use( defineMenageUser )
+router_menage.use( defineDBMenageUser )
+router_menage.use( defineUserInfo )
 router_menage
 	.get( "/", async ( ctx ) => {
-		console.log( "::::::::::::::::::::::::::: base path ' / ' " )
+		console.log( '[ OAK ROUTES ] [ GET /menage/ ]' )
 
 		let { login } = ctx.state.jwt_payload,
 			{ pg_menage } = ctx.state,
@@ -76,21 +114,18 @@ router_menage
 
 		console.log( ':::::::::::::::::::::::::::', login )
 
-		// get user info
-		sql = { text: `select id_personas, nom, prenom, lieu, id_actif, label_actif, id_menage_domaine, label_menage_domaine, note_menage_domaine from menage.menage_get_user_infos( $1 )`,
-			values: [ login ],
-		}
+		// // get user info
+		// sql = { text: `select id_personas, nom, prenom, lieu, id_actif, label_actif, id_menage_domaine, label_menage_domaine, note_menage_domaine from menage.menage_get_user_infos( $1 )`,
+		// 	values: [ login ],
+		// }
 		// t( lieu TEXT, nom TEXT, prenom TEXT, id_actif int, date_entree date, label_actif TEXT, total_provisions_reglees NUMERIC, nb_regul int, id_menage_domaine int, label_menage_domaine text, note_menage_domaine text )`,
 
-		res = await executeSQL( sql, pg_menage )
-		base_data.user_info = res[ 0 ]
 
-		console.log( '1 : ___________________________' )
-		console.dir( res[ 0 ])
-		console.dir( base_data.user_info )
+		console.log( '1.1 : ___________________________' )
+		console.dir( ctx.state.base_data.user_info )
 
 		// EXIT if any of user info values is null
-		if( Object.values( base_data.user_info ).some( ( u ) => u === null ) ){
+		if( Object.values( ctx.state.base_data.user_info ).some( ( u ) => u === null ) ){
 			// RESPONSE
 			console.log( 'PB OCCURED' )
 			return ctx.response.body = '[ ERROR ] PRIMMO - Un PB est survenu, merci de prévenir votre administrateur'
@@ -98,24 +133,23 @@ router_menage
 
 		// get colocataires info
 		sql = { text: `select (t.colocataire_info).*, t.id_domaine_menage, t.label_domaine_menage, t.note_domaine_menage from menage.menage_get_colocataires_presents( $1 ) as t`,
-			values: [ base_data.user_info.id_personas ],
+			values: [ ctx.state.base_data.user_info.id_personas ],
 		}
 
-		base_data.user_info.colocataires= await executeSQL( sql, pg_menage )
+		ctx.state.base_data.user_info.colocataires= await executeSQL( sql, pg_menage )
 
 		console.log( '2 : ___________________________' )
-		console.dir( base_data.user_info.colocataires )
-
+		console.dir( ctx.state.base_data.user_info.colocataires )
 		
 		// t( lieu TEXT, nom TEXT, prenom TEXT, id_actif int, date_entree date, label_actif TEXT, total_provisions_reglees NUMERIC, nb_regul int, id_menage_domaine int, label_menage_domaine text, note_menage_domaine text )`,
-		return ctx.response.body = eta.render( "menage_index.eta", base_data )
+		return ctx.response.body = eta.render( "menage_index.eta", ctx.state.base_data )
 	})
 	.get( "/proprete", async ( ctx ) => {
-		console.log( '[ ROUTE ] : /proprete' )
-		return ctx.response.body = eta.render( "menage_proprete.eta", base_data )
+		console.log( '[ OAK ROUTES ] [ GET /menage/proprete ]' )
+		return ctx.response.body = eta.render( "menage_proprete.eta", ctx.state.base_data )
 	})
 	.get( "/menage_lister_point", async ( ctx ) => {
-		console.log( '[ ROUTE ] : /menage_lister_point' )
+		console.log( '[ OAK ROUTES ] [ GET /menage/menage_lister_point ]' )
 
 		let { login } = ctx.state.jwt_payload,
 			{ pg_menage } = ctx.state,
@@ -123,17 +157,19 @@ router_menage
 				values: [ login ],
 			}
 
-		base_data.menage_list = await executeSQL( sql, pg_menage )
-		base_data.listing_title = 'HISTORIQUE DES COUPS DE PROPRE'
-		base_data.listing_type = 'point'
-		base_data.url_detail = 'menage_detail_point'
+		ctx.state.base_data = {
+			...ctx.state.base_data,
+			menage_list: await executeSQL( sql, pg_menage ),
+			listing_title: 'HISTORIQUE DES COUPS DE PROPRE',
+			listing_type: 'point',
+			url_detail: 'menage_detail_point'
+		}
+		console.dir( ctx.state.base_data.points_menage_list )
 
-		console.dir( base_data.points_menage_list )
-
-		return ctx.response.body = eta.render( "menage_listing.eta", base_data )
+		return ctx.response.body = eta.render( "menage_listing.eta", ctx.state.base_data )
 	})
 	.get( "/menage_detail_point/:id_point", async ( ctx ) => {
-		console.log( '[ ROUTE ] : /menage_detail_point' )
+		console.log( '[ OAK ROUTES ] [ GET /menage/menage_detail_point/:id_point ]' )
 
 		let id_point = ctx.params.id_point,
 			est_reaction_attendue = ctx.request.url.searchParams.get( 'est_reaction_attendue' ),
@@ -152,8 +188,8 @@ router_menage
 			const reactions_list = await executeSQL( sql, pg_menage )
 			console.dir( reactions_list )
 
-		base_data = {
-			...base_data,
+		ctx.state.base_data = {
+			...ctx.state.base_data,
 			detail_title: 'DETAIL COUPS DE PROPRE',
 			detail_type: 'point',
 			est_reaction_attendue,
@@ -164,18 +200,18 @@ router_menage
 			getFileType: getFileType
 		}
 		
-		console.dir( base_data.menage_details )
+		console.dir( ctx.state.base_data.menage_details )
 
-		return ctx.response.body = await eta.renderAsync( "menage_details.eta", base_data )
+		return ctx.response.body = await eta.renderAsync( "menage_details.eta", ctx.state.base_data )
 	})
 	.get( "/menage_reagir/:id_point", async ( ctx ) => {
-		console.log( '[ ROUTE ] : /menage_reagir/:id_point' )
+		console.log( '[ OAK ROUTES ] [ GET /menage/menage_reagir/:id_point ]' )
 
 		const id_point = ctx.params.id_point,
 			{ pg_menage } = ctx.state,
 			reaction_mood = ctx.request.url.searchParams.get( 'reaction_mood' ),
 			reaction_note = ctx.request.url.searchParams.get( 'reaction_note' ),
-			id_personas = base_data.user_info.id_personas
+			id_personas = ctx.state.base_data.user_info.id_personas
 
 			try {
 				const sql = { 'text': 'select menage.menage_point_enregistrer_reaction( $1, $2, $3, $4 );',
@@ -194,17 +230,17 @@ router_menage
 			}	
 	})
 	.get( "/menage_get_lister_besoin_pour_select", async ( ctx ) => {
-		console.log( '[ ROUTE ] : /menage_get_lister_besoin_pour_select' )
+		console.log( '[ OAK ROUTES ] [ GET /menage/menage_get_lister_besoin_pour_select ]' )
 
-		const { pg_menage, base_data } = ctx.state
+		const { pg_menage } = ctx.state
 
-		base_data.menage_besoin_ouvert = await getMenageBesoins( pg_menage, base_data.user_info.login )
-		console.dir( base_data.menage_besoin_ouvert )
+		ctx.state.base_data.menage_besoin_ouvert = await getMenageBesoins( pg_menage, ctx.state.base_data.user_info.login )
+		console.dir( ctx.state.base_data.menage_besoin_ouvert )
 
-		return ctx.response.body = eta.render( 'menage_partial_besoin_listing_pour_select.eta', base_data)
+		return ctx.response.body = eta.render( 'menage_partial_besoin_listing_pour_select.eta', ctx.state.base_data)
 	})
 	.get( "/menage_lister_besoin", async ( ctx ) => {
-		console.log( '[ ROUTE ] : /menage_lister_besoin' )
+		console.log( '[ OAK ROUTES ] [ GET /menage/menage_lister_besoin ]' )
 
 		let { login } = ctx.state.jwt_payload,
 			{ pg_menage } = ctx.state,
@@ -212,20 +248,20 @@ router_menage
 				values: [ login ], 
 			}
 
-		base_data = {
-			...base_data,
+		ctx.state.base_data = {
+			...ctx.state.base_data,
 			menage_list: await executeSQL( sql, pg_menage ),
 			listing_title: 'HISTORIQUE DES BESOINS',
 			listing_type: 'besoin',
 			url_detail: 'menage_detail_besoin',
 		}
 
-		console.dir( base_data )
+		console.dir( ctx.state.base_data )
 
-		return ctx.response.body = eta.render( "menage_listing.eta", base_data )
+		return ctx.response.body = eta.render( "menage_listing.eta", ctx.state.base_data )
 	})
 	.get( "/menage_detail_besoin/:id_besoin", async ( ctx ) => {
-		console.log( '[ ROUTE ] : /menage_detail_besoin' )
+		console.log( '[ OAK ROUTES ] [ GET /menage/menage_detail_besoin/:id_besoin ]' )
 
 		let id_besoin = ctx.params.id_besoin,
 			{ login } = ctx.state.jwt_payload,
@@ -234,28 +270,37 @@ router_menage
 				values: [ id_besoin ],
 			}
 
-		base_data.detail_title = 'DETAIL COUP DE PROPRE DEMANDE'
-		base_data.detail_type = 'besoin'
-		base_data.menage_details = await executeSQL( sql, pg_menage )
-		base_data.menage_details = base_data.menage_details[ 0 ] 
-		console.dir( base_data.menage_details )
+		ctx.state.base_data = {
+			...ctx.state.base_data,
+			detail_title: 'DETAIL COUP DE PROPRE DEMANDE',
+			detail_type: 'besoin',
+			menage_details: await executeSQL( sql, pg_menage ),
+		}
 
-		return ctx.response.body = eta.render( "menage_details.eta", base_data )
+		let menage_details = ctx.state.base_data.menage_details[ 0 ] 
+
+		console.dir( ctx.state.base_data.menage_details )
+
+		return ctx.response.body = eta.render( "menage_details.eta", ctx.state.base_data )
 	})
 	.get( "/consommable", async ( ctx ) => {
-		console.log( '[ ROUTE ] : /consommable' )
-		return ctx.response.body = eta.render( "menage_consommable.eta", base_data )
+		console.log( '[ OAK ROUTES ] [ GET /menage/consommable ]' )
+		return ctx.response.body = eta.render( "menage_consommable.eta", ctx.state.base_data )
 	})
 	.get( "/logout", async ( ctx ) => {
-		console.log( 'LOGOUT' )
+		console.log( '[ OAK ROUTES ] [ GET /menage/logout ]' )
+		const { session_id } = ctx.state.jwt_payload
 
-		setBaseData()
+		await invalidateMenageSession( pg_hub, session_id )
+
+		ctx.state.base_data = setBaseData()
 
 		await ctx.cookies.delete( 'auth_token' )
 		ctx.response.headers.set('HX-redirect', '/menage')
-		// return  ctx.response.body = eta.render( "menage_login.eta", base_data )
+		// return  ctx.response.body = eta.render( "menage_login.eta", ctx.state.base_data )
 	})
 	.post( "/login_submit", async ( ctx ) => {
+		console.log( '[ OAK ROUTES ] [ POST /menage/login_submit ]' )
 		let res, sql, values, session_id, db_name, initial_payload
 
 		console.log( '### \n ### \n ###' )
@@ -279,7 +324,6 @@ router_menage
 		console.log( '------ :: ', res.rows[0], '-' ) 
 		authentified = res.rows[ 0 ].authentification 
 
-
 		// with htmx response type alter swapping target ( 
 		// 	- auth ko = msg
 		// 	- auth ok = reload body 
@@ -302,7 +346,6 @@ router_menage
 
 			initial_payload = {
 				login, 
-				mdp, 
 				session_id, 
 				db_name 
 			}
@@ -310,10 +353,13 @@ router_menage
 
 			console.log( 'key : >> ', key, ', jwt : >> ', jwt, ', session_id : ', session_id  )
 
-			ctx.response.headers.set(
-  				"Set-Cookie",
-				`auth_token=${jwt}; HttpOnly; Secure; SameSite=Strict; Path=/`
-			)
+			await ctx.cookies.set( 'auth_token', jwt, {
+				httpOnly: true,
+				secure: false,
+				sameSite: 'lax',
+				path: '/',
+				signed: true
+			})
 			ctx.response.headers.set('HX-redirect', '/menage')
 		} else {
 			ctx.response.headers.set('HX-retarget', '#form_msg')
@@ -322,25 +368,28 @@ router_menage
 		}
 	})
 	.get( "/mdp_envoi", ( ctx ) => {
+		console.log( '[ OAK ROUTES ] [ GET /menage/mdp_envoi ]' )
 		// TODO :: si l'email existe, récupérer le mdp definit pour le bien en colocation et l'envoyer par email ...
 		// Intégration BDD ...
 		console.dir( ctx )
-		ctx.response.body = eta.render( "menage_mdp_envoi.eta", base_data )
+		ctx.response.body = eta.render( "menage_mdp_envoi.eta", ctx.state.base_data )
 	})
 	.get( "/mdp_reset", ( ctx ) => {
+		console.log( '[ OAK ROUTES ] [ GET /menage/mdp_reset ]' )
 		// TODO :: si l'email existe, récupérer le mdp definit pour le bien en colocation et l'envoyer par email ...
 		// Intégration BDD ...
 		console.dir( ctx )
-		ctx.response.body = eta.render( "menage_mdp_reset.eta", base_data )
+		ctx.response.body = eta.render( "menage_mdp_reset.eta", ctx.state.base_data )
 	})
 	.post( "/mdp_reset", ( ctx ) => {
+		console.log( '[ OAK ROUTES ] [ POST /menage/mdp_reset ]' )
 		// TODO :: si l'email existe, récupérer le mdp definit pour le bien en colocation et l'envoyer par email ...
 		// Intégration BDD ...
 		console.dir( ctx )
 		// gérer le changement en BDD et le retour UX
 	})
 	.post("/creer_point_submit", async ( ctx: Context ) => {
-		console.log( 'FORM CREER POINT') 
+		console.log( '[ OAK ROUTES ] [ POST /menage/creer_point_submit ]' )
 
 		try {
 			const { login } = ctx.state.jwt_payload 
@@ -393,6 +442,7 @@ router_menage
 	})
 	// dead route
 	.post("/form_creer_point_validate", async ( ctx: Context ) => {
+		console.log( '[ OAK ROUTES ] [ POST /menage/form_creer_point_validate ]' )
 		console.dir( ctx )
 		const form = await ctx.request.body.formData()
 		const d = form.get( 'point_menage_date' )
@@ -413,7 +463,7 @@ router_menage
 		}
 	})
 	.post("/menage_besoin_submit", async ( ctx: Context ) => {
-		console.log( 'FORM SOULEVER POINT' )
+		console.log( '[ OAK ROUTES ] [ POST /menage/menage_besoin_submit ]' )
 
 		try {
 			const { login } = ctx.state.jwt_payload 
@@ -460,12 +510,13 @@ router_menage
 
 	})
 	.get("/get_user_infos", async ( ctx: Context ) => {
+		console.log( '[ OAK ROUTES ] [ GET /menage/get_user_infos ]' )
 	})
 	.get("/sse", async ( ctx: Context ) => {
-		console.log( 'Welcome to the SSE route' )
+		console.log( '[ OAK ROUTES ] [ GET /menage/sse ]' )
 		const target = await ctx.sendEvents()
 
-		pg.on( 'notification', ( msg ) => {
+		pg_hub.on( 'notification', ( msg ) => {
 			console.log("🔔 notification:", msg.channel, msg.payload);
 
 			const id = JSON.parse( msg.payload ).id
@@ -494,10 +545,14 @@ router_menage
 		})
 	})
 	.get( "/test", async ( ctx ) => {
+		console.log( '[ OAK ROUTES ] [ GET /menage/test ]' )
 		ctx.response.body = '<p> Some Paraph Text </p>'
 		// eta.render( "menage_login.eta", { html_title_menage } )
 	})
-router_menage.use( async () => {
+router_menage.use( async ( ctx ) => {
+	console.log( '[ OAK MIDDLEWARE ] [ release_pg_menage ]' )
+	
+	const { pg_menage } = ctx.state
 	await pg_menage.release();
 })
 // <blockquote> This commes from space baby </blockquote>
@@ -505,6 +560,7 @@ router_menage.use( async () => {
 
 // MIDDLEWARES
 app.use( async ( ctx, next ) => {
+	console.log( '[ OAK MIDDLEWARE ] [ static_assets_and_request_logger ]' )
 	console.log( '---------------------------------' )
 	console.log( '---------------------------------' )
 	console.log( ctx.request.url )

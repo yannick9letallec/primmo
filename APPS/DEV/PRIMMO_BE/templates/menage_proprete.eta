@@ -1,40 +1,97 @@
-<div id="logged" hx-push-url="false">
-	<button id="voir_colocataires"> Vos Colocataires </button>
+<div id="logged" class="proprete-dashboard" hx-push-url="false">
+	<section class="proprete-hero">
+		<div>
+			<p class="eyebrow">Propreté partagée</p>
+			<h2>Un espace clair pour garder le logement en ordre.</h2>
+			<p class="proprete-copy">Créez une action, signalez un besoin ou consultez l'historique sans perdre le fil des réactions attendues.</p>
+		</div>
 
-	<br /> 
+		<div class="proprete-summary">
+			<div>
+				<strong>Points</strong>
+				<span>actions réalisées</span>
+			</div>
+			<div>
+				<strong>Besoins</strong>
+				<span>situations à traiter</span>
+			</div>
+			<div>
+				<strong>Réactions</strong>
+				<span>validation collective</span>
+			</div>
+		</div>
+	</section>
 
-	<button> Choisir un domaine ( temps ou royaume, si première visite ) </button>
+	<section class="proprete-command-center">
+		<div class="section-heading">
+			<p class="eyebrow">Actions rapides</p>
+			<h3>Que voulez-vous faire ?</h3>
+		</div>
 
-	<br /> 
+		<div class="action-grid">
+			<button id="menage_creer_point" class="action-card action-card-primary">
+				<img src="plus-circle.svg" alt="" width="22" height="22">
+				<span>
+					<strong>Ajouter un point</strong>
+					<small>Déclarer une action de ménage réalisée.</small>
+				</span>
+			</button>
 
-	<button id="menage_creer_point"> Créer point </button>  
+			<button id="menage_soulever_besoin" class="action-card">
+				<img src="exclamation-circle.svg" alt="" width="22" height="22">
+				<span>
+					<strong>Signaler un besoin</strong>
+					<small>Informer les colocataires d'une situation à traiter.</small>
+				</span>
+			</button>
 
-	<br /> 
+			<button id="menage_lister_point" class="action-card"
+				hx-get="menage_lister_point"
+				hx-target="body > main"
+				hx-push-url="true">
+				<img src="check2-circle.svg" alt="" width="22" height="22">
+				<span>
+					<strong>Voir les points</strong>
+					<small>Historique, réactions attendues et progression.</small>
+				</span>
+			</button>
 
-	<button id="menage_soulever_besoin"> Soulever un besoin </button> 
+			<button id="menage_lister_besoin" class="action-card"
+				hx-get="menage_lister_besoin"
+				hx-target="body > main"
+				hx-push-url="true">
+				<img src="list-check.svg" alt="" width="22" height="22">
+				<span>
+					<strong>Voir les besoins</strong>
+					<small>Prioriser et transformer un besoin en point.</small>
+				</span>
+			</button>
+		</div>
+	</section>
 
-	<br /> 
+	<aside class="proprete-panel">
+		<div class="section-heading">
+			<p class="eyebrow">Pilotage</p>
+			<h3>Repères utiles</h3>
+		</div>
 
-	<button id="menage_lister_point" 
-		hx-get="menage_lister_point" 
-		hx-target="body > main"
-		hx-push-url="true"> LISTER POINT(S) DE MENAGE </button>
-		<em> badge : réaction attendue ( la mienne / tiers ) </em>
-		<em> badge : réactions finies </em>
-		<em> présence de point non réagis  </em>
+		<ul>
+			<li>Une réaction attendue signale une validation à donner.</li>
+			<li>La progression indique combien de colocataires ont répondu.</li>
+			<li>Un besoin peut être traité directement depuis sa liste.</li>
+		</ul>
 
-	<br /> 
-
-	<button id="menage_lister_besoin" 
-		hx-get="menage_lister_besoin" 
-		hx-target="body > main" 
-		hx-push-url="true"> LISTER BESOIN(S) MENAGE </button>
-	<ul>
-		<li> Doit permettre de voir les photos / text </li>
-		<li> Doit permettre de réagir positivement ou négativement </li>
-		<li> VOIR LES REACTION ( date / nom_prenom ) </li>
-		<li> Réactions sont modifiables : objectif : que le point soit OK </li>
-	</ul>
+		<div class="secondary-actions">
+			<button id="voir_colocataires" class="secondary-action">
+				<img src="people.svg" alt="" width="18" height="18">
+				<span>Colocataires</span>
+			</button>
+			<button class="secondary-action">
+				<img src="sliders2.svg" alt="" width="18" height="18">
+				<span>Domaine</span>
+			</button>
+		</div>
+	</aside>
 </div>
 <script type="text/javascript" defer>
 	but_voir_colocataires = document.getElementById( "voir_colocataires" )
@@ -42,12 +99,12 @@
 	but_menage_soulever_besoin = document.getElementById( "menage_soulever_besoin" )
 	but_lister_point = document.getElementById( "menage_lister_point" )
 	but_lister_besoin = document.getElementById( "menage_lister_besoin" )
-	dialog = document.querySelector( "dialog" )
-	container = document.getElementById( "container" ),
 	fermer_popup = document.getElementById( "fermer_popup" )
 
-
 	but_voir_colocataires.addEventListener( 'click', () => {
+		container = document.getElementById( "container" ),
+		  dialog = document.getElementsByTagName( "dialog" )[ 0 ]
+
 		container.querySelector( '#container_title' ).innerHTML =  'Vos Colocataires Actuels :' 
 
 		let tpl_colocataires_lister = document.querySelector( "#colocataires_lister" ),
@@ -60,6 +117,7 @@
 
 		htmx.process( container )
 
+		dialog.addEventListener( 'cancel', emptyDialog )
 		dialog.showModal()
 	})
 
@@ -68,6 +126,7 @@
 		console.log( '[ FUNCTION ] : afficherFormCreerPoint' )
 		console.log( data )
  
+		container = document.getElementById( "container" ),
 		container.querySelector( '#container_title' ).innerHTML =  'Ajouter un point de ménage : ' 
 
 		event.stopPropagation()
@@ -80,12 +139,13 @@
 
 		container.appendChild( clone )
 
-		input_date = document.querySelector( "#point_menage_date" )
-		default_date = new Date()
-		input_date.valueAsDate = default_date
+		let input_date = document.querySelector( "#point_menage_date" )
+		input_date.valueAsDate = new Date()
 
 		htmx.process( container )
 
+		dialog = document.getElementsByTagName( "dialog" )[ 0 ],
+		dialog.addEventListener( 'cancel', emptyDialog )
 		dialog.showModal()
 
 		if( data.id_besoin ){
@@ -103,6 +163,7 @@
 	function afficherFormCreerBesoin () {
 		console.log( '[ FUNCTION ] : afficherFormCreerBesoin' )
 
+		container = document.getElementById( "container" ),
 		container.querySelector( '#container_title' ).innerHTML =  'Soulever un point de ménage : ' 
 
 		let tpl_menage_soulever_besoin = document.querySelector( "#form_menage_soulever_besoin" ),
@@ -114,16 +175,21 @@
 
 		htmx.process( container )
 
+		dialog = document.getElementsByTagName( "dialog" )[ 0 ],
+		dialog.addEventListener( 'cancel', emptyDialog )
+
 		dialog.showModal()
 	}
 	but_menage_soulever_besoin.addEventListener( 'click', afficherFormCreerBesoin )
 
-	dialog.addEventListener( 'cancel', emptyDialog )
 	fermer_popup.addEventListener( 'click', emptyDialog )
 	fermer_popup.addEventListener( 'close', emptyDialog )
 
 	function emptyDialog( ev ){
 		console.log( '[ FUNCTION ] : emptyDialog' )
+
+		container = document.getElementById( "container" ),
+		  dialog = document.getElementsByTagName( "dialog" )[ 0 ]
 
 		dialog.close()
 

@@ -1,40 +1,13 @@
 <!-- Ajouter badge si besoin ( réaction attendue / complet ) -->
 
-<style type="text/css">
-	body > main {
-		display: block;
-	}		
-
-	#listing {
-		& > header {
-			display: block;
-			text-align: center;
-		}
-	
-		& main {
-			display: flex;
-			flex-direction: column;
-			padding: 1vh;
-
-			& article {
-				display: flex;
-				width: 100%;
-				flex-direction: row;
-				justify-content: space-between;
-			}
-			& article:not( #head ) {
-				cursor: pointer;
-			}
-		}
-		& main > article:first-child {
-			margin-bottom: 2vh;
-		}
-	}
-	
-</style>
-
 <!-- LISTING FACTOR FOR menage_point & menage_besoin -->
 <% if ( it.menage_list ) { %>
+	<div class="listing-actions">
+		<button class="icon-button" hx-get="proprete" hx-target="body > main" hx-push-url="true" title="Retour">
+			<img src="arrow-left.svg" alt="" width="20" height="20">
+		</button>
+	</div>
+
 	<section id="listing" hx-push-url="false">
 		<header> 
 			<h2> <%= it.listing_title %> </h2> 

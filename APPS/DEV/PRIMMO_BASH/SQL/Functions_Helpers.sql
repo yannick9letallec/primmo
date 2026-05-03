@@ -42,7 +42,7 @@ CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_remplir( INOUT quittance_fm
 	loyer_hc TEXT, provision_charges TEXT, montant_total TEXT, montant_total_lettre TEXT, periode_couverte TEXT )
 RETURNS text AS $$
 begin
-		notice 
+		 
 		-- substitution des variables et enregistrement
 		select replace( quittance_fmt, '{{ bailleur_denomination }}', bailleur_denomination ) into quittance_fmt;
 		select replace( quittance_fmt, '{{ bailleur_adresse }}', adresse_bailleur ) into quittance_fmt;

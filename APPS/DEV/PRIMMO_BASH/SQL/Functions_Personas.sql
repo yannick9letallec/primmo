@@ -12,8 +12,7 @@
 
 DROP FUNCTION IF EXISTS primmo_bash_dev.personas_obtenir_locations( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo_bash_dev.personas_obtenir_locations ( id_personas int DEFAULT 0 )
-RETURNS 
-( id_location int ) AS 
+RETURNS int AS 
 $$
 	select 	l.id 
 	from personas p 
