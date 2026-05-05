@@ -13,4 +13,9 @@
 # DBeaver sql files
 **/Scripts/*
 
+# No .md 
+**/*.md
+
+# nothing from user's documents
+**/documents_uploaded/**
 .gitignore

@@ -1,64 +1,89 @@
 <% if ( it.detail_type == 'point' ) { %>
-	<article id="head">
-		<div> Par : <%= it.menage_details.nom_prenom %> </div>		
-		<div> Chambre : <%= it.menage_details.chambre %> </div>		
-		<div> Titre : <%= it.menage_details.titre %></div>		
-		<div> Description : <%= it.menage_details.note %> </div>		
-		<div> <time> Date:  <%= it.menage_details.ts_date.toISOString().substring( 0, 10 ) %> </time> </div>		
+	<article class="detail-summary-card">
+		<h2><%= it.menage_details.titre %></h2>
 
-		<!-- ICI, si la reaction est attendue, on focalise sur cette action ( CTA )
-			- le message lié à la réaction s'affiche dans le dialog de l'applicaction ( à l'instar d'un systeme de notification ) 
-			- une fois la réaction faites, on affiche les réactions des tiers
-		-->
-		<% if( it.est_reaction_attendue === 'true' ) { %>
-			<div id='menage_reagir' >
-				<span 
-					hx-get='menage_reagir/<%= it.menage_details.id %>' 
-					hx-vals='js:{ "reaction_mood": true }' 
-					hx-target='#menage_reagir'> 
-						++++++ 
-						<img id="reagir_positif" src="hand-thumbs-up.svg" alt="Réagir positivement" width="24" height="24"> 
-				</span>
-				
-				<div hx-vals='js:{ "reaction_mood": false }' onclick="document.getElementById( 'form_reaction_negative_note' ).classList.toggle( 'hidden' )"> 
+		<div class="detail-inline-meta">
+			<span>Par : <strong><%= it.menage_details.nom_prenom %></strong></span>
+			<span>Chambre : <strong><%= it.menage_details.chambre %></strong></span>
+			<span>Date : <strong><time><%= it.menage_details.ts_date.toISOString().substring( 0, 10 ) %></time></strong></span>
+		</div>
 
-					------ <img id="reagir_negatif" src="hand-thumbs-down.svg" alt="Réagir négativement" width="24" height="24"> 
-
-					<form id="form_reaction_negative_note" 
-						hx-get='menage_reagir/<%= it.menage_details.id %>' 
-						hx-vals='js:{ "reaction_mood": false }' class='hidden' 
-						hx-target='#menage_reagir'
-						onclick='event.stopPropagation();'>
-	
-						<textarea name='reaction_note' 
-							placeholder='Merci de préciser votre réaction ...' 
-							autofocus 
-						required></textarea>
-	
-						<button type='reset' onclick="document.getElementById( 'form_reaction_negative_note' ).classList.toggle( 'hidden' )"> Annuler </button>
-						<button type='submit'> OK </button>
-					</form>
-
-				</div>
-			</div>
-		<% } %>
-
-		<% if ( it.est_reaction_attendue === 'true' ) { %>
-			<div id='menage_reactions_des_tiers' class='hidden'> 
-		<% } else { %>
-			<div id='menage_reactions_des_tiers'> 
-		<% } %>
-
-				<%~ include( 'menage_reactions_des_tiers.eta', { data: it.menage_details } ) %> 
-			</div>
+		<div class="detail-content">
+			<span>Description : </span>
+			<p><%= it.menage_details.note %></p>
+		</div>
 	</article>
+
+	<% if( it.est_reaction_attendue === 'true' ) { %>
+		<article id='menage_reagir' class="reaction-action-card">
+			<header>
+				<div>
+					<span>Votre réaction</span>
+					<h3>Une validation est attendue</h3>
+				</div>
+				<strong>Action requise</strong>
+			</header>
+
+			<div class="reaction-actions">
+				<button type="button"
+					class="reaction-choice reaction-choice-positive"
+					hx-get='menage_reagir/<%= it.menage_details.id %>'
+					hx-vals='js:{ "reaction_mood": true }'
+					hx-target='#menage_reagir'>
+					<img id="reagir_positif" src="hand-thumbs-up.svg" alt="" width="22" height="22">
+					Valider !
+				</button>
+
+				<button type="button"
+					class="reaction-choice"
+					onclick="document.getElementById( 'form_reaction_negative_note' ).classList.toggle( 'hidden' )">
+					<img id="reagir_negatif" src="hand-thumbs-down.svg" alt="" width="22" height="22">
+					Refuser !
+				</button>
+			</div>
+
+			<form id="form_reaction_negative_note"
+				class="reaction-note-form hidden"
+				hx-get='menage_reagir/<%= it.menage_details.id %>'
+				hx-vals='js:{ "reaction_mood": false }'
+				hx-target='#menage_reagir'>
+
+				<label for="reaction_note">Votre remarque</label>
+				<textarea id="reaction_note" name='reaction_note'
+							placeholder='Merci de préciser votre réaction ...'
+						required></textarea>
+
+				<div class="reaction-note-actions">
+					<button type='reset' onclick="document.getElementById( 'form_reaction_negative_note' ).classList.add( 'hidden' )">Annuler</button>
+					<button type='submit'>Envoyer</button>
+				</div>
+			</form>
+		</article>
+	<% } %>
+
+	<% if ( it.est_reaction_attendue === 'true' ) { %>
+		<div id='menage_reactions_des_tiers' class='hidden'> 
+	<% } else { %>
+		<div id='menage_reactions_des_tiers'> 
+	<% } %>
+
+			<%~ include( 'menage_reactions_des_tiers.eta', { data: it.menage_details } ) %> 
+		</div>
 <% } %>
 <% if ( it.detail_type == 'besoin' ) { %>
-	<article id="head">
-		<div> Par : <%= it.menage_details.nom_prenom %> </div>		
-		<div> Chambre : <%= it.menage_details.chambre %> </div>		
-		<div> Titre : <%= it.menage_details.titre %></div>		
-		<div> Description : <%= it.menage_details.note %> </div>		
-		<div> <time> Date:  <%= it.menage_details.ts_date.toISOString().substring( 0, 10 ) %> </time> </div>		
+	<article class="detail-summary-card">
+		<div class="detail-inline-meta">
+			<span>Par : <strong><%= it.menage_details.nom_prenom %></strong></span>
+			<span>Chambre : <strong><%= it.menage_details.chambre %></strong></span>
+			<span>Date : <strong><time><%= it.menage_details.ts_date.toISOString().substring( 0, 10 ) %></time></strong></span>
+		</div>
+
+		<div class="detail-content">
+			<span>Titre</span>
+			<h3><%= it.menage_details.titre %></h3>
+
+			<span>Description</span>
+			<p><%= it.menage_details.note %></p>
+		</div>
 	</article>
 <% } %>

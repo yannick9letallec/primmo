@@ -1,8 +1,6 @@
 <% for( let doc of it.menage_details.documents ){ %>
 	<% let m = await it.getFileType( doc ); %>
 	
-	M is : <%= m %>
-
 	<% if( m.mime.includes( 'image' ) ){ %>
 		<picture>
 			<img src='<%= doc %>' type='image/*' />		

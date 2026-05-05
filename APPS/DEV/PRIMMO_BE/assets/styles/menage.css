@@ -178,7 +178,7 @@ a {
 }
 
 .hidden {
-	display: none;
+	display: none !important;
 }
 
 .spinner {
@@ -724,6 +724,13 @@ dialog::backdrop {
 	text-align: center;
 }
 
+.listing-empty-state {
+	min-height: 12rem;
+	display: grid;
+	place-items: center;
+	padding: 2rem;
+}
+
 #fermer_popup,
 #supprimer_fichier {
 	cursor: pointer;
@@ -931,6 +938,243 @@ progress::-moz-progress-bar {
 	background: var( --card );
 }
 
+.detail-summary-card {
+	display: grid;
+	gap: 1rem;
+}
+
+.detail-inline-meta {
+	display: grid;
+	grid-template-columns: repeat( 3, minmax( 0, 1fr ) );
+	gap: 0.75rem;
+}
+
+.detail-inline-meta span {
+	min-width: 0;
+	border: 1px solid var( --border );
+	border-radius: var( --radius );
+	padding: 0.8rem 0.85rem;
+	background: rgba( 31, 41, 53, 0.54 );
+	color: var( --muted-foreground );
+	font-size: 0.88rem;
+	font-weight: 700;
+	line-height: 1.35;
+}
+
+.detail-inline-meta strong {
+	display: block;
+	margin-top: 0.15rem;
+	color: var( --foreground );
+	font-size: 0.95rem;
+	font-weight: 800;
+	overflow-wrap: anywhere;
+}
+
+.reaction-row {
+	border: 1px solid var( --border );
+	border-radius: var( --radius );
+	background: rgba( 31, 41, 53, 0.54 );
+}
+
+.detail-content > span,
+.reaction-action-card header span,
+.reactions-card header span {
+	display: block;
+	color: var( --muted-foreground );
+	font-size: 0.76rem;
+	font-weight: 800;
+	text-transform: uppercase;
+}
+
+.detail-content {
+	display: grid;
+	gap: 0.45rem;
+	padding-top: 0.95rem;
+	border-top: 1px solid var( --border );
+}
+
+.detail-content h3,
+.reaction-action-card h3,
+.reactions-card h3 {
+	margin: 0.2rem 0 0;
+	color: var( --foreground );
+	font-size: 1.1rem;
+	letter-spacing: 0;
+}
+
+.detail-content p {
+	margin: 0.1rem 0 0;
+	border: 1px solid var( --border );
+	border-radius: var( --radius );
+	padding: 0.85rem;
+	background: rgba( 31, 41, 53, 0.36 );
+	color: var( --muted-foreground );
+	line-height: 1.65;
+}
+
+.reaction-action-card {
+	display: grid;
+	gap: 1rem;
+	border-color: var( --success-border ) !important;
+	background:
+		linear-gradient( 90deg, var( --success-soft ), transparent 64% ),
+		var( --card ) !important;
+}
+
+.reaction-action-card header,
+.reactions-card header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+}
+
+.reactions-card header > div {
+	min-width: 12rem;
+	flex: 1 1 auto;
+}
+
+.reaction-progress {
+	display: grid;
+	gap: 0.35rem;
+	width: min( 18rem, 42% );
+	min-width: 10rem;
+	flex: 0 1 18rem;
+	color: var( --muted-foreground );
+	font-size: 0.82rem;
+	font-weight: 700;
+	text-align: right;
+}
+
+.reaction-progress progress {
+	width: 100%;
+}
+
+.reaction-action-card header strong {
+	border: 1px solid var( --success-border );
+	border-radius: 999px;
+	padding: 0.35rem 0.65rem;
+	color: var( --success );
+	background: rgba( 52, 211, 153, 0.08 );
+	font-size: 0.78rem;
+	white-space: nowrap;
+}
+
+.reaction-actions,
+.reaction-note-actions {
+	display: flex;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+}
+
+.reaction-choice img,
+.reaction-status img {
+	filter: invert( 89% ) sepia( 12% ) saturate( 562% ) hue-rotate( 182deg ) brightness( 107% ) contrast( 95% );
+}
+
+.reaction-choice-positive {
+	background:
+		linear-gradient( 180deg, rgba( 255, 255, 255, 0.20 ), rgba( 255, 255, 255, 0.05 ) ),
+		var( --success );
+	border-color: var( --success );
+	color: #07130f;
+}
+
+.reaction-choice-positive img {
+	filter: none;
+}
+
+.reaction-note-form {
+	display: grid;
+	gap: 0.65rem;
+	padding-top: 0.85rem;
+	border-top: 1px solid var( --border );
+}
+
+.reaction-note-form.hidden {
+	display: none;
+}
+
+.reaction-note-actions {
+	justify-content: flex-end;
+}
+
+#menage_reactions_des_tiers,
+.reactions-card {
+	width: 100%;
+}
+
+.reactions-card {
+	display: grid;
+	gap: 1rem;
+}
+
+.reaction-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.65rem;
+	width: 100%;
+}
+
+.reaction-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	padding: 0.75rem;
+	width: fit-content;
+	min-width: min( 100%, 16rem );
+	max-width: 100%;
+}
+
+.reaction-row strong {
+	min-width: 0;
+	flex: 0 1 auto;
+	color: var( --foreground );
+}
+
+.reaction-status {
+	display: inline-flex;
+	align-items: center;
+	justify-content: flex-end;
+	flex: 0 1 auto;
+	gap: 0.45rem;
+	color: var( --muted-foreground );
+	font-size: 0.88rem;
+	font-weight: 700;
+	text-align: right;
+}
+
+.reaction-status-positive {
+	color: var( --success );
+}
+
+.reaction-status-positive img {
+	filter: invert( 73% ) sepia( 58% ) saturate( 494% ) hue-rotate( 105deg ) brightness( 92% ) contrast( 88% );
+}
+
+.reaction-status-negative {
+	display: block;
+	color: var( --warning );
+	flex: 1 1 18rem;
+}
+
+.reaction-status-negative summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	cursor: pointer;
+}
+
+.reaction-status-negative p {
+	max-width: 30rem;
+	margin: 0.5rem 0 0;
+	color: var( --muted-foreground );
+	font-weight: 500;
+	line-height: 1.5;
+}
+
 #details picture {
 	width: 100%;
 	text-align: center;
@@ -940,6 +1184,14 @@ progress::-moz-progress-bar {
 	width: 95%;
 	height: auto;
 	border-radius: var( --radius );
+}
+
+#details .reaction-choice img,
+#details .reaction-status img {
+	width: 1.125rem;
+	height: 1.125rem;
+	border-radius: 0;
+	flex: 0 0 auto;
 }
 
 #notification_body {
@@ -989,6 +1241,35 @@ progress::-moz-progress-bar {
 	#list article {
 		grid-template-columns: 1fr;
 		gap: 0.35rem;
+	}
+
+	.detail-inline-meta {
+		grid-template-columns: 1fr;
+	}
+
+	.reaction-action-card header,
+	.reactions-card header,
+	.reaction-row {
+		align-items: flex-start;
+		flex-direction: column;
+	}
+
+	.reaction-progress {
+		width: 100%;
+		min-width: 0;
+		text-align: left;
+	}
+
+	.reaction-list {
+		display: grid;
+	}
+
+	.reaction-row {
+		width: 100%;
+	}
+
+	.reaction-status {
+		text-align: left;
 	}
 
 	#head {

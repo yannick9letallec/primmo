@@ -221,6 +221,7 @@ router_menage
 
 				return ctx.response.body = `<div id='notification_body' 
 						hx-on::load="afficherNotification( { msg : '[ OK ] Votre réaction a bien été enregistrée.' } ); 
+							document.getElementById( 'menage_reagir' ).classList.toggle( 'hidden' );
 							document.getElementById( 'menage_reactions_des_tiers' ).classList.toggle( 'hidden' );">
 					</div>`
 						

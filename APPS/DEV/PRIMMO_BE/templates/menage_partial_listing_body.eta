@@ -1,4 +1,3 @@
-<% if( it.menage_list.length > 0 ) { %>                                                                                                                                                                            
 <% it.menage_list.forEach( function( k ){ %>
 	<article class='list_item' hx-get="<%= `${it.url_detail}/${k.id}` %>" 
 		hx-vals='js:{"est_reaction_attendue": "<%= k.est_reaction_attendue %>", "nb_reaction_attendus": "<%= k.nb_reaction_attendus %>", "nb_reaction_actuel": "<%= k.nb_reaction_actuel %>" }' 
@@ -31,13 +30,3 @@
 		 </span>		
 	</article>
 <% }) %>
-
-<% } else { %>                                                                                                                                                                                                 
-          <!-- empty cases -->                                                                                                                                                                                 
-          <% if ( it.listing_type == 'besoin' ) { %>                                                                                                                                              
-                  <span> Aucun besoin signalé. </span>                                                                                                                                                         
-          <% } %>                                                                                                                                                                                   
-          <% if ( it.listing_type == 'point' ) { %>                                                                                                                                                           
-                  <span> Aucun point de ménage enregistré. </span>                                                                                                                                            
-          <% } %>                                                                                                                                                                                              
-<% } %>  

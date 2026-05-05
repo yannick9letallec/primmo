@@ -45,8 +45,6 @@
 				<!-- <img id="logout" src="box-arrow-right.svg" alt="Déconnexion" width="48" height="48"> -->
 			</div>
 
-		<% } else { %>
-			Ne devrait jamais apparaître
 		<% } %>
 	</header>
 	<main>
@@ -282,8 +280,10 @@
 			title.textContent = p_title
 
 			const body = document.createElement( 'div' )
+			body.style='text-align: center; padding: 10px;'
 			body.textContent = msg
 
+			dialog = document.getElementsByTagName( "dialog" )[ 0 ]
 			dialog.insertAdjacentElement( 'beforeend', body )
 			
 			dialog.showModal()

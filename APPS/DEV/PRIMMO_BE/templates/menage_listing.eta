@@ -13,10 +13,23 @@
 			<h2> <%= it.listing_title %> </h2> 
 		</header>
 
-		<main id="list">
-			<%~ include( 'menage_partial_listing_head.eta') %>
+		<% if( it.menage_list.length > 0 ) { %>                                                                                                                                                                            
+			<main id="list">
+				<%~ include( 'menage_partial_listing_head.eta') %>
 
-			<%~ include( 'menage_partial_listing_body.eta') %>
-		</main>
+				<%~ include( 'menage_partial_listing_body.eta') %>
+			</main>
+		<% } else { %>                                                                                                                                                                                                 
+			<!-- empty cases -->
+			<p class="empty-state listing-empty-state">
+				<% if ( it.listing_type == 'besoin' ) { %>
+					Aucun besoin signalé.
+				<% } %>
+				<% if ( it.listing_type == 'point' ) { %>
+					Aucun point de ménage enregistré.
+				<% } %>
+			</p>
+		<% } %>  
+
 	</section>
 <% } %>
