@@ -298,9 +298,12 @@
   },
   "workspace": {
     "dependencies": [
+      "jsr:@bgub/eta@*",
       "jsr:@oak/oak@^17.2.0",
       "jsr:@std/assert@1",
-      "npm:bootstrap@^5.3.8"
+      "jsr:@std/path@*",
+      "npm:bootstrap@^5.3.8",
+      "npm:pg@*"
     ]
   }
 }

@@ -1,10 +1,23 @@
 {
   "tasks": {
-    "dev": "deno run --allow-read --allow-net --allow-env --allow-write --watch=main.ts --watch=templates main.ts"
+    "dev": "deno run --allow-read --allow-net --allow-env --allow-write --watch=main.ts --watch=templates main.ts",
+    "recette": "",
+    "recette_prepare": "",
+    "recette_deploy": "",
+    "recette_pre_deploy": "",
+    "recette_full_deploy": "",
+    "prod_prepare": "bash ./artefacts/prod_prepare.sh",
+    "prod_pre_deploy":"ssh yletal01@192.168.1.40 'rm -rfd /var/www/menage/*'",
+    "prod_deploy": "bash ./artefacts/prod_deploy.sh",
+    "prod_post_deploy": "bash ./artefacts/prod_post_deploy.sh",
+    "prod_full_deploy": "deno task prod_prepare && deno task prod_pre_deploy && deno task prod_deploy && deno task prod_post_deploy"
   },
   "imports": {
-    "@oak/oak": "jsr:@oak/oak@^17.2.0",
-    "@std/assert": "jsr:@std/assert@1",
-    "bootstrap": "npm:bootstrap@^5.3.8"
+    "std_path": "jsr:@std/path",
+    "std_assert": "jsr:@std/assert@1",
+    "oak": "jsr:@oak/oak@^17.2.0",
+    "bootstrap": "npm:bootstrap@^5.3.8",
+    "eta": "jsr:@bgub/eta",
+    "pg": "npm:pg"
   }
 }

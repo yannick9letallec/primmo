@@ -1,7 +1,7 @@
 // DENO STD LIBS
 import * as path from "jsr:@std/path";
 // OAK
-import { Application, Router, ServerSentEvent, send } from "@oak/oak"
+import { Application, Router, ServerSentEvent, send } from "oak"
 // PG Driver ( coristic )
 import { Client } from "npm:pg";
 // Template Engine ( Deno compatible )
@@ -56,9 +56,10 @@ const pg_hub = new Client ( {
   port: 5432,
   database: "primmo_hub",
   user: "primmo_hub_user",
-  password: "=;nJt`~L5Lz8<4B",
+  password: "=;nJt~L5Lz8<4B",
 } );
 await pg_hub.connect();
+
 
 // Listening to PG Channels
 await pg_hub.query( 'listen menage' );
