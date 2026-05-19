@@ -1,4 +1,4 @@
-INSERT INTO primmo_bash_dev.assurance_resp_civ_relance VALUES
+INSERT INTO primmo.assurance_resp_civ_relance VALUES
 	(28, 23, '2025-05-22 11:49:52.48847+02', 'Bonjour **Melle Beya Lucie**,   
 
 

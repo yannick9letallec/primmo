@@ -1,9 +1,9 @@
 -- SQL SET
-set search_path to primmo_bash_dev,public;
+set search_path to primmo,public;
 
 
 -- pSQL SET ...
-\set env primmo_bash_dev
+\set env primmo
 
 
 -- relative includes 
@@ -16,5 +16,5 @@ set search_path to primmo_bash_dev,public;
 \ir ./Functions_Equipement.sql
 
 
--- ! IMPORTANT ! FOR SCRIPT  HANDLING ( Next calls only serving dev / primmo_bash_dev purposes )
+-- ! IMPORTANT ! FOR SCRIPT  HANDLING ( Next calls only serving dev / primmo purposes )
 \q

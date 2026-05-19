@@ -15,7 +15,7 @@ fi
 
 # DB Config
 export PGPASSWORD=Freedom4What
-export SCHEMA=primmo_bash_${ENV}
+export SCHEMA=primmo
 export DB=primmo_yannick
 export PG_USER=yannick
 

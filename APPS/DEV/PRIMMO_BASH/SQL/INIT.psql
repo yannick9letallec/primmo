@@ -5,7 +5,20 @@
 	
 \set ON_ERROR_STOP on	
 \set non_target_db primmo_hub 
-\set target_db primmo_yannick
+-- \set target_db primmo_yannick
+
+\echo "REQUIRED EXTENSIONS :"
+\echo "\t pgcrypto"
+\echo "\t btree_gist"
+\echo "\t plpython3u"
+\echo "\t dblink"
+\echo "\t lo"
+\echo "\t pg_cron ( Warn : needs specific configuration : 1 - add to config parameter : shared_preload_library. 2 - set cron.database_name to 'postgres' )"
+
+\echo "Connectiong to target DB received from CLI : :target_db"
+\c :target_db
+create schema if not exists primmo;
+
 
 -- DROP ALL STORED PROCEDURES ( FUNCTIONS & PROCEDURES )
 select 
@@ -16,8 +29,10 @@ select
 			'DROP FUNCTION IF EXISTS ' || oid::regprocedure || ' CASCADE;'
 	end as cmd
 from pg_proc
-where pronamespace::regnamespace = ( select oid from pg_namespace where nspname = 'primmo_bash_dev' )
+where pronamespace::regnamespace = ( select oid from pg_namespace where nspname = 'primmo' )
 \gexec
+
+\ir Functions_Crypto.sql
 
 \ir Types.sql
 

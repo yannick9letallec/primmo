@@ -5,7 +5,7 @@ TRUNCATE location RESTART identity cascade;
 TRUNCATE charges RESTART identity cascade;
 TRUNCATE REGULARISATION RESTART identity CASCADE ;
 TRUNCATE LIGNE_REGULARISATION RESTART identity cascade;
--- TRUNCATE ligne_requittgularisation_type RESTART identity CASCADE ;
+-- TRUNCATE ligne_regularisation_type RESTART identity CASCADE ;
 
 
 \set quittance_tpl `cat ../SCRIPTS/Files/templates/quittance_fichier.md`
@@ -149,7 +149,7 @@ INSERT INTO bien ( label, surface_totale, mise_en_service, config, note ) VALUES
 -- ACTIF
 /*
  * 
- INSERT INTO primmo_bash_dev.actif ( id, label, fk_bien, surface, note ) VALUES 
+ INSERT INTO primmo.actif ( id, label, fk_bien, surface, note ) VALUES 
 ( 1, 'Chambre 1', 1, 20, 'La plus grande ( + confort, - prix ( non bloquant )). Au RDC ( facile d''accès ), proche porte entrée. Atout charme ( sol travertin, grande cheminée ornementale, mobilier qualitatif. Nég : prix, proche PE. ',
 ( 2, 'Chambre 2', 1, 16, 'Taille moyenne. 1er Et. Accès partagée avec 3 chambres. Charme : sol parquet rustique. Jolie Cheminée. Murs finition vynile. Nég : sous escalier.',
 ( 3, 'Chambre 3', 1, 14, 'Taille moyenne. 1er Et. Accès partagée avec 3 chambres. Charme : sol parquet rustique. Niche avec bureau intégré. Vue jardin. Nég : Collée SDB + cloison ch4',

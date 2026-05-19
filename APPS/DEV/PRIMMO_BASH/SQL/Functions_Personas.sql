@@ -10,8 +10,8 @@
 */
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.personas_obtenir_locations( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.personas_obtenir_locations ( id_personas int DEFAULT 0 )
+DROP FUNCTION IF EXISTS primmo.personas_obtenir_locations( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo.personas_obtenir_locations ( id_personas int DEFAULT 0 )
 RETURNS int AS 
 $$
 	select 	l.id 
@@ -20,11 +20,11 @@ $$
 	where p.id = id_personas
 	order by id desc;
 		
-$$ language sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+$$ language sql SET search_path TO primmo SECURITY DEFINER STRICT;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.personas_obtenir_location_active( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.personas_obtenir_location_active ( id_personas int DEFAULT 0 )
+DROP FUNCTION IF EXISTS primmo.personas_obtenir_location_active( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo.personas_obtenir_location_active ( id_personas int DEFAULT 0 )
 RETURNS INT AS 
 $$
 	select l.id 
@@ -34,8 +34,8 @@ $$
 	and  upper( l.periode_occupation ) is null
 	order by id desc;
 		
-$$ language sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
-select primmo_bash_dev.personas_obtenir_location_active( 45 );
+$$ language sql SET search_path TO primmo SECURITY DEFINER STRICT;
+select primmo.personas_obtenir_location_active( 45 );
 
 /*
 		inner join actif a on a.id = l.fk_actif

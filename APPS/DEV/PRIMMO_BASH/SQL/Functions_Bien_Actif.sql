@@ -20,11 +20,11 @@
  * 		
  */
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.colocation_calculer_taux_occupation_annuel;
+DROP FUNCTION IF EXISTS primmo.colocation_calculer_taux_occupation_annuel;
 -- default to brut ( calcul en année pleine )
 -- TODO :
 	-- gestion du nb de colocataire au dela de la date du jour
-CREATE OR REPLACE FUNCTION primmo_bash_dev.colocation_calculer_taux_occupation_annuel( id_bien int, net boolean = false)
+CREATE OR REPLACE FUNCTION primmo.colocation_calculer_taux_occupation_annuel( id_bien int, net boolean = false)
 RETURNS table( annee text, tx_occupation NUMERIC ) AS
 $$
  declare
@@ -45,7 +45,7 @@ $$
 	raise notice 'FONCTION : calculer_taux_occupation';
 
 	jour_actuel = current_date;
-	annee_min = ( select extract( year from ( min( lower( periode_occupation )))) from primmo_bash_dev.location );
+	annee_min = ( select extract( year from ( min( lower( periode_occupation )))) from primmo.location );
 	
 	-- preferer today / current_date ?
 	annee_max = extract( year from ( current_date ) );
@@ -71,7 +71,7 @@ $$
 			nb_colocataires_jour = ( select count(*) from location where jours_en_cours <@ periode_occupation::daterange );
 			raise notice 'Jours en cours : %,  NB Colocataires Jours : %, NB Colocataires Réels : %, NB Colocaaires Max : %', jours_en_cours, nb_colocataires_jour, nb_colocataire_reel_sur_annee, nb_colocataire_max_sur_annee;
 
-			nb_colocataire_reel_sur_annee = ( nb_colocataire_reel_sur_annee + primmo_bash_dev.nb_locataires_present( jours_en_cours ));
+			nb_colocataire_reel_sur_annee = ( nb_colocataire_reel_sur_annee + primmo.nb_locataires_present( jours_en_cours ));
  			nb_colocataire_max_sur_annee = ( nb_colocataire_max_sur_annee + nb_actifs );
 
 			taux_occupation = ( nb_colocataire_reel_sur_annee::numeric / nb_colocataire_max_sur_annee::numeric ) * 100;
@@ -110,12 +110,12 @@ $$
 	return;
  end
 $$
-LANGUAGE plpgsql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT;
--- SELECT * FROM primmo_bash_dev.colocation_calculer_taux_occupation_annuel( 1 );
+LANGUAGE plpgsql SET search_path TO 'primmo' SECURITY DEFINER STRICT;
+-- SELECT * FROM primmo.colocation_calculer_taux_occupation_annuel( 1 );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.bien_lister_avec_charges_collectives_regularisables();
-CREATE OR REPLACE FUNCTION primmo_bash_dev.bien_lister_avec_charges_collectives_regularisables ()
+DROP FUNCTION IF EXISTS primmo.bien_lister_avec_charges_collectives_regularisables();
+CREATE OR REPLACE FUNCTION primmo.bien_lister_avec_charges_collectives_regularisables ()
 RETURNS table( id int, bien_label text ) AS
 $$
    		select 
@@ -125,12 +125,12 @@ $$
 		where config ? 'charges_recuperables'
 		order by id ASC
 $$
-LANGUAGE SQL SET search_path TO primmo_bash_dev,public SECURITY DEFINER STRICT;
-SELECT * FROM primmo_bash_dev.bien_lister_avec_charges_collectives_regularisables(  );
+LANGUAGE SQL SET search_path TO primmo,public SECURITY DEFINER STRICT;
+SELECT * FROM primmo.bien_lister_avec_charges_collectives_regularisables(  );
 		
 		
-DROP FUNCTION IF EXISTS primmo_bash_dev.bien_nb_baux( int );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.bien_nb_baux ( id_bien int = 1 )
+DROP FUNCTION IF EXISTS primmo.bien_nb_baux( int );
+CREATE OR REPLACE FUNCTION primmo.bien_nb_baux ( id_bien int = 1 )
 RETURNS table( id_bien int, id_actif int, LABEL TEXT, nb_baux int ) AS
 $$
 	select 
@@ -138,17 +138,17 @@ $$
 		a.id as id_actif, 
 		a.label,
 		count( periode_occupation ) over ( partition by a.id ) as nb_baux
-	from primmo_bash_dev.location c
-	right outer join primmo_bash_dev.actif a on c.fk_actif = a.id
+	from primmo.location c
+	right outer join primmo.actif a on c.fk_actif = a.id
 	where a.fk_bien = id_bien
 	order by a.id asc, nb_baux desc;
 $$
-LANGUAGE SQL SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
--- SELECT * FROM primmo_bash_dev.bien_nb_baux( 4 );
+LANGUAGE SQL SET search_path TO primmo SECURITY DEFINER STRICT;
+-- SELECT * FROM primmo.bien_nb_baux( 4 );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.bien_valider_etat_facture ( int );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.bien_valider_etat_facture( id_bien int = 1 )
+DROP FUNCTION IF EXISTS primmo.bien_valider_etat_facture ( int );
+CREATE OR REPLACE FUNCTION primmo.bien_valider_etat_facture( id_bien int = 1 )
 RETURNS table( id_bien int, id_actif int, LABEL TEXT, nb_baux int ) AS
 $$
 	/*
@@ -165,25 +165,25 @@ $$
 		a.id as id_actif, 
 		a.label,
 		count( periode_occupation ) over ( partition by a.id ) as nb_baux
-	from primmo_bash_dev.location c
-	right outer join primmo_bash_dev.actif a on c.fk_actif = a.id
+	from primmo.location c
+	right outer join primmo.actif a on c.fk_actif = a.id
 	where a.fk_bien = id_bien
 	order by a.id asc, nb_baux desc;
 $$
-LANGUAGE SQL SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+LANGUAGE SQL SET search_path TO primmo SECURITY DEFINER STRICT;
 /*
-DROP FUNCTION IF EXISTS primmo_bash_dev.bien_bilan_occupation;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.bien_bilan_occupation( )
+DROP FUNCTION IF EXISTS primmo.bien_bilan_occupation;
+CREATE OR REPLACE FUNCTION primmo.bien_bilan_occupation( )
 RETURNS table( chambre_id int, vacances datemultirange ) AS
 $$
  
 $$
-LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT;
+LANGUAGE sql SET search_path TO 'primmo' SECURITY DEFINER STRICT;
 */
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.actif_periodes_vacance;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_periodes_vacance( id_bien int DEFAULT 1 )
+DROP FUNCTION IF EXISTS primmo.actif_periodes_vacance;
+CREATE OR REPLACE FUNCTION primmo.actif_periodes_vacance( id_bien int DEFAULT 1 )
 RETURNS table( chambre_id int, vacances datemultirange ) AS
 $$
  declare
@@ -196,7 +196,7 @@ $$
  begin
 	raise notice 'FONCTION : periodes_vacance';
 	
-	mise_en_service = ( select t.mise_en_service from primmo_bash_dev.bien t where t.id = 1 );
+	mise_en_service = ( select t.mise_en_service from primmo.bien t where t.id = 1 );
 	borne_superieure = date( '9999-12-31' );
 	periode_activite = datemultirange( daterange( mise_en_service, borne_superieure, '[)' ));
 	raise notice 'periode activite: %', periode_activite;	
@@ -240,25 +240,25 @@ $$
 	return;
  end
 $$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
--- ELECT * FROM primmo_bash_dev.actif_periodes_vacance( );
+LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER STRICT;
+-- ELECT * FROM primmo.actif_periodes_vacance( );
 
 
 -- PB : default parameters values are mapped to the corresponding table's one ... bad for maintenance.
 -- The keyword DEFAULT exists for INSERT clause but can not be used in any expression ( including coalesce ).
-DROP FUNCTION IF EXISTS primmo_bash_dev.actif_ajouter_reservation;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_ajouter_reservation
+DROP FUNCTION IF EXISTS primmo.actif_ajouter_reservation;
+CREATE OR REPLACE FUNCTION primmo.actif_ajouter_reservation
 ( id_actif int, denomination_reservataire text, montant_arrhes NUMERIC DEFAULT 100.00, ts_date_creation timestamp DEFAULT now(), note text DEFAULT '' )
 RETURNS void AS
 $$
 		insert into reservation ( fk_actif, denomination_reservataire, montant_arrhes, ts_date_creation, note ) values 
 		( id_actif, denomination_reservataire, montant_arrhes, ts_date_creation, note );
 $$
-LANGUAGE sql SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT;
+LANGUAGE sql SET search_path TO 'primmo' SECURITY DEFINER STRICT;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.actif_confirmer_reservation;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_confirmer_reservation( 
+DROP FUNCTION IF EXISTS primmo.actif_confirmer_reservation;
+CREATE OR REPLACE FUNCTION primmo.actif_confirmer_reservation( 
 	denom denomination, app_r app_role, nom text, prenom text, mail text, txt text, -- personas part
 	id_actif int, id_resa int, type_bail int, date_debut_bail date, loyer_hc numeric, caution NUMERIC, caution_n_fois int, provision_charge_mensuelle NUMERIC -- location part 
 ) RETURNS boolean AS
@@ -281,23 +281,23 @@ BEGIN
 	return false;
 END 
 $$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
---SELECT * FROM primmo_bash_dev.actif_confirmer_reservation();
+LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER STRICT;
+--SELECT * FROM primmo.actif_confirmer_reservation();
 
 
-DROP procedure IF EXISTS primmo_bash_dev.actif_annuler_confirmation_reservation( int, int );
-CREATE OR REPLACE PROCEDURE primmo_bash_dev.actif_annuler_confirmation_reservation( id_pers int, id_loc int )
+DROP procedure IF EXISTS primmo.actif_annuler_confirmation_reservation( int, int );
+CREATE OR REPLACE PROCEDURE primmo.actif_annuler_confirmation_reservation( id_pers int, id_loc int )
 AS $$
 	delete from personas where id = id_pers;
 	delete from location where id = id_loc;
 	delete from location_tiers where fk_location = id_loc;
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER;
---CALL primmo_bash_dev.actif_annuler_confirmation_reservation(100,100);
+LANGUAGE sql SET search_path TO primmo SECURITY DEFINER;
+--CALL primmo.actif_annuler_confirmation_reservation(100,100);
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.actif_lister_reservation;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_lister_reservation()
+DROP FUNCTION IF EXISTS primmo.actif_lister_reservation;
+CREATE OR REPLACE FUNCTION primmo.actif_lister_reservation()
 RETURNS TABLE( bien text, actif text, denomination_reservataire text, date_creation date, date_peremption date, montant_arrhes NUMERIC, note text ) AS
 $$
 
@@ -315,12 +315,12 @@ $$
 		order by ts_date_peremption desc;
 
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
--- SELECT * FROM primmo_bash_dev.actif_lister_reservation();
+LANGUAGE sql SET search_path TO primmo SECURITY DEFINER STRICT;
+-- SELECT * FROM primmo.actif_lister_reservation();
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.actif_declarer_inventaire_complet( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_declarer_inventaire_complet( id_actif int )
+DROP FUNCTION IF EXISTS primmo.actif_declarer_inventaire_complet( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo.actif_declarer_inventaire_complet( id_actif int )
 RETURNS text AS 
 $$
 	update actif a
@@ -329,11 +329,11 @@ $$
 		id = id_actif
 	returning label;
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+LANGUAGE sql SET search_path TO primmo SECURITY DEFINER STRICT;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.actif_declarer_inventaire_incomplet( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_declarer_inventaire_incomplet( id_actif int )
+DROP FUNCTION IF EXISTS primmo.actif_declarer_inventaire_incomplet( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo.actif_declarer_inventaire_incomplet( id_actif int )
 RETURNS text AS 
 $$
 	update actif a
@@ -342,11 +342,11 @@ $$
 		id = id_actif
 	returning label;
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+LANGUAGE sql SET search_path TO primmo SECURITY DEFINER STRICT;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.actif_lister_statut_inventaire( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.actif_lister_statut_inventaire( id_bien int )
+DROP FUNCTION IF EXISTS primmo.actif_lister_statut_inventaire( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo.actif_lister_statut_inventaire( id_bien int )
 RETURNS table( actif text, statut text ) AS 
 $$
 	select 
@@ -361,12 +361,12 @@ $$
 	where b.id = id_bien
 	order by statut desc, actif;
 $$
-LANGUAGE sql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
--- SELECT * FROM primmo_bash_dev.actif_lister_statut_inventaire( 2 );
+LANGUAGE sql SET search_path TO primmo SECURITY DEFINER STRICT;
+-- SELECT * FROM primmo.actif_lister_statut_inventaire( 2 );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.entretient_ajouter( text, text, text, text, date, boolean, text, text ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.entretient_ajouter( label text, id_equip text DEFAULT NULL, id_bien text DEFAULT NULL, id_actif text DEFAULT NULL,  date_entretient date DEFAULT now(), est_professionnel boolean DEFAULT false, note text DEFAULT '', r text DEFAULT 'YLT' )
+DROP FUNCTION IF EXISTS primmo.entretient_ajouter( text, text, text, text, date, boolean, text, text ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo.entretient_ajouter( label text, id_equip text DEFAULT NULL, id_bien text DEFAULT NULL, id_actif text DEFAULT NULL,  date_entretient date DEFAULT now(), est_professionnel boolean DEFAULT false, note text DEFAULT '', r text DEFAULT 'YLT' )
 RETURNS void AS 
 $$
 	declare
@@ -398,11 +398,11 @@ $$
 		execute sql;
 	end
 $$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER STRICT;
+LANGUAGE plpgsql SET search_path TO primmo,public SECURITY DEFINER STRICT;
 /*
-select * FROM primmo_bash_dev.entretient_ajouter( LABEL => 'Entretient de la cuve', id_equip => '01JXX3P6ZFJJFPA36NYPZ8YWCX', est_professionnel => false, note => 'OK format / execute / %L / %I... Nice !' );
-select * FROM primmo_bash_dev.entretient_ajouter( label => 'Détartrage SDB. Nettoyage Tapis...', id_bien => '2', est_professionnel => false, note => 'Type Juggling ... May be Nice - So Nice !' );
-select * FROM primmo_bash_dev.entretient_ajouter( label => 'Détartrage SDB. Nettoyage Tapis...', id_actif => '22', est_professionnel => false, note => 'Coup de propre et de peinture. Jointage à neuf SDB.' )
+select * FROM primmo.entretient_ajouter( LABEL => 'Entretient de la cuve', id_equip => '01JXX3P6ZFJJFPA36NYPZ8YWCX', est_professionnel => false, note => 'OK format / execute / %L / %I... Nice !' );
+select * FROM primmo.entretient_ajouter( label => 'Détartrage SDB. Nettoyage Tapis...', id_bien => '2', est_professionnel => false, note => 'Type Juggling ... May be Nice - So Nice !' );
+select * FROM primmo.entretient_ajouter( label => 'Détartrage SDB. Nettoyage Tapis...', id_actif => '22', est_professionnel => false, note => 'Coup de propre et de peinture. Jointage à neuf SDB.' )
 */
 
 

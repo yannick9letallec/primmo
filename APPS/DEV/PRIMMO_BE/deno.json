@@ -6,11 +6,11 @@
     "recette_deploy": "",
     "recette_pre_deploy": "",
     "recette_full_deploy": "",
-    "prod_prepare": "bash ./artefacts/prod_prepare.sh",
-    "prod_pre_deploy":"ssh yletal01@192.168.1.40 'rm -rfd /var/www/menage/*'",
-    "prod_deploy": "bash ./artefacts/prod_deploy.sh",
-    "prod_post_deploy": "bash ./artefacts/prod_post_deploy.sh",
-    "prod_full_deploy": "deno task prod_prepare && deno task prod_pre_deploy && deno task prod_deploy && deno task prod_post_deploy"
+    "prod_prepare": "bash ./devops/prod_prepare.sh",
+    "prod_pre_deploy":"bash ./devops/prod_pre_deploy.sh",
+    "prod_deploy": "bash ./devops/prod_deploy.sh",
+    "prod_post_deploy": "bash ./devops/prod_post_deploy.sh",
+    "prod_full_deploy": "bash -c 'tag_version=$1 deno task prod_prepare && deno task prod_pre_deploy && deno task prod_deploy && deno task prod_post_deploy' -- "
   },
   "imports": {
     "std_path": "jsr:@std/path",

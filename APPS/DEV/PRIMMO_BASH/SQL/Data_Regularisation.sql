@@ -3,7 +3,7 @@
 --		REGULARISATION
 --
 --
-INSERT INTO primmo_bash_dev.regularisation (id, fk_location, ts_date_regularisation, montant_reel_demande, total_charges_provisionnees, total_charges_reelles_individuelles, total_charges_reelles_globalles, est_finale, est_soldee, note, xtra_data, libre_1, libre_2, libre_3) VALUES
+INSERT INTO primmo.regularisation (id, fk_location, ts_date_regularisation, montant_reel_demande, total_charges_provisionnees, total_charges_reelles_individuelles, total_charges_reelles_globalles, est_finale, est_soldee, note, xtra_data, libre_1, libre_2, libre_3) VALUES
 	(1, 20, '2025-03-03 00:00:00+01', 350.00, 503.30, 906.20, 3578.93, false, true, 'Régul passée de 402.90 à 350.00 soit 50 €, pour bonne conduite. [ OK ]', NULL, NULL, NULL, NULL),
 	(2, 19, '2025-03-03 00:00:00+01', 350.00, 544.26, 995.18, 3845.90, false, true, 'Régul passée de 450.00 à 350.00 soit 100 €, pour bonne conduite & maniaquerie. [ OK ]', NULL, NULL, NULL, NULL),
 	(3, 20, '2025-08-29 00:00:00+02', NULL, 211.48, 607.47, 2638.53, true, false, NULL, NULL, NULL, NULL, NULL),
@@ -18,7 +18,7 @@ ON CONFLICT DO NOTHING;
 -- LIGNES REGULARISATION
 --
 --
-INSERT INTO primmo_bash_dev.ligne_regularisation (id, fk_regularisation, fk_type_charge, fk_ligne_regularisation_type, montant_total, montant_individuel, ts_date_arret, details, note, xtra_data, libre_1, libre_2, libre_3) VALUES
+INSERT INTO primmo.ligne_regularisation (id, fk_regularisation, fk_type_charge, fk_ligne_regularisation_type, montant_total, montant_individuel, ts_date_arret, details, note, xtra_data, libre_1, libre_2, libre_3) VALUES
 	(1, 1, 1, 1, 186.30, 62.45, '2024-09-16 00:00:00+02', NULL, '', NULL, NULL, NULL, NULL),
 	(2, 1, 2, 1, 2332.20, 542.30, '2025-02-04 00:00:00+01', NULL, '', NULL, NULL, NULL, NULL),
 	(3, 1, 3, 1, 1060.50, 301.45, '2025-02-06 00:00:00+01', NULL, '', NULL, NULL, NULL, NULL),
@@ -44,6 +44,6 @@ INSERT INTO primmo_bash_dev.ligne_regularisation (id, fk_regularisation, fk_type
 ON CONFLICT DO NOTHING;
 
 -- UPDATING SEQUENCES
-SELECT pg_catalog.setval('primmo_bash_dev.regularisation_id_seq', 6, true);
-SELECT pg_catalog.setval('primmo_bash_dev.ligne_regularisation_id_seq', 22, true);
+SELECT pg_catalog.setval('primmo.regularisation_id_seq', 6, true);
+SELECT pg_catalog.setval('primmo.ligne_regularisation_id_seq', 22, true);
 

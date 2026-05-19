@@ -22,10 +22,10 @@
  * 		regularisation_calcluer_TEOM
  */
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires( int, text, text, text, text, text ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires ( id_bien int ) 
+DROP FUNCTION IF EXISTS primmo.lister_locataires( int, text, text, text, text, text ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo.lister_locataires ( id_bien int ) 
 RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail text, fin_bail text, label_actif text ) 
-SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT
+SET search_path TO primmo SECURITY DEFINER STRICT
 BEGIN ATOMIC 
 	select 
 		l.id, 
@@ -46,11 +46,11 @@ BEGIN ATOMIC
 	where b.id = id_bien
 	order by l.id;
 END;
-select primmo_bash_dev.lister_locataires( 1 );
+select primmo.lister_locataires( 1 );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_presents( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_presents ( id_bien int DEFAULT 0 )
+DROP FUNCTION IF EXISTS primmo.lister_locataires_presents( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo.lister_locataires_presents ( id_bien int DEFAULT 0 )
 RETURNS setof type_locataire_info AS 
 $$
 declare
@@ -81,13 +81,13 @@ BEGIN
 	) 
 	order by l.id', w ); 
 end	
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
---select primmo_bash_dev.lister_locataires_presents( );
+$$ LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER STRICT;
+--select primmo.lister_locataires_presents( );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.lister_locataires_anciens( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_locataires_anciens ( id_bien int ) RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail date, fin_bail date, label_actif text ) 
-SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT
+DROP FUNCTION IF EXISTS primmo.lister_locataires_anciens( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo.lister_locataires_anciens ( id_bien int ) RETURNS table( id int, nom TEXT, prenom TEXT, debut_bail date, fin_bail date, label_actif text ) 
+SET search_path TO primmo SECURITY DEFINER STRICT
 BEGIN ATOMIC 
 	select 
 		l.id, 
@@ -104,13 +104,13 @@ BEGIN ATOMIC
 	and current_date > upper( periode_occupation )  
 	order by l.id; 
 end;
--- SELECT * from primmo_bash_dev.lister_locataires_anciens( 4 );
+-- SELECT * from primmo.lister_locataires_anciens( 4 );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.lister_demande_conge_active(  ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.lister_demande_conge_active () RETURNS table( 
+DROP FUNCTION IF EXISTS primmo.lister_demande_conge_active(  ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo.lister_demande_conge_active () RETURNS table( 
 	location_id int, label_bien text, label_actif text, nom TEXT, prenom TEXT, fin_bail date, delai_j int )  
-SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT
+SET search_path TO primmo SECURITY DEFINER STRICT
 BEGIN ATOMIC 
 	SELECT
 		l.id as location_id, 
@@ -130,34 +130,34 @@ BEGIN ATOMIC
 	ORDER BY l.id;
 
 END;
---SELECT * from primmo_bash_dev.lister_demande_conge_active( );
+--SELECT * from primmo.lister_demande_conge_active( );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.enregistrer_demande_conge( int, text ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.enregistrer_demande_conge ( id_locataire int, date_conge text ) RETURNS void 
-SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT
+DROP FUNCTION IF EXISTS primmo.enregistrer_demande_conge( int, text ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo.enregistrer_demande_conge ( id_locataire int, date_conge text ) RETURNS void 
+SET search_path TO primmo SECURITY DEFINER STRICT
 BEGIN ATOMIC 
 	-- TODO : gérer la location - cas ou un locataire change de location. Jamais au 1/07/2025
 	UPDATE location
 	SET periode_occupation = daterange( lower(periode_occupation), date_conge::date )
 	WHERE fk_personas = id_locataire;
 END;
---SELECT * from primmo_bash_dev.enregistrer_demande_conge( 3, '2025-07-30' );
+--SELECT * from primmo.enregistrer_demande_conge( 3, '2025-07-30' );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.annuler_demande_conge( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.annuler_demande_conge ( id_loc int ) RETURNS void 
-SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT
+DROP FUNCTION IF EXISTS primmo.annuler_demande_conge( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo.annuler_demande_conge ( id_loc int ) RETURNS void 
+SET search_path TO primmo SECURITY DEFINER STRICT
 BEGIN ATOMIC
 	UPDATE location
 	SET periode_occupation = daterange( lower( periode_occupation ), NULL )
 	WHERE id = id_loc;
 END;
---SELECT * from primmo_bash_dev.annuler_demande_conge(  );
+--SELECT * from primmo.annuler_demande_conge(  );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.locataire_existe ( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.locataire_existe ( id_locataire int )
+DROP FUNCTION IF EXISTS primmo.locataire_existe ( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo.locataire_existe ( id_locataire int )
 RETURNS boolean  
 AS 
 $$
@@ -173,11 +173,11 @@ $$
 			return false;
 		end if;
  end
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+$$ LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER STRICT;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.verbose_duration_bail;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.verbose_duration_bail( location_id integer )
+DROP FUNCTION IF EXISTS primmo.verbose_duration_bail;
+CREATE OR REPLACE FUNCTION primmo.verbose_duration_bail( location_id integer )
 RETURNS text AS
 $$
  declare
@@ -206,16 +206,16 @@ $$
 	from location  
 	where id = location_id;
 
-		--select upper( periode_occupation ) - lower( periode_occupation )as duration from primmo_bash_dev.locataire;
+		--select upper( periode_occupation ) - lower( periode_occupation )as duration from primmo.locataire;
 
    return prefix || msg;
  end
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+$$ LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER STRICT;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.date_fin_bail;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.date_fin_bail( location_id integer ) RETURNS date 
-SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT
+DROP FUNCTION IF EXISTS primmo.date_fin_bail;
+CREATE OR REPLACE FUNCTION primmo.date_fin_bail( location_id integer ) RETURNS date 
+SET search_path TO primmo SECURITY DEFINER STRICT
 BEGIN ATOMIC 
    select upper( periode_occupation ) from location where id = location_id;
 end;
@@ -223,9 +223,9 @@ SELECT date_fin_bail( 10 ) IS NOT null;
 
 
 -- retourne le nombre de locataires en cours ... GLOBAL
-DROP FUNCTION IF EXISTS primmo_bash_dev.nb_locataires_present( date );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.nb_locataires_present( d date default current_date ) RETURNS integer 
-SET search_path TO primmo_bash_dev SECURITY definer volatile
+DROP FUNCTION IF EXISTS primmo.nb_locataires_present( date );
+CREATE OR REPLACE FUNCTION primmo.nb_locataires_present( d date default current_date ) RETURNS integer 
+SET search_path TO primmo SECURITY definer volatile
 BEGIN ATOMIC 
 	select 
 		case when count(*) = 0 then
@@ -240,9 +240,9 @@ SELECT nb_locataires_present( '2025-01-01'::date );
 
 
 -- retourne le nombre de locataires en cours ... Pour un bien donné
-DROP FUNCTION IF EXISTS primmo_bash_dev.nb_locataires_present( int, date );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.nb_locataires_present( id_bien int, d date default current_date ) RETURNS integer 
-SET search_path TO primmo_bash_dev SECURITY definer volatile
+DROP FUNCTION IF EXISTS primmo.nb_locataires_present( int, date );
+CREATE OR REPLACE FUNCTION primmo.nb_locataires_present( id_bien int, d date default current_date ) RETURNS integer 
+SET search_path TO primmo SECURITY definer volatile
 BEGIN ATOMIC 
 	select 
 		case when count(*) = 0 then
@@ -261,8 +261,8 @@ SELECT nb_locataires_present( 4, current_date );
 
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.total_loyer_payes_hc_a_date;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.total_loyer_payes_hc_a_date ( location_id integer )
+DROP FUNCTION IF EXISTS primmo.total_loyer_payes_hc_a_date;
+CREATE OR REPLACE FUNCTION primmo.total_loyer_payes_hc_a_date ( location_id integer )
 RETURNS numeric AS
 $$
  declare
@@ -273,7 +273,7 @@ $$
  BEGIN
 	 raise notice 'FONCTION : calcul du total des loyer hc payésà date';
 
-	select upper( periode_occupation ) into date_fin_calcul from primmo_bash_dev.location where id = location_id;
+	select upper( periode_occupation ) into date_fin_calcul from primmo.location where id = location_id;
 
 	if date_fin_calcul is null then
 		 date_fin_calcul = current_date;
@@ -290,11 +290,11 @@ $$
 
    return m;
  end
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+$$ LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER STRICT;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.total_provisions_payees_a_date;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.total_provisions_payees_a_date ( location_id integer )
+DROP FUNCTION IF EXISTS primmo.total_provisions_payees_a_date;
+CREATE OR REPLACE FUNCTION primmo.total_provisions_payees_a_date ( location_id integer )
 RETURNS numeric AS
 $$
  declare
@@ -325,13 +325,13 @@ $$
 
    return m;
  end
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
+$$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER STRICT;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.locataire_lire_basique_info( int );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.locataire_lire_basique_info( id_location int ) 
+DROP FUNCTION IF EXISTS primmo.locataire_lire_basique_info( int );
+CREATE OR REPLACE FUNCTION primmo.locataire_lire_basique_info( id_location int ) 
 RETURNS table( id_personas integer, lieu TEXT, nom TEXT, prenom TEXT, id_actif int, date_entree date, label_actif TEXT, total_provisions_reglees NUMERIC, nb_regul int ) 
-SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT
+SET search_path TO primmo SECURITY DEFINER STRICT
 BEGIN ATOMIC 
 		SELECT
 			p.id as id_personas,
@@ -341,18 +341,18 @@ BEGIN ATOMIC
 			fk_actif as id_actif,
 			lower( periode_occupation ) as date_entree,
 			a.label as label_,
-			primmo_bash_dev.total_provisions_payees_a_date( id_location )::numeric( 10, 2 ) as total_provisions_reglees,
-			( select count( id ) from  primmo_bash_dev.regularisation where fk_location = id_location ) as nb_regul -- avoid the aggregate constraint ( group by all projected columns )
+			primmo.total_provisions_payees_a_date( id_location )::numeric( 10, 2 ) as total_provisions_reglees,
+			( select count( id ) from  primmo.regularisation where fk_location = id_location ) as nb_regul -- avoid the aggregate constraint ( group by all projected columns )
 		from location l
 		inner join actif a on a.id = l.fk_actif
 		inner join personas p on p.id = l.fk_personas
 		inner join bien b on b.id = a.fk_bien  
 		where l.id = id_location;
 end;
--- select * from primmo_bash_dev.locataire_lire_basique_info( 27 )
+-- select * from primmo.locataire_lire_basique_info( 27 )
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.bilan_occupation( integer );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.bilan_occupation( location_id integer )
+DROP FUNCTION IF EXISTS primmo.bilan_occupation( integer );
+CREATE OR REPLACE FUNCTION primmo.bilan_occupation( location_id integer )
 RETURNS SETOF record AS 
 $$
  declare
@@ -431,12 +431,12 @@ $$
 
 	return;
  end
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
+$$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER STRICT;
 -- SELECT bilan_occupation( 18 );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.calcul_provisions_payees( integer, date );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.calcul_provisions_payees ( location_id integer, date_nouvelle_regul date DEFAULT now() )
+DROP FUNCTION IF EXISTS primmo.calcul_provisions_payees( integer, date );
+CREATE OR REPLACE FUNCTION primmo.calcul_provisions_payees ( location_id integer, date_nouvelle_regul date DEFAULT now() )
 RETURNS numeric AS
 $$
  /*  
@@ -493,8 +493,8 @@ $$
        
    return m;
  end
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
-select primmo_bash_dev.calcul_provisions_payees( 10 );
+$$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER STRICT;
+select primmo.calcul_provisions_payees( 10 );
 
 
 /*
@@ -503,8 +503,8 @@ select primmo_bash_dev.calcul_provisions_payees( 10 );
  * 
  * TODO : Prorata et debut de bail le 01 du mois ... 
  */
-DROP FUNCTION IF EXISTS primmo_bash_dev.quittance_generer( integer ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_generer( location_id integer )
+DROP FUNCTION IF EXISTS primmo.quittance_generer( integer ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo.quittance_generer( location_id integer )
 RETURNS void AS
 $$
  declare
@@ -685,7 +685,7 @@ $$
 
 			quittance_periode =  TO_CHAR( mois_quittance_en_cours, 'YYYY-MM');
 
-			-- on primmo_bash_dev si on arrive sur la fin de bail
+			-- on primmo si on arrive sur la fin de bail
 			-- dernière quittance
 			raise notice 'Quittance : Traitement >> Mois en cours  : %, Fin Période : %.', mois_quittance_en_cours, date_fin_bail ; 
 			if TO_CHAR( mois_quittance_en_cours, 'YYYY-MM') = TO_CHAR( date_fin_bail, 'YYYY-MM') then
@@ -747,16 +747,16 @@ $$
 
 	end loop;
  end
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security DEFINER STRICT;
--- select primmo_bash_dev.quittance_generer( 1000 );
+$$ LANGUAGE plpgsql SET search_path TO primmo,public security DEFINER STRICT;
+-- select primmo.quittance_generer( 1000 );
 -- select concat( periode_couverte, '-01' )::date from quittance where fk_location = 47 order by id desc limit 1;
 -- select TO_CHAR( '2026-04-01'::date, 'YYYY-MM'); 
 -- select TO_CHAR( current_date, 'YYYY-MM'); 
 -- select TO_CHAR( '2025-04-26'::date, 'YYYY-MM') = TO_CHAR( current_date, 'YYYY-MM');
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.quittance_statut_from_gum( ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_statut_from_gum( ) RETURNS TABLE( statut TEXT )
-SET search_path TO primmo_bash_dev,public security DEFINER STRICT
+DROP FUNCTION IF EXISTS primmo.quittance_statut_from_gum( ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo.quittance_statut_from_gum( ) RETURNS TABLE( statut TEXT )
+SET search_path TO primmo,public security DEFINER STRICT
 BEGIN ATOMIC 
  	 WITH loc AS (
 		select 
@@ -794,13 +794,13 @@ BEGIN ATOMIC
 		)
 	FROM loc l;
 END;
-COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Renvoi un statut simple des quittances par locataire. Formattage spécialisé pour GUM CHOOSE ';
--- SELECT * FROM primmo_bash_dev.quittance_statut_from_gum( );
+COMMENT ON FUNCTION primmo.quittance_statut_from_gum IS 'FUNCTION. Renvoi un statut simple des quittances par locataire. Formattage spécialisé pour GUM CHOOSE ';
+-- SELECT * FROM primmo.quittance_statut_from_gum( );
 
 /*
-DROP FUNCTION IF EXISTS primmo_bash_dev.quittance_statut_from_gum_2( ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_statut_from_gum_2( ) RETURNS TABLE( location_id TEXT, nom text, prenom text, statut text )
-SET search_path TO primmo_bash_dev,public security DEFINER STRICT
+DROP FUNCTION IF EXISTS primmo.quittance_statut_from_gum_2( ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo.quittance_statut_from_gum_2( ) RETURNS TABLE( location_id TEXT, nom text, prenom text, statut text )
+SET search_path TO primmo,public security DEFINER STRICT
 BEGIN ATOMIC 
 		select 
 			l.id,
@@ -826,12 +826,12 @@ BEGIN ATOMIC
 		GROUP BY l.id, p.nom, p.prenom
 		order by l.id;
 end; 
-SELECT * FROM primmo_bash_dev.quittance_statut_from_gum_2( );
+SELECT * FROM primmo.quittance_statut_from_gum_2( );
 */
 
 
-DROP procedure IF EXISTS primmo_bash_dev.assurance_habitation_generer_relance ( integer ) CASCADE;
-CREATE OR REPLACE procedure primmo_bash_dev.assurance_habitation_generer_relance( location_id integer default 0 ) 
+DROP procedure IF EXISTS primmo.assurance_habitation_generer_relance ( integer ) CASCADE;
+CREATE OR REPLACE procedure primmo.assurance_habitation_generer_relance( location_id integer default 0 ) 
 AS $$
  	declare
 		msg text;
@@ -840,13 +840,13 @@ AS $$
 
 		insert into assurance_resp_civ_relance ( fk_location, email_corps ) values ( location_id, msg );
 	end
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security DEFINER;
-COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Gère l''émission d''une relance d''attestation d''assurance habitation, si besoin. ( Défault, périmée, alerte )';
+$$ LANGUAGE plpgsql SET search_path TO primmo,public security DEFINER;
+COMMENT ON FUNCTION primmo.quittance_statut_from_gum IS 'FUNCTION. Gère l''émission d''une relance d''attestation d''assurance habitation, si besoin. ( Défault, périmée, alerte )';
 
 
-DROP function IF EXISTS primmo_bash_dev.location_ajouter ( location_small ) CASCADE;
-CREATE OR REPLACE function primmo_bash_dev.location_ajouter ( l location_small ) returns int 
-SET search_path TO primmo_bash_dev,public security DEFINER STRICT
+DROP function IF EXISTS primmo.location_ajouter ( location_small ) CASCADE;
+CREATE OR REPLACE function primmo.location_ajouter ( l location_small ) returns int 
+SET search_path TO primmo,public security DEFINER STRICT
 BEGIN ATOMIC 
 		-- type can't expand to to the datarenga -- composite system type in composite user type ... Manual work is required
 		-- TODO : LIP : on neat trick suggested by ChatGPT, is to convert the type to jsonb, modify the daterange inside, then convert it back...
@@ -854,11 +854,11 @@ BEGIN ATOMIC
 		( l.id_personas, l.id_actif, l.id_resa, l.type_bail, daterange( l.date_debut_bail, null ), l.loyer_hc, l.caution, l.charges, l.caution_n_fois, l.note ) returning id;
 
 end;
-COMMENT ON FUNCTION primmo_bash_dev.location_ajouter IS 'FUNCTION. Permet d''ajouter une location.';
+COMMENT ON FUNCTION primmo.location_ajouter IS 'FUNCTION. Permet d''ajouter une location.';
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.location_ajouter_tiers ( integer, personas_small ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.location_ajouter_tiers( id_loc integer, p personas_small ) 
+DROP FUNCTION IF EXISTS primmo.location_ajouter_tiers ( integer, personas_small ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo.location_ajouter_tiers( id_loc integer, p personas_small ) 
 RETURNS int AS $$
  	declare
 		id_pers int;
@@ -866,13 +866,13 @@ RETURNS int AS $$
 		id_pers=( select personas_ajouter( p ) );
 		insert into location_tiers  ( fk_location, fk_personas ) values ( id_loc, id_pers ) returning id;
 	end
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security DEFINER STRICT;
-COMMENT ON FUNCTION primmo_bash_dev.location_ajouter_tiers IS 'FUNCTION. Permet d''ajouter un tiers à une location ... garant ... ( tout profil hors locataire ).';
+$$ LANGUAGE plpgsql SET search_path TO primmo,public security DEFINER STRICT;
+COMMENT ON FUNCTION primmo.location_ajouter_tiers IS 'FUNCTION. Permet d''ajouter un tiers à une location ... garant ... ( tout profil hors locataire ).';
 
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.assurance_attestaion_generer_corp_email ( integer ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.assurance_attestaion_generer_corp_email( location_id integer default 0 )
+DROP FUNCTION IF EXISTS primmo.assurance_attestaion_generer_corp_email ( integer ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo.assurance_attestaion_generer_corp_email( location_id integer default 0 )
 RETURNS text AS
 $$
  declare
@@ -935,7 +935,7 @@ $$
 		end as date_expir
 	into assurance_emetteur, date_emission, date_expiration
 	from 
-		primmo_bash_dev.assurance_resp_civ
+		primmo.assurance_resp_civ
 	where fk_location = location_id;
 
 	assurance_relance_fmt = ( select assurance_attestation_email_remplir( 
@@ -948,14 +948,14 @@ $$
 	raise notice '	locataire_denomination : %. assurance_emetteur : %. date_emisison : %.', locataire_denomination , assurance_emetteur, date_emission;
  	return assurance_relance_fmt;
 end
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security definer volatile;
-COMMENT ON FUNCTION primmo_bash_dev.quittance_statut_from_gum IS 'FUNCTION. Attestation Assurance Resp. Civile. Cette fonction génère l''email de relance en cas de defaut / alerte / péremption. Elle gère aussi le template à utiliser.';
+$$ LANGUAGE plpgsql SET search_path TO primmo,public security definer volatile;
+COMMENT ON FUNCTION primmo.quittance_statut_from_gum IS 'FUNCTION. Attestation Assurance Resp. Civile. Cette fonction génère l''email de relance en cas de defaut / alerte / péremption. Elle gère aussi le template à utiliser.';
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.assurance_habitation_situation( ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.assurance_habitation_situation( ) RETURNS table( 
-	loc_id int, denomination text, nom TEXT, statut text, nb_jours_restant int, id_assurance int, statut_relance text, info_location text, type_relance primmo_bash_dev.type_assurance_relance ) 
-language sql SET search_path TO primmo_bash_dev SECURITY definer volatile
+DROP FUNCTION IF EXISTS primmo.assurance_habitation_situation( ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo.assurance_habitation_situation( ) RETURNS table( 
+	loc_id int, denomination text, nom TEXT, statut text, nb_jours_restant int, id_assurance int, statut_relance text, info_location text, type_relance type_assurance_relance ) 
+language sql SET search_path TO primmo SECURITY definer volatile
  begin atomic
 		-- upper( periode_assuree ) is null = reconduction tacite
 		-- todo : add actif assuré ( adresse )?
@@ -1103,12 +1103,12 @@ language sql SET search_path TO primmo_bash_dev SECURITY definer volatile
 		order by nb_jours_restant, statut;
 
 end;
-COMMENT ON FUNCTION primmo_bash_dev.assurance_habitation_situation IS 'FUNCTION. Par défault filtre sur les locataires présents, et les actifs assurables, Renvoi la situation en regard de l''assurance habitaiton ( multirisque ).';
-select * from primmo_bash_dev.assurance_habitation_situation() order by nb_jours_restant;
+COMMENT ON FUNCTION primmo.assurance_habitation_situation IS 'FUNCTION. Par défault filtre sur les locataires présents, et les actifs assurables, Renvoi la situation en regard de l''assurance habitaiton ( multirisque ).';
+select * from primmo.assurance_habitation_situation() order by nb_jours_restant;
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.location_obtenir_bien( integer ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.location_obtenir_bien( id_loc integer ) RETURNS int
-SET search_path TO primmo_bash_dev,public security DEFINER STRICT
+DROP FUNCTION IF EXISTS primmo.location_obtenir_bien( integer ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo.location_obtenir_bien( id_loc integer ) RETURNS int
+SET search_path TO primmo,public security DEFINER STRICT
 BEGIN ATOMIC 
 	select b.id
 	from location l 
@@ -1116,7 +1116,7 @@ BEGIN ATOMIC
 	inner join bien b on b.id = a.fk_bien
 	where l.id = id_loc;
 END;
-COMMENT ON FUNCTION primmo_bash_dev.location_obtenir_bien IS 'FUNCTION. Permet d''obtenir le bien associé à une location ).';
+COMMENT ON FUNCTION primmo.location_obtenir_bien IS 'FUNCTION. Permet d''obtenir le bien associé à une location ).';
 
 
 \q
@@ -1129,37 +1129,37 @@ COMMENT ON FUNCTION primmo_bash_dev.location_obtenir_bien IS 'FUNCTION. Permet d
 ---------------------
 ---------------------
 ---------------------
-select * from primmo_bash_dev.assurance_attestaion_generer_corp_email( 23 );
+select * from primmo.assurance_attestaion_generer_corp_email( 23 );
 
-call primmo_bash_dev.assurance_habitation_generer_relance( 23 );
-SELECT * FROM primmo_bash_dev.assurance_resp_civ_relance  WHERE fk_location = 18;
+call primmo.assurance_habitation_generer_relance( 23 );
+SELECT * FROM primmo.assurance_resp_civ_relance  WHERE fk_location = 18;
 
-select * from primmo_bash_dev.assurance_habitation_situation( ) order by loc_id;
-select type_relance from primmo_bash_dev.assurance_habitation_situation( ) WHERE loc_id = 23;
+select * from primmo.assurance_habitation_situation( ) order by loc_id;
+select type_relance from primmo.assurance_habitation_situation( ) WHERE loc_id = 23;
 
 select concat( nom, ' | ', statut, ' | ', statut_relance, ' | ', type_relance, ':', loc_id ) from ${SCHEMA}.assurance_habitation_situation() where statut ~ '^KO'
 
 
-TABLE primmo_bash_dev.location;
-TABLE primmo_bash_dev.actif;
-table primmo_bash_dev.assurance_resp_civ order by fk_location; 
-table primmo_bash_dev.assurance_resp_civ_relance order by fk_location; 
+TABLE primmo.location;
+TABLE primmo.actif;
+table primmo.assurance_resp_civ order by fk_location; 
+table primmo.assurance_resp_civ_relance order by fk_location; 
 
-update primmo_bash_dev.assurance_resp_civ set periode_assuree = daterange( '2024-05-29'::date, '2025-05-29'::date ) where fk_location = 9;
+update primmo.assurance_resp_civ set periode_assuree = daterange( '2024-05-29'::date, '2025-05-29'::date ) where fk_location = 9;
 
-delete from  primmo_bash_dev.assurance_resp_civ where id > 16;
-delete from  primmo_bash_dev.assurance_resp_civ_relance;
+delete from  primmo.assurance_resp_civ where id > 16;
+delete from  primmo.assurance_resp_civ_relance;
 
 
 
 select 
 	distinct ( fk_location, max( id ), periode_assuree)
-from primmo_bash_dev.assurance_resp_civ
+from primmo.assurance_resp_civ
 group by fk_location, periode_assuree 
 order by ( fk_location, max( id ) );
 
 
-select concat ( max( periode_assuree ) ) from primmo_bash_dev.assurance_resp_civ;
+select concat ( max( periode_assuree ) ) from primmo.assurance_resp_civ;
 
 select 
 	max( id ),
@@ -1171,7 +1171,7 @@ select
 		when ( count( fk_location ) > 1 ) then
 			concat( max( upper( periode_assuree ) ) )
 	end
-from primmo_bash_dev.assurance_resp_civ
+from primmo.assurance_resp_civ
 group by grouping sets( fk_location )
 order by fk_location;
 
@@ -1179,14 +1179,14 @@ order by fk_location;
 
 
 
-TRUNCATE TABLE primmo_bash_dev.quittance RESTART IDENTITY;
-SELECT primmo_bash_dev.quittance_generer( 1 );
-SELECT primmo_bash_dev.quittance_statut_from_gum();
+TRUNCATE TABLE primmo.quittance RESTART IDENTITY;
+SELECT primmo.quittance_generer( 1 );
+SELECT primmo.quittance_statut_from_gum();
 
-TABLE primmo_bash_dev.quittance;
+TABLE primmo.quittance;
 
-DELETE FROM primmo_bash_dev.quittance WHERE id > 7 AND fk_location = 5;
+DELETE FROM primmo.quittance WHERE id > 7 AND fk_location = 5;
 
-select primmo_bash_dev.nb_locataires_present();
+select primmo.nb_locataires_present();
 
- select primmo_bash_dev.date_fin_bail ( 10 );
+ select primmo.date_fin_bail ( 10 );

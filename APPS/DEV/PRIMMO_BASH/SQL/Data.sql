@@ -7,7 +7,7 @@
 	-- DML calculer les revenus pour une période donnée
 
 
-SET search_path TO primmo_bash_dev, public;
+SET search_path TO primmo, public;
 
 
 \i Data_Initialisation.sql
@@ -18,8 +18,8 @@ SET search_path TO primmo_bash_dev, public;
 
 
 -- REGULARISATIONS
--- \copy primmo_bash_dev.regularisation from '/home/yannickletallec/Documents/IMMO-APP/CODE/SQL/CHARGES/Scripts/TEST/Files/LIVE_DATA/regularisation_montlouis.csv' delimiter ';';
--- \copy primmo_bash_dev.ligne_regularisation from '/home/yannickletallec/Documents/IMMO-APP/CODE/SQL/CHARGES/Scripts/TEST/Files/LIVE_DATA/ligne_regularisation_montlouis.csv' delimiter ';';    
+-- \copy primmo.regularisation from '/home/yannickletallec/Documents/IMMO-APP/CODE/SQL/CHARGES/Scripts/TEST/Files/LIVE_DATA/regularisation_montlouis.csv' delimiter ';';
+-- \copy primmo.ligne_regularisation from '/home/yannickletallec/Documents/IMMO-APP/CODE/SQL/CHARGES/Scripts/TEST/Files/LIVE_DATA/ligne_regularisation_montlouis.csv' delimiter ';';    
 
 RESET search_path;
 
@@ -29,25 +29,25 @@ RESET search_path;
 
 -----------------------------------------------------------
 -----------------------------------------------------------
-TABLE primmo_bash_dev.bien;
-TABLE primmo_bash_dev.actif;
-TABLE primmo_bash_dev.type_charge;
-TABLE primmo_bash_dev.charges;
-TABLE primmo_bash_dev.locataire;
-TABLE primmo_bash_dev.regularisation;
-TABLE primmo_bash_dev.ligne_regularisation;
-TABLE primmo_bash_dev.ligne_regularisation_type;
+TABLE primmo.bien;
+TABLE primmo.actif;
+TABLE primmo.type_charge;
+TABLE primmo.charges;
+TABLE primmo.locataire;
+TABLE primmo.regularisation;
+TABLE primmo.ligne_regularisation;
+TABLE primmo.ligne_regularisation_type;
 
 
 -----------------------------------------------------------
 -- ===================================================== --
 -----------------------------------------------------------
 
-TRUNCATE primmo_bash_dev.bien cascade;
-TRUNCATE primmo_bash_dev.actif cascade;
-TRUNCATE primmo_bash_dev.personas cascade;
-TRUNCATE primmo_bash_dev.location cascade;
-TRUNCATE primmo_bash_dev.charges RESTART identity CASCADE;
+TRUNCATE primmo.bien cascade;
+TRUNCATE primmo.actif cascade;
+TRUNCATE primmo.personas cascade;
+TRUNCATE primmo.location cascade;
+TRUNCATE primmo.charges RESTART identity CASCADE;
 TRUNCATE TEST.REGULARISATION   CASCADE;
 TRUNCATE TEST.LIGNE_REGULARISATION RESTART identity cascade;
 

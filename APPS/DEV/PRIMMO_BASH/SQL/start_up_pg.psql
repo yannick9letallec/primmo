@@ -1,1 +1,1 @@
-set search_path to 'primmo_bash_dev,public';
+set search_path to 'primmo,public';

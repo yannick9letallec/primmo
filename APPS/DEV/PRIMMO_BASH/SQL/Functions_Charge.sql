@@ -21,10 +21,10 @@
  * 
  * 		
  */
-DROP FUNCTION IF EXISTS primmo_bash_dev.charges_lister( integer );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_lister(id_bien integer) RETURNS TABLE(
+DROP FUNCTION IF EXISTS primmo.charges_lister( integer );
+CREATE OR REPLACE FUNCTION primmo.charges_lister(id_bien integer) RETURNS TABLE(
 	label_bien text, label_type_charge text, ref text, date_emission date, periode daterange, montant numeric, note text) 
-PARALLEL SAFE SECURITY DEFINER SET search_path TO 'primmo_bash_dev' STRICT
+PARALLEL SAFE SECURITY DEFINER SET search_path TO 'primmo' STRICT
 BEGIN ATOMIC 
 	SELECT
 		b.label,
@@ -48,8 +48,8 @@ BEGIN ATOMIC
 END;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.charge_est_facturee_sur_annee ( integer, numeric );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.charge_est_facturee_sur_annee (  arg_type_charge integer, annee numeric )
+DROP FUNCTION IF EXISTS primmo.charge_est_facturee_sur_annee ( integer, numeric );
+CREATE OR REPLACE FUNCTION primmo.charge_est_facturee_sur_annee (  arg_type_charge integer, annee numeric )
 RETURNS boolean AS
 $$
  declare
@@ -74,7 +74,7 @@ $$
 	work_year_range = daterange( start_work_year, end_work_year, '[]' );
 
 	est_couverture_ok = ( select coalesce( range_agg( periode ) @> work_year_range, false )
-	from primmo_bash_dev.charges 
+	from primmo.charges 
 	where 
 		fk_type_charge = arg_type_charge
 		and ( 
@@ -86,12 +86,12 @@ $$
 	return est_couverture_ok;
  end
 $$
-LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
--- SELECT primmo_bash_dev.charge_est_facturee_sur_annee ( 3, 2024 );
+LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo SECURITY DEFINER STRICT;
+-- SELECT primmo.charge_est_facturee_sur_annee ( 3, 2024 );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.charges_sont_facturees_sur_annee( integer );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_sont_facturees_sur_annee(  arg_type_charge integer = 999999 )
+DROP FUNCTION IF EXISTS primmo.charges_sont_facturees_sur_annee( integer );
+CREATE OR REPLACE FUNCTION primmo.charges_sont_facturees_sur_annee(  arg_type_charge integer = 999999 )
 RETURNS table( annee int, type_charge int, label TEXT, est_completude_annuelle boolean, periode_annuelle daterange ) AS
 $$
  declare
@@ -108,7 +108,7 @@ $$
     raise notice 'FONCTION : charges_sont_facturees_sur_annee: arg 1 : type_charge : % ( 999999 is default )', arg_type_charge;
 
 	SELECT EXTRACT( YEAR FROM current_date ) into actual_year;
-    select min ( extract ( year from ( lower( periode ) ) ) ) into work_year from primmo_bash_dev.charges;
+    select min ( extract ( year from ( lower( periode ) ) ) ) into work_year from primmo.charges;
 	
 	-- renvoyer un resultat du type ( ' annee ', ' type charge ', ' est_complet ' )
 	<<year_loop>>
@@ -129,9 +129,9 @@ $$
 				work_year_range = daterange( start_work_year, end_work_year, '[)' );  
  
 				with couverture_factures_annuelle as (
-					select * from primmo_bash_dev.charges where fk_type_charge = 2 and 2024 = extract ( year from ( lower( periode ) ) )
+					select * from primmo.charges where fk_type_charge = 2 and 2024 = extract ( year from ( lower( periode ) ) )
 						UNION
-					select * from primmo_bash_dev.charges where fk_type_charge = 2 and 2024 = extract ( year from ( upper( periode ) ) )
+					select * from primmo.charges where fk_type_charge = 2 and 2024 = extract ( year from ( upper( periode ) ) )
 					order by id
 				) select range_agg( periode ) @> work_year_range into est_couverture_ok from couverture_factures_annuelle;
 	
@@ -157,13 +157,13 @@ $$
    return;
  end
 $$
-LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
--- SELECT * FROM primmo_bash_dev.charges_sont_facturees_sur_annee ( 1 );
+LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo SECURITY DEFINER STRICT;
+-- SELECT * FROM primmo.charges_sont_facturees_sur_annee ( 1 );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.verifier_factures_sont_adjacentes( int, int );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.verifier_factures_sont_adjacentes( bien_id int, tc int ) RETURNS boolean
-PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT
+DROP FUNCTION IF EXISTS primmo.verifier_factures_sont_adjacentes( int, int );
+CREATE OR REPLACE FUNCTION primmo.verifier_factures_sont_adjacentes( bien_id int, tc int ) RETURNS boolean
+PARALLEL SAFE SET search_path TO 'primmo' SECURITY DEFINER STRICT
 BEGIN ATOMIC 
  	/*
      RAISE NOTICE 'FUNCTION : verifier_factures_sont_adjacentes pour un bien donné !';
@@ -224,8 +224,8 @@ SELECT verifier_factures_sont_adjacentes( 1, 1 );
 
 -- Pour vérifier la bonne saisie, tenant compte de la périodicité des factures et d'un délai de saisie, des factures pour toutes les charges récupérables d'un bien donné.
 -- PARAM : date_j a utiliser uniquement pour les tests
-DROP FUNCTION IF EXISTS primmo_bash_dev.charges_verifier_factures_sont_saisies( int, date );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_verifier_factures_sont_saisies( bien_id int, d_jour date default current_date )
+DROP FUNCTION IF EXISTS primmo.charges_verifier_factures_sont_saisies( int, date );
+CREATE OR REPLACE FUNCTION primmo.charges_verifier_factures_sont_saisies( bien_id int, d_jour date default current_date )
 RETURNS boolean AS
 $$
  DECLARE
@@ -308,20 +308,20 @@ $$
 	raise warning '[ OK ] - Tous les cas d''échecs précédents identifiés sont purgés !';
 	RETURN TRUE;
 END
-$$ LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo_bash_dev' SECURITY DEFINER STRICT;
+$$ LANGUAGE plpgsql PARALLEL SAFE SET search_path TO 'primmo' SECURITY DEFINER STRICT;
 SELECT charges_verifier_factures_sont_saisies( 1 );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.charges_sont_cloturees( int );
-CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_sont_cloturees( IN locataire_id integer ) RETURNS boolean
-VOLATILE SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT
+DROP FUNCTION IF EXISTS primmo.charges_sont_cloturees( int );
+CREATE OR REPLACE FUNCTION primmo.charges_sont_cloturees( IN locataire_id integer ) RETURNS boolean
+VOLATILE SET search_path TO primmo SECURITY DEFINER STRICT
 BEGIN ATOMIC 
  	select EST_CHARGE_CLOTURE from LOCATION C where id = locataire_id;
 END;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.charges_sont_periodes_fusionnables ;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.charges_sont_periodes_fusionnables( type_facture integer )
+DROP FUNCTION IF EXISTS primmo.charges_sont_periodes_fusionnables ;
+CREATE OR REPLACE FUNCTION primmo.charges_sont_periodes_fusionnables( type_facture integer )
 RETURNS boolean AS
 $$
  declare
@@ -343,12 +343,12 @@ $$
    return sont_adjacentes;
  end
 $$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS charge_reporting_est_periode_sur_meme_annee( int );
 CREATE OR REPLACE FUNCTION charge_reporting_est_periode_sur_meme_annee( id_charge int ) RETURNS boolean
-SECURITY DEFINER SET search_path  TO primmo_bash_dev,public STRICT	
+SECURITY DEFINER SET search_path  TO primmo,public STRICT	
 BEGIN ATOMIC 
 	select 	
 		EXTRACT( YEAR FROM lower( periode ) ) = EXTRACT( YEAR FROM upper( periode  ) )
@@ -377,11 +377,11 @@ BEGIN
 			end as s
 			from charges where id = id_charge );
 END
-$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path  TO primmo_bash_dev,public STRICT;	
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path  TO primmo,public STRICT;	
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.charge_reporting_point_de_situation;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.charge_reporting_point_de_situation( id_bien integer )
+DROP FUNCTION IF EXISTS primmo.charge_reporting_point_de_situation;
+CREATE OR REPLACE FUNCTION primmo.charge_reporting_point_de_situation( id_bien integer )
 RETURNS table( "Année" text, "Montant" text, "Label" text ) AS
 $$
 begin
@@ -414,7 +414,7 @@ begin
 	end if;
 
 end 
-$$ LANGUAGE plpgSQL STABLE SET search_path TO primmo_bash_dev SECURITY DEFINER;
+$$ LANGUAGE plpgSQL STABLE SET search_path TO primmo SECURITY DEFINER;
 SELECT * FROM charge_reporting_point_de_situation( 1 );
 
 

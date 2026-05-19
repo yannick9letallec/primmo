@@ -19,7 +19,7 @@ select exists( select 1 from pg_roles where rolname = 'primmo_hub_user' ) as pri
 \if :primmo_hub_user
 	\echo '[ ROLE ] primmo_hub_user already created ... SKIPPING'
 \else	
-	create role primmo_hub_user with password '=;nJt`~L5Lz8<4B' login;
+	create role primmo_hub_user with password '=;nJt~L5Lz8<4B' login;
 
 	grant connect on database primmo_hub to primmo_hub_user;
 	grant usage on schema public to primmo_hub_user;

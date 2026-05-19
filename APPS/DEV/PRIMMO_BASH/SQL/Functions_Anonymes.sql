@@ -1,11 +1,11 @@
--- Pour recuperer les locataires deja existant d'une base primmo, dupliquer les données vers la db primmo_hub
-
+-- Récuperer les locataires deja existant d'une base primmo & dupliquer les données vers la db primmo_hub
+-- to be run from primmo tenant account 
 do $$
 declare
 	dblink_cx_string text = 'dbname=primmo_hub user=yannick password=Freedom4What';
 	r_personas personas%ROWTYPE;
 	current_primmo_account_id text = ( select split_part( current_database(), '_', 2 ) );
-	nb_lignes int = ( select count( id ) from personas where denomination <> 'Sté' );
+	nb_lignes int = 0;
 	app_menage_access boolean = false;
 	id_loc int;
 	id_utilisateur text;
@@ -24,14 +24,19 @@ begin
 
 		raise notice E'\n ----------------- \n START \n -----------------  ';
 		
-		id_loc = ( select id_location from personas_obtenir_locations( r_personas.id  ) limit 1 );
+		id_loc = ( select personas_obtenir_locations( r_personas.id  ) limit 1 );
 
 		pwd	= ( select config -> 'menage' ->> 'mdp_menage' 
 				from bien 
 				where id = ( location_obtenir_bien( id_loc ) ) 
-				and config @? '$.menage.gestion_menage' ); 
+				and config @? '$.menage' ); 
 			
-		sql = 'insert into utilisateur ( fk_compte, role_compte, nom, prenom, password, email, telephone ) values 
+
+		-- CTE required as :
+			-- insert on conflict handles only one constraint ( 2 exists in the present case and creating a specific multi column unique constraint seem heavy )
+			-- merge may be an option as it offers more flexibility and control in how it handles math cases and relatred actions BUT no returning options in PG15 !
+			-- So the CTE is the smartest option ...  	
+		sql = 'with main_insert as ( insert into utilisateur ( fk_compte, role_compte, nom, prenom, password, email, telephone ) values 
 			(' 
 				|| quote_literal( coalesce( current_primmo_account_id, '' )) || ', ' 
 				|| quote_literal( r_personas.role) || ', ' 
@@ -40,9 +45,15 @@ begin
 				|| coalesce( quote_literal( pwd ), quote_nullable( null ) ) || ', '  
 				|| coalesce( quote_literal(  r_personas.email ), quote_nullable( null ) ) || ', ' 
 				|| coalesce( quote_literal( r_personas.telephone ), quote_nullable( null ) ) || 
-			') on conflict do nothing returning id';
- 
-		raise notice 'sql : %', sql;
+			') on conflict do nothing returning id ) 
+				select id from main_insert
+					union all
+				SELECT id
+				FROM utilisateur
+				WHERE email = ''boem@live.fr''
+				limit 1';
+
+	raise notice 'sql : %', sql;
 
 		-- 1 - INSERT INTO UTILISATEUR 
 		SELECT id 
@@ -59,8 +70,8 @@ begin
 		end if;
 
 		-- 2 - INSERT INTO authz ( to map user rights 
-		sql = format ( 'insert into authz ( fk_app_name, fk_utilisateur, access ) values
-				( %L, %L, %L )', 1,  id_utilisateur, app_menage_access );
+		sql = format ( 'insert into authz ( fk_app_name, fk_utilisateur, access ) values ( %L, %L, %L )',
+				1,  id_utilisateur, app_menage_access );
 		
 		dblink_msg = ( select dblink_exec( '__dblink__', sql ));
 		raise notice 'sql : %', sql;
@@ -70,6 +81,8 @@ begin
 		raise notice 'role : %', r_personas.role;
 		raise notice 'nom: %', r_personas.nom;
 		raise notice 'prenom: %', r_personas.prenom;
+	
+		nb_lignes = nb_lignes + 1;
 	end loop;
 
 	raise notice 'nb_lignes_personas : %', nb_lignes;
@@ -78,8 +91,7 @@ begin
 end $$;
 
 
--- pour supprimer les ROLES crées // Voir version spécifique PSQL avec \gexec
-
+-- Supprimer les ROLES crées // Voir version spécifique PSQL avec \gexec
 do $$
 declare
 	email_user text;
@@ -92,71 +104,3 @@ begin
 end $$;
 
 select dblink_disconnect( '__dblink__' );
-
-
-/*
-do
-$$
-declare
-	pg_cron_cx_string text = 'dbname=primmo_hub user=yannick password=Freedom4What';
-	r_location location%ROWTYPE;
-	r_personas personas%ROWTYPE;
-	current_primmo_account_id text = ( select split_part( current_database(), '_', 2 ) );
-	role_compte app_role; 
-	login text;
-	pwd text;
-	sql text;
-begin
-	perform dblink_connect( '__dblink__', pg_cron_cx_string );
-
-
-
-	raise notice 'current_primmo_account_id: %', current_primmo_account_id;
-	for r_location in ( select * from location )
-	loop
-		role_compte = ( select role from personas where id = r_location.fk_personas );  
-		-- dblink( '__dblink__', 'select id from role_compte where label = ''locataire'' ' ) as t( id int ) );
-
-		select * into r_personas from personas where id = (
-			select fk_personas from location where id = r_location.id limit 1
-		);
-
-		pwd = ( select config -> 'menage' -> 'mdp_menage' from bien where 
-					id = ( location_obtenir_bien( r_location.id ) ) 
-					and config @? '$.menage.gestion_menage' ); 
-			
-		pwd = ( select coalesce( pwd,  '[ todo ] > randomize_strong_pwd' ) );
-
-		login = r_personas.email;
-
-		if r_personas.email is null then
-			raise notice 'EMAIL IS NULL';
-			login = ( select concat_ws( '_', r_personas.prenom, r_personas.nom ) );
-		end if;
-
-		sql = 'insert into utilisateur ( fk_compte, role_compte, nom, prenom, password, email, telephone ) values 
-			(' 
-				|| quote_literal( coalesce( current_primmo_account_id, '' )) || ', ' 
-				|| quote_literal( role_compte ) || ', ' 
-				|| quote_literal( coalesce( r_personas.nom, '' )) || ', ' 
-				|| quote_literal( coalesce( r_personas.prenom, '' )) || ', '
-				|| quote_literal( pwd ) || ', '  
-				|| coalesce( quote_literal(  r_personas.email ), 'null' ) || ', ' 
-				|| coalesce( quote_literal( r_personas.telephone ), 'null' ) || 
-			') on conflict ( email ) do nothing';
- 
-		raise notice 'sql : %', sql;
-		 
-		perform dblink_exec( '__dblink__', sql );
-
-		raise notice 'id_location : %', r_location.id;
-		raise notice 'role_compte : %', role_compte;
-		raise notice 'login : %', login;
-		raise notice 'nom: %', r_personas.nom;
-		raise notice 'prenom: %', r_personas.prenom;
-	end loop;
-
-	perform dblink_disconnect( '__dblink__' );
-end;
-$$;
-*/

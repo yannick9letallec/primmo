@@ -57,13 +57,13 @@ begin
 	return TEOM_locataire;
 end
 $$ 
-LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo SECURITY DEFINER STRICT;
 --SELECT regularisation_calcluer_TEOM( 32 );
 
 
 DROP FUNCTION IF EXISTS regularisation_est_presente;
 CREATE OR REPLACE FUNCTION regularisation_est_presente( location_id integer ) RETURNS boolean 
-LANGUAGE SQL PARALLEL SAFE SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT
+LANGUAGE SQL PARALLEL SAFE SET search_path TO primmo SECURITY DEFINER STRICT
 BEGIN ATOMIC 
 	SELECT EXISTS( SELECT count(*) FROM regularisation WHERE fk_location = location_id HAVING count(*) > 0 );
 END;
@@ -160,7 +160,7 @@ $$
 	end if;
  end 
 $$ 
-STABLE LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+STABLE LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER STRICT;
 -- select regularisation_est_pertinente( 28 );
 
 DROP FUNCTION IF EXISTS regularisation_obtenir_derniere_date( int );
@@ -181,13 +181,13 @@ $$
   return d;
  end
 $$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STABLE STRICT;
+LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER STABLE STRICT;
 
 
 DROP FUNCTION IF EXISTS regularisation_lister( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION regularisation_lister( id_bien int ) RETURNS TABLE
 ( id int, bien_actif text, locataire text, date_regul date, credit_bailleur money, montant_reel_demande money, charges_provisionnees_a_date money, total_individuel money, total_global money, est_soldee boolean )
-SET search_path TO primmo_bash_dev SECURITY DEFINER stable STRICT
+SET search_path TO primmo SECURITY DEFINER stable STRICT
 BEGIN ATOMIC
 	SELECT
 		r.id as regul_id,
@@ -208,12 +208,12 @@ BEGIN ATOMIC
 	INNER JOIN bien b ON b.id = a.fk_bien
 	WHERE b.id = id_bien;
 end;
--- SELECT * FROM primmo_bash_dev.regularisation_lister( 1 )
+-- SELECT * FROM primmo.regularisation_lister( 1 )
 
 
 DROP FUNCTION IF EXISTS regularisation_lire_lignes( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION regularisation_lire_lignes( id_regularisation int ) RETURNS table( id int, type_charge_label text, type_ligne_regul_label text, total money, total_individuel money, date_arret date, note text )
-SET search_path TO primmo_bash_dev SECURITY DEFINER IMMUTABLE STRICT
+SET search_path TO primmo SECURITY DEFINER IMMUTABLE STRICT
 BEGIN ATOMIC
 		select
 			l.id,
@@ -229,15 +229,15 @@ BEGIN ATOMIC
 		inner join ligne_regularisation_type lrt on lrt.id = l.fk_ligne_regularisation_type
 		where r.id = id_regularisation;
 END;
--- SELECT * FROM primmo_bash_dev.regularisation_lire_lignes( 1 )
+-- SELECT * FROM primmo.regularisation_lire_lignes( 1 )
 
 
 -- SSI on a une date de fin de bail pour un locataire donné
 -- VRAI, si à la date de fin de bail, toutes les factures sont présentes
 -- FAUX sinon
 -- TODO : lier les charges aux biens / actifs
-DROP FUNCTION IF EXISTS primmo_bash_dev.regularisation_est_cloturable;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_est_cloturable( id_location integer )
+DROP FUNCTION IF EXISTS primmo.regularisation_est_cloturable;
+CREATE OR REPLACE FUNCTION primmo.regularisation_est_cloturable( id_location integer )
 RETURNS boolean AS
 $$
  declare
@@ -299,7 +299,7 @@ $$
 	end if;
  end
 $$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STABLE STRICT;
+LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER STABLE STRICT;
 --SELECT regularisation_est_cloturable( 26 );
 
 
@@ -412,12 +412,12 @@ $$
 
 end
 $$ 
-LANGUAGE plpgsql VOLATILE SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
+LANGUAGE plpgsql VOLATILE SET search_path TO primmo,public SECURITY DEFINER;
  --SELECT regularisation_creer ( 28 ); 
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.regularisation_estimer_encours ( int, int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.regularisation_estimer_encours( id_location int default null, id_bien int default null )
+DROP FUNCTION IF EXISTS primmo.regularisation_estimer_encours ( int, int ) RESTRICT;
+CREATE OR REPLACE FUNCTION primmo.regularisation_estimer_encours( id_location int default null, id_bien int default null )
 RETURNS numeric( 10, 2 ) as -- table( id int, type_charge_label text, type_ligne_regul_label text, total money, total_individuel money, date_arret date, note text )
 $$
 declare 
@@ -455,10 +455,10 @@ BEGIN
 
 	return ( select sum( credit_bailleur_sur_provision ) from regularisation_estimation );
 END
-$$ language plpgsql volatile SET search_path TO primmo_bash_dev SECURITY DEFINER called on null input;
+$$ language plpgsql volatile SET search_path TO primmo SECURITY DEFINER called on null input;
 comment on function regularisation_estimer_encours( int, int ) is 'Point d''entrée pour l''estimation de la situation au vu des charges / provisions. Gère 3 Granularitées : locataire, 1 bien, n biens ( patrimoine éligible = prop = charges_recuperables )';
--- SELECT primmo_bash_dev.regularisation_estimer_encours( id_location => 46 ) as "credit bailleur sur provision";
--- SELECT primmo_bash_dev.regularisation_estimer_encours( id_bien => 2 ) as "credit bailleur sur provision";
+-- SELECT primmo.regularisation_estimer_encours( id_location => 46 ) as "credit bailleur sur provision";
+-- SELECT primmo.regularisation_estimer_encours( id_bien => 2 ) as "credit bailleur sur provision";
 
 
 /*
@@ -726,7 +726,7 @@ $$
 
 				    		SELECT  
 								montant as total, 
-								montant / primmo_bash_dev.nb_locataires_present( %L, c.date_emission::date ) as total_ind
+								montant / primmo.nb_locataires_present( %L, c.date_emission::date ) as total_ind
 							FROM charges c
 							WHERE
 								fk_bien = %L
@@ -802,7 +802,7 @@ $$
 				if regularisation_est_cloturable and montant_j is null then 
 					raise notice E'\t CALCUL ZONE AVEUGLE';
 
-					if date_debut_synthetiprimmo_bash_dev.quittance_statut_from_gumsation  is null then
+					if date_debut_synthetiprimmo.quittance_statut_from_gumsation  is null then
 						date_debut_synthetisation = d_current;
 					end if;
 				
@@ -953,7 +953,7 @@ $$
     RETURN TRUE;
 	END
 $$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER STRICT;
 --SELECT regularisation_moteur_de_calcul( 24, 'calcul' );
 
 
@@ -1103,8 +1103,8 @@ BEGIN
 	end case;
  	
  END;
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER STRICT;
-COMMENT ON FUNCTION primmo_bash_dev.regularisation_date_optimale_cloture( int ) IS 'pre conditions : bail  terminé ( ou date fin bail présente ) & ( charges à jour & adjacentes ). 
+$$ LANGUAGE plpgsql SET search_path TO primmo,public SECURITY DEFINER STRICT;
+COMMENT ON FUNCTION primmo.regularisation_date_optimale_cloture( int ) IS 'pre conditions : bail  terminé ( ou date fin bail présente ) & ( charges à jour & adjacentes ). 
 -- on cherche à profiter de la caution versee pour gérer la dernière regularisartion de charges.
 		--> +++ : simmlifification 
 			-- permet de solder la caution
@@ -1183,7 +1183,7 @@ begin
  end if;
 
 end;
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER STRICT;
+$$ LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER STRICT;
 comment on function  regularisation_creer_depuis_cron( int, text, bigint  ) is 'Fonction Appelée depuis pg_cron lorsqu''une date idéale provoque le report de la régularisation';
--- select primmo_bash_dev.regularisation_creer_depuis_cron( '26', 'regularisation_en_attente_pour_location_id_26', '13' );
+-- select primmo.regularisation_creer_depuis_cron( '26', 'regularisation_en_attente_pour_location_id_26', '13' );
 

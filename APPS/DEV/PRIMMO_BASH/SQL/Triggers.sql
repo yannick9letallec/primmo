@@ -1,16 +1,15 @@
 -- SQL
-set search_path to primmo_bash_dev, public;
+set search_path to primmo, public;
 
 -- psql
-\set env primmo_bash_dev
+\set env primmo
 
 \echo :env
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_charges_insert_verifier_adjacence CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_charges_insert_verifier_adjacence()
+DROP FUNCTION IF EXISTS primmo.f_trg_charges_insert_verifier_adjacence CASCADE;
+CREATE OR REPLACE FUNCTION primmo.f_trg_charges_insert_verifier_adjacence()
 RETURNS TRIGGER as $$
  DECLARE
-  r locataire%rowtype;
   counter int = 0;
   rid integer;
   periode_charge daterange;
@@ -50,12 +49,12 @@ RETURNS TRIGGER as $$
    RETURN NEW;
  END
 $$ 
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
-COMMENT ON FUNCTION :env.f_trg_charges_insert_verifier_adjacence IS 'TRIGGER qui s''assure de la bonne adjacence des périodes de factures lors de l''ajout d''une nouvelle charge.';
+LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER;
+COMMENT ON FUNCTION primmo.f_trg_charges_insert_verifier_adjacence IS 'TRIGGER qui s''assure de la bonne adjacence des périodes de factures lors de l''ajout d''une nouvelle charge.';
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_charges_insert_update_cloturabilite_charges_locatation CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_charges_insert_update_cloturabilite_charges_locatation()
+DROP FUNCTION IF EXISTS primmo.f_trg_charges_insert_update_cloturabilite_charges_locatation CASCADE;
+CREATE OR REPLACE FUNCTION primmo.f_trg_charges_insert_update_cloturabilite_charges_locatation()
 RETURNS TRIGGER as $$
  DECLARE
 	r record;
@@ -85,12 +84,12 @@ RETURNS TRIGGER as $$
    RETURN NEW;
  END
 $$ 
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER;
 COMMENT ON FUNCTION :env.f_trg_charges_insert_update_cloturabilite_charges_locatation IS 'TRIGGER qui met à jour l''aspect CLOTURABILITE des charges du locataire. Pour les locations éligibles ( dont le bien dispoe de charges_recuperables ).';
 
 
 DROP FUNCTION IF EXISTS :env.f_trg_charges_map_lo CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_charges_map_lo()
+CREATE OR REPLACE FUNCTION primmo.f_trg_charges_map_lo()
 RETURNS TRIGGER as $$
  DECLARE
   base_path text := 'CHARGES/Scripts/TEST/Files/FACTURES/';
@@ -148,12 +147,12 @@ RETURNS TRIGGER as $$
    RETURN new;
  END
 $$
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER;
 COMMENT ON FUNCTION :env.f_trg_charges_map_lo IS 'TRIGGER qui (auto) upload le fichier d''une facture dans un lo;';
 
 
 DROP FUNCTION IF EXISTS :env.f_trg_locataire_update CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_locataire_update()
+CREATE OR REPLACE FUNCTION primmo.f_trg_locataire_update()
 RETURNS TRIGGER as $$
  DECLARE
 --  
@@ -177,12 +176,12 @@ RETURNS TRIGGER as $$
 
  END
 $$ 
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev SECURITY DEFINER;
+LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER;
 COMMENT ON FUNCTION :env.f_trg_locataire_update IS 'TODO ';
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_location_insert;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_location_insert()
+DROP FUNCTION IF EXISTS primmo.f_trg_location_insert;
+CREATE OR REPLACE FUNCTION primmo.f_trg_location_insert()
 RETURNS TRIGGER as $$
  DECLARE
 	fk text;
@@ -196,12 +195,12 @@ RETURNS TRIGGER as $$
 	return new;
 END
 $$ 
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
-COMMENT ON FUNCTION primmo_bash_dev.f_trg_location_insert IS 'on s''assure que le app_role du personas de la table location ( fk_personas ) soit bien ''locataire''. ';
+LANGUAGE plpgsql SET search_path TO primmo,public SECURITY DEFINER;
+COMMENT ON FUNCTION primmo.f_trg_location_insert IS 'on s''assure que le app_role du personas de la table location ( fk_personas ) soit bien ''locataire''. ';
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_personas_map_primmo_hub_account;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_personas_map_primmo_hub_account()
+DROP FUNCTION IF EXISTS primmo.f_trg_personas_map_primmo_hub_account;
+CREATE OR REPLACE FUNCTION primmo.f_trg_personas_map_primmo_hub_account()
 RETURNS TRIGGER as $$
  DECLARE
  	fk text;
@@ -225,12 +224,12 @@ RETURNS TRIGGER as $$
 	return new;
 END
 $$ 
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
-COMMENT ON FUNCTION primmo_bash_dev.f_trg_personas_map_primmo_hub_account IS 'Si le role est locataire, créer un compte dans la base de données primmo_hub. Logique User Mapping au niveau applicatif.';
+LANGUAGE plpgsql SET search_path TO primmo,public SECURITY DEFINER;
+COMMENT ON FUNCTION primmo.f_trg_personas_map_primmo_hub_account IS 'Si le role est locataire, créer un compte dans la base de données primmo_hub. Logique User Mapping au niveau applicatif.';
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_location_tiers_insert cascade;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_location_tiers_insert()
+DROP FUNCTION IF EXISTS primmo.f_trg_location_tiers_insert cascade;
+CREATE OR REPLACE FUNCTION primmo.f_trg_location_tiers_insert()
 RETURNS TRIGGER as $$
  DECLARE
 	fk text;
@@ -244,12 +243,12 @@ RETURNS TRIGGER as $$
 	return new;
 END
 $$ 
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
-COMMENT ON FUNCTION primmo_bash_dev.f_trg_location_insert IS 'on s''assure que le app_role du personas de la table location ( fk_personas ) soit bien ''locataire''. ';
+LANGUAGE plpgsql SET search_path TO primmo,public SECURITY DEFINER;
+COMMENT ON FUNCTION primmo.f_trg_location_insert IS 'on s''assure que le app_role du personas de la table location ( fk_personas ) soit bien ''locataire''. ';
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.f_trg_gestionnaire_actif_insert_or_update cascade;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.f_trg_gestionnaire_actif_insert_or_update()
+DROP FUNCTION IF EXISTS primmo.f_trg_gestionnaire_actif_insert_or_update cascade;
+CREATE OR REPLACE FUNCTION primmo.f_trg_gestionnaire_actif_insert_or_update()
 RETURNS TRIGGER as $$
  DECLARE
 	fk text;
@@ -263,21 +262,21 @@ RETURNS TRIGGER as $$
 	return new;
 END
 $$ 
-LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public SECURITY DEFINER;
-COMMENT ON FUNCTION primmo_bash_dev.f_trg_gestionnaire_actif_insert_or_update IS 'on s''assure que le app_role du personas de la table  ( f_trg_gestionnaire_actif_insert_or_update ) soit bien ''gestionnaire''. ';
+LANGUAGE plpgsql SET search_path TO primmo,public SECURITY DEFINER;
+COMMENT ON FUNCTION primmo.f_trg_gestionnaire_actif_insert_or_update IS 'on s''assure que le app_role du personas de la table  ( f_trg_gestionnaire_actif_insert_or_update ) soit bien ''gestionnaire''. ';
 --
 --
 -- TRIGGER CREATION
 --
 --	TABLE : charges
 
-DROP TRIGGER IF EXISTS trg_charges_insert_verifier_adjacence ON primmo_bash_dev.charges;
+DROP TRIGGER IF EXISTS trg_charges_insert_verifier_adjacence ON primmo.charges;
 CREATE OR REPLACE TRIGGER trg_charges_insert_verifier_adjacence 
 BEFORE INSERT ON :env.charges
 FOR EACH ROW EXECUTE FUNCTION :env.f_trg_charges_insert_verifier_adjacence();
 
 
-DROP TRIGGER IF EXISTS trg_charges_insert_update_cloturabilite_charges_locatation ON primmo_bash_dev.charges;
+DROP TRIGGER IF EXISTS trg_charges_insert_update_cloturabilite_charges_locatation ON primmo.charges;
 CREATE OR REPLACE TRIGGER trg_charges_insert_update_cloturabilite_charges_locatation 
 BEFORE INSERT ON :env.charges
 FOR EACH ROW EXECUTE FUNCTION :env.f_trg_charges_insert_update_cloturabilite_charges_locatation();
@@ -285,36 +284,36 @@ FOR EACH ROW EXECUTE FUNCTION :env.f_trg_charges_insert_update_cloturabilite_cha
   -- primmo_bash_dev_est_cloturable
   -- do th e cloture
 
-DROP TRIGGER IF EXISTS trg_charges_lo_insert ON primmo_bash_dev.charges;
+DROP TRIGGER IF EXISTS trg_charges_lo_insert ON primmo.charges;
 CREATE OR REPLACE TRIGGER trg_charges_lo_insert 
 BEFORE INSERT ON :env.charges
 FOR EACH ROW EXECUTE FUNCTION :env.f_trg_charges_map_lo();
 
 
 --	TABLE : location
-DROP TRIGGER IF EXISTS trg_location_insert ON primmo_bash_dev.location;
+DROP TRIGGER IF EXISTS trg_location_insert ON primmo.location;
 CREATE OR REPLACE TRIGGER trg_location_insert 
-BEFORE INSERT ON primmo_bash_dev.location
-FOR EACH ROW EXECUTE FUNCTION primmo_bash_dev.f_trg_location_insert();
+BEFORE INSERT ON primmo.location
+FOR EACH ROW EXECUTE FUNCTION primmo.f_trg_location_insert();
 
-DROP TRIGGER IF EXISTS trg_location_tiers_insert ON primmo_bash_dev.location_tiers;
+DROP TRIGGER IF EXISTS trg_location_tiers_insert ON primmo.location_tiers;
 CREATE OR REPLACE TRIGGER trg_location_tiers_insert 
-BEFORE INSERT ON primmo_bash_dev.location_tiers
-FOR EACH ROW EXECUTE FUNCTION primmo_bash_dev.f_trg_location_tiers_insert();
+BEFORE INSERT ON primmo.location_tiers
+FOR EACH ROW EXECUTE FUNCTION primmo.f_trg_location_tiers_insert();
 
 
 --	TABLE : personas
 /*
-DROP TRIGGER IF EXISTS trg_personas_create_primmo_hub_account ON primmo_bash_dev.personas;
+DROP TRIGGER IF EXISTS trg_personas_create_primmo_hub_account ON primmo.personas;
 CREATE OR REPLACE TRIGGER trg_personas_map_primmo_hub_account 
-AFTER INSERT or update ON primmo_bash_dev.personas
-FOR EACH ROW EXECUTE FUNCTION primmo_bash_dev.f_trg_personas_map_primmo_hub_account ();
+AFTER INSERT or update ON primmo.personas
+FOR EACH ROW EXECUTE FUNCTION primmo.f_trg_personas_map_primmo_hub_account ();
 */
 
 --	TABLE : gestionnaire_actif
-DROP TRIGGER IF EXISTS trg_location_tiers_insert ON primmo_bash_dev.location_tiers;
+DROP TRIGGER IF EXISTS trg_location_tiers_insert ON primmo.location_tiers;
 	CREATE OR REPLACE TRIGGER trg_gestionnaire_actif_insert_or_update
-	BEFORE INSERT or update ON primmo_bash_dev.gestionnaire_actif
-	FOR EACH ROW EXECUTE FUNCTION primmo_bash_dev.f_trg_gestionnaire_actif_insert_or_update();
+	BEFORE INSERT or update ON primmo.gestionnaire_actif
+	FOR EACH ROW EXECUTE FUNCTION primmo.f_trg_gestionnaire_actif_insert_or_update();
 
 \q

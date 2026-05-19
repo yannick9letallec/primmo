@@ -13,9 +13,9 @@
  *  		
  */
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.lire_dernier_jour_du_mois( date ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.lire_dernier_jour_du_mois( d date ) RETURNS TEXT 
-SET search_path TO primmo_bash_dev security DEFINER STRICT
+DROP FUNCTION IF EXISTS primmo.lire_dernier_jour_du_mois( date ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo.lire_dernier_jour_du_mois( d date ) RETURNS TEXT 
+SET search_path TO primmo security DEFINER STRICT
 BEGIN ATOMIC 
  	select extract( 
  		day from ( 
@@ -25,19 +25,19 @@ BEGIN ATOMIC
 			'-01' )::date 
 		- interval '1 day' );   
 end;
--- SELECT primmo_bash_dev.lire_dernier_jour_du_mois( '2026-02-15' );
+-- SELECT primmo.lire_dernier_jour_du_mois( '2026-02-15' );
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.num_to_words_lang( numeric, TEXT, text ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.num_to_words_lang( numeric, TEXT, text DEFAULT 'currency' )
+DROP FUNCTION IF EXISTS primmo.num_to_words_lang( numeric, TEXT, text ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo.num_to_words_lang( numeric, TEXT, text DEFAULT 'currency' )
 RETURNS text AS $$
     from num2words import num2words
     return num2words(args[0], lang=args[1], to=args[2])
-$$ LANGUAGE plpython3u SET search_path TO primmo_bash_dev security DEFINER STRICT;
- -- SELECT primmo_bash_dev.num_to_words_lang( 2024, 'fr', 'currency' );
+$$ LANGUAGE plpython3u SET search_path TO primmo security DEFINER STRICT;
+ -- SELECT primmo.num_to_words_lang( 2024, 'fr', 'currency' );
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.quittance_remplir( TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_remplir( INOUT quittance_fmt TEXT, bailleur_denomination TEXT, adresse_bailleur TEXT, locataire_denomination TEXT, adresse_locataire TEXT, date_debut_quittance TEXT, 
+DROP FUNCTION IF EXISTS primmo.quittance_remplir( TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo.quittance_remplir( INOUT quittance_fmt TEXT, bailleur_denomination TEXT, adresse_bailleur TEXT, locataire_denomination TEXT, adresse_locataire TEXT, date_debut_quittance TEXT, 
 	date_fin_quittance TEXT, date_paiement_quittance TEXT, date_emission_quittance TEXT, lieux_quittance TEXT, 
 	loyer_hc TEXT, provision_charges TEXT, montant_total TEXT, montant_total_lettre TEXT, periode_couverte TEXT )
 RETURNS text AS $$
@@ -63,11 +63,11 @@ begin
 
 		-- returns from INOUT parameter ( quittance_fmt )
 	END;
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
+$$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER STRICT;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.assurance_attestation_email_remplir( TEXT, TEXT, TEXT, TEXT, TEXT, text, TEXT, text ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.assurance_attestation_email_remplir( email_fmt TEXT, bailleur_denomination TEXT, locataire_denomination TEXT, actif_adresse text, 
+DROP FUNCTION IF EXISTS primmo.assurance_attestation_email_remplir( TEXT, TEXT, TEXT, TEXT, TEXT, text, TEXT, text ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo.assurance_attestation_email_remplir( email_fmt TEXT, bailleur_denomination TEXT, locataire_denomination TEXT, actif_adresse text, 
 	assurance_emetteur TEXT DEFAULT '', date_emission TEXT DEFAULT '', date_expiration TEXT DEFAULT '', statut_text TEXT DEFAULT '')
 RETURNS text AS $$
 begin
@@ -84,11 +84,11 @@ begin
 		raise notice 'EMAIL FMT: %', email_fmt;
 		return email_fmt;
 	END;
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
+$$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER STRICT;
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.calcul_nb_jours_prorata( date, date ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.calcul_nb_jours_prorata( fin date, deb date )
+DROP FUNCTION IF EXISTS primmo.calcul_nb_jours_prorata( date, date ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo.calcul_nb_jours_prorata( fin date, deb date )
 RETURNS int AS $$
 	declare 
 		nb_jours int;
@@ -100,12 +100,12 @@ RETURNS int AS $$
 
 		return nb_jours;
 	END
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
-COMMENT ON FUNCTION primmo_bash_dev.calcul_nb_jours_prorata IS 'HELPER FUNCTION. Renvoi le nombre de jours ''consommés'' dans le mois. Utile pour les mois d''arrivée et de sortie. En cas d''entrée le 01 et/ou de sortie le 30/31 ( dernier jour du mois ), force un nb jour mini à 1 au lieu de 0.';
+$$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER STRICT;
+COMMENT ON FUNCTION primmo.calcul_nb_jours_prorata IS 'HELPER FUNCTION. Renvoi le nombre de jours ''consommés'' dans le mois. Utile pour les mois d''arrivée et de sortie. En cas d''entrée le 01 et/ou de sortie le 30/31 ( dernier jour du mois ), force un nb jour mini à 1 au lieu de 0.';
 
 
-DROP FUNCTION IF EXISTS primmo_bash_dev.quittance_periode_arret( int ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo_bash_dev.quittance_periode_arret( location_id int )
+DROP FUNCTION IF EXISTS primmo.quittance_periode_arret( int ) CASCADE;
+CREATE OR REPLACE FUNCTION primmo.quittance_periode_arret( location_id int )
 RETURNS text AS $$
 	declare 
 		date_fin_bail date;
@@ -121,22 +121,22 @@ RETURNS text AS $$
 
 		return to_char( d, 'YYYY-MM' );
 	END
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
-COMMENT ON FUNCTION primmo_bash_dev.quittance_periode_arret IS 'HELPER FUNCTION. Renvoi la période d''arret des quittances. Si fin de bail connu : la période d''arrêt est la date de fin de bail. Sinon, on s''arrete à la période courrante';
--- SELECT primmo_bash_dev.quittance_peeriode_arret( 3 );
+$$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER STRICT;
+COMMENT ON FUNCTION primmo.quittance_periode_arret IS 'HELPER FUNCTION. Renvoi la période d''arret des quittances. Si fin de bail connu : la période d''arrêt est la date de fin de bail. Sinon, on s''arrete à la période courrante';
+-- SELECT primmo.quittance_peeriode_arret( 3 );
 
 
-DROP function IF EXISTS primmo_bash_dev.personas_ajouter ( ) CASCADE;
-CREATE OR REPLACE function primmo_bash_dev.personas_ajouter ( denom denomination, role app_role, nom text, prenom text, email text, note text ) returns int 
-SET search_path TO primmo_bash_dev,public security DEFINER STRICT
+DROP function IF EXISTS primmo.personas_ajouter ( ) CASCADE;
+CREATE OR REPLACE function primmo.personas_ajouter ( denom denomination, role app_role, nom text, prenom text, email text, note text ) returns int 
+SET search_path TO primmo,public security DEFINER STRICT
 BEGIN ATOMIC  
 	insert into personas ( denomination, role, nom, prenom, email, note ) values ( denom, role, nom, prenom, email, note ) returning id;
 END;
-COMMENT ON FUNCTION primmo_bash_dev.personas_ajouter IS 'FUNCTION. Permet d''ajouter une personas.';
+COMMENT ON FUNCTION primmo.personas_ajouter IS 'FUNCTION. Permet d''ajouter une personas.';
 
 
-DROP function IF EXISTS primmo_bash_dev.date_to_cron ( ) CASCADE;
-CREATE OR REPLACE function primmo_bash_dev.date_to_cron ( d date ) 
+DROP function IF EXISTS primmo.date_to_cron ( ) CASCADE;
+CREATE OR REPLACE function primmo.date_to_cron ( d date ) 
 returns text 
 AS $$
 declare
@@ -152,16 +152,16 @@ begin
 	
 	return concat_ws( ' ', mi, h, dom, moy, '*' ) ;
 end
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev security DEFINER STRICT;
-COMMENT ON FUNCTION primmo_bash_dev.date_to_cron IS 'FUNCTION. Convertir une date en "cron template" ( 2025-12-31 -> 0 8 31 12 * ';
-SELECT primmo_bash_dev.date_to_cron( '2025-12-31' );
+$$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER STRICT;
+COMMENT ON FUNCTION primmo.date_to_cron IS 'FUNCTION. Convertir une date en "cron template" ( 2025-12-31 -> 0 8 31 12 * ';
+SELECT primmo.date_to_cron( '2025-12-31' );
 
 
--- cron.schedule_in_database( 'regularisation_a_creer_pour_location_id_26', '0 8 17 11 *', 'select primmo_bash_dev.regularisation_creer_depuis_cron( 26, '' regularisation_a_creer_pour_location_id_26'' )', 'primmo_bash' )
+-- cron.schedule_in_database( 'regularisation_a_creer_pour_location_id_26', '0 8 17 11 *', 'select primmo.regularisation_creer_depuis_cron( 26, '' regularisation_a_creer_pour_location_id_26'' )', 'primmo_bash' )
 
 
-DROP function IF EXISTS primmo_bash_dev.dblink_to_pg_cron ( text ) CASCADE;
-CREATE OR REPLACE function primmo_bash_dev.dblink_to_pg_cron ( cron_cmd text ) 
+DROP function IF EXISTS primmo.dblink_to_pg_cron ( text ) CASCADE;
+CREATE OR REPLACE function primmo.dblink_to_pg_cron ( cron_cmd text ) 
 returns bigint
 AS $$
 declare
@@ -197,8 +197,8 @@ begin
 
 -- select dblink_disconnect( '__dblink__' );
 end
-$$ LANGUAGE plpgsql SET search_path TO primmo_bash_dev,public security definer strict;
-COMMENT ON FUNCTION primmo_bash_dev.date_to_cron IS 'FUNCTION. Convertir une date en "cron template" ( 2025-12-31 -> 0 8 31 12 * ';
+$$ LANGUAGE plpgsql SET search_path TO primmo,public security definer strict;
+COMMENT ON FUNCTION primmo.date_to_cron IS 'FUNCTION. Convertir une date en "cron template" ( 2025-12-31 -> 0 8 31 12 * ';
 
 
 
