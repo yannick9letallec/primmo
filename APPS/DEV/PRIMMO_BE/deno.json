@@ -1,6 +1,6 @@
 {
   "tasks": {
-    "dev": "deno run --allow-read --allow-net --allow-env --allow-write --watch=main.ts --watch=templates main.ts",
+    "dev": "deno run --allow-read --allow-net --allow-env --allow-write --watch='main.ts,helpers.ts,templates' main.ts",
     "recette": "",
     "recette_prepare": "",
     "recette_deploy": "",
@@ -8,9 +8,18 @@
     "recette_full_deploy": "",
     "prod_prepare": "bash ./devops/prod_prepare.sh",
     "prod_pre_deploy":"bash ./devops/prod_pre_deploy.sh",
-    "prod_deploy": "bash ./devops/prod_deploy.sh",
-    "prod_post_deploy": "bash ./devops/prod_post_deploy.sh",
-    "prod_full_deploy": "bash -c 'tag_version=$1 deno task prod_prepare && deno task prod_pre_deploy && deno task prod_deploy && deno task prod_post_deploy' -- "
+    "prod_deploy": {
+	    "command": "bash ./devops/prod_deploy.sh",
+	    "dependencies": [ "prod_prepare", "prod_pre_deploy" ]
+    },
+    "prod_post_deploy": {
+	    "command": "bash ./devops/prod_post_deploy.sh",
+	    "dependencies": [ "prod_deploy" ]
+    },
+    "prod_full_deploy": {
+	    "command": "bash ./devops/prod_full_deploy.sh",
+	    "dependencies": [ "prod_post_deploy" ]
+    }
   },
   "imports": {
     "std_path": "jsr:@std/path",

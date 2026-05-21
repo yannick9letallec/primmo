@@ -289,6 +289,10 @@ router_menage
 		console.log( '[ OAK ROUTES ] [ GET /menage/consommable ]' )
 		return ctx.response.body = eta.render( "menage_consommable.eta", ctx.state.base_data )
 	})
+	.get( "/reporting", async ( ctx ) => {
+		console.log( '[ OAK ROUTES ] [ GET /menage/reporting ]' )
+		return ctx.response.body = eta.render( "menage_reporting.eta", ctx.state.base_data )
+	})
 	.get( "/logout", async ( ctx ) => {
 		console.log( '[ OAK ROUTES ] [ GET /menage/logout ]' )
 		const { session_id } = ctx.state.jwt_payload

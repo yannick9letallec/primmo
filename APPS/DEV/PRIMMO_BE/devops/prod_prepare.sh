@@ -1,9 +1,9 @@
 #! /bin/zsh
+set -Eeo pipefail
+trap 'echo "[ ERROR TRAPPED ] line $LINENO"' ERR
+
 echo "[ DENO TASK ] : PROD_PREPARE"
 echo "[ STARTING ... ]"
-
-prod_path='./artefacts/prod'
-sparse_path='APPS/DEV/PRIMMO_BE'
 
 # sans tag fourni on utilise le dernier tag en cours
 echo "[ BASH ARGS ] : Searching for tag_version ..."
@@ -19,25 +19,27 @@ else
 	GIT_TAG=${tag_version}
 
 	# checking tag exist 
-	echo "[ GIT ] : Checking tag exists" 
-	git rev-parse -q --verify "refs/tags/*{GIT_TAG}"
-
+	echo "[ GIT ] : Checking tag exists ... ${GIT_TAG}" 
+	git rev-parse -q --verify "refs/tags/${GIT_TAG}"
 	if [[ $? -ne 0 ]];
 	then
 		echo "[ GIT ][ KO ] : Le tag fourni en entrée ( ${tag_version} n'existe pas. )"
-		echo "[ EXITING ]: with error code to break task chain"
+		echo "[ EXITING ]: with arbitrary error code ( 127 ) to break task chain ..."
 		exit 127
 	fi
 	
 	echo "[ GIT ] [ OK ] : Le tag donné existe"
 fi
 
-worktree_tag_dir=${prod_path}/git_worktree_myproject-${GIT_TAG}
+prod_path='./artefacts/prod'
+sparse_path='APPS/DEV/PRIMMO_BE'
+
+worktree_tag_dir=${prod_path}/git_worktree_menage_${GIT_TAG}
 full_work_path=${worktree_tag_dir}/${sparse_path}
 
 echo "[ GIT ] : Searching for worktree ..." 
-git worktree list --porcelain | grep "git_worktree_myproject-v1.0.0" 
-if [[ $? -eq 0 ]];
+
+if git worktree list --porcelain | grep "${worktree_prefix}_${GIT_TAG}";
 then
 	echo "[ GIT ] [ FOUND ] : GIT WORK TREE"
 	echo "[ GIT ] [ REMOVING WORKTREE ... ]"
@@ -56,6 +58,8 @@ git worktree add ${worktree_tag_dir} ${GIT_TAG}
 	git sparse-checkout set ${sparse_path}
 )
 
+worktree_tag_dir=${prod_path}/${worktree_prefix}_${GIT_TAG}
+full_work_path=${worktree_tag_dir}/${sparse_path}
 
 # 0 - empty the artefacts repo
 # Usefull ? Seems better to keep git wordir for fast rollback
@@ -65,7 +69,7 @@ git worktree add ${worktree_tag_dir} ${GIT_TAG}
 # UNUSEFULL due to git worktree + git sparse-checkout
 # 1 : move all required files to the artefact repo
 # echo "CP : Loading repo : ${prod_path} with required files ..."
-# p -R .envrc_prod *.ts ./templates ./assets ${prod_path}/
+# cp -R .envrc_prod *.ts ./templates ./assets ${prod_path}/
 
 echo "[ BASH ] [ MKDIR ] : Creating 'documents_uploaded repo' ..."
 mkdir -p ${full_work_path}/documents_uploaded
@@ -81,22 +85,26 @@ echo "[ BASH ] [ SED ] : Removing empty lines from *.ts files ..."
 sed -i -e '/^[[:space:]]*$/d' ${full_work_path}/*.ts
 
 
-executable_name=menage_app_prod_${GIT_TAG}
+executable_name="${executable_prefix}_${GIT_TAG}"
 
 # compile the ts files to a bin file
 echo "[ DENO ] : compiling project ..." 
 (
 	echo "[ BASH ] : cd ${full_work_path}"
 	cd ${full_work_path} 
-	deno compile --allow-env --allow-net --allow-read --allow-write=documents_uploaded \
-			--target=aarch64-unknown-linux-gnu \
-			--include templates \
-			--include assets \
-			--self-extracting \
-			--no-check \
-			-o ${executable_name} \
-			main.ts
+
+	echo "[ DENO ] : compiling  ..." 
+
+deno compile --allow-env --allow-net --allow-read --allow-write=documents_uploaded \
+--no-check \
+--target=aarch64-unknown-linux-gnu \
+--include templates \
+--include assets \
+--self-extracting \
+-o ${executable_name} \
+main.ts
 	
+
 	echo "[ DENO ] : compiled project : ${executable_name} ..." 
 
 	echo "[ DIRENV ] Rename .envrc_prod to .envrc ..."

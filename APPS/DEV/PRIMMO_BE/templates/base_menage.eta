@@ -26,7 +26,7 @@
 	<header style="text-align: center;"> 
 		<div id="title" hx-get='/menage' hx-target='body' >
 			<h1> PRIMMO </h1>
-			<h3>  MA VIE EN COLOCATION </h3>
+			<h3>  > MA COLOCATION </h3>
 		</div>
 
 		<% if ( it.user_info?.prenom ) { %>
@@ -52,8 +52,8 @@
 	</main>
 
 	<footer> 
-		<h6> Date : <%= new Date().toLocaleDateString() %> </h6>
-		@PRIMMO | YLT <%= it.year %> 
+		<h4> YLT@PRIMMO - <%= it.year %> </h4>
+		<h4> <small> < DENO | HTMX | PG | CODEX > </small> </h4>
 	</footer>
 	
 	<dialog>
@@ -78,10 +78,10 @@
 							<strong><%= coloc.prenom %> <%= coloc.nom %> / </strong>
 							<small> <%= coloc.label_actif %> </small>
 						</span>
-						<em><%= coloc.label_domaine_menage %></em>
+						<em> Domaine : <%= coloc.label_domaine_menage %></em>
 
 						<% if( coloc.note_domaine_menage ) { %>
-							<p><%= coloc.note_domaine_menage %></p>
+							<p> Détails : <%= coloc.note_domaine_menage %></p>
 						<% } %>
 					</div>
 				</article>
