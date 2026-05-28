@@ -1,3 +1,5 @@
+\set ON_ERROR_STOP on
+
 drop database if exists primmo_hub;
 --drop table if exists user_accounts;
 
@@ -237,7 +239,7 @@ COMMENT ON FUNCTION menage_is_session_valid IS 'Dans le cadre de l''utilisation 
 drop function if exists invalidateMenageSession( text );
 create or replace function invalidateMenageSession( p_sid text )
 returns boolean
-language sql set search_path to menage, primmo_bash_dev security definer
+language sql set search_path to public security definer
 begin atomic
 	update menage_session set is_valid = false where id = p_sid returning is_valid;
 end;

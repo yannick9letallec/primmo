@@ -20,13 +20,11 @@ select exists( select 1 from pg_roles where rolname = 'primmo_hub_user' ) as pri
 	\echo '[ ROLE ] primmo_hub_user already created ... SKIPPING'
 \else	
 	create role primmo_hub_user with password '=;nJt~L5Lz8<4B' login;
-
-	grant connect on database primmo_hub to primmo_hub_user;
-	grant usage on schema public to primmo_hub_user;
-	grant select, trigger, references on table public.utilisateur to primmo_hub_user;
 \endif
 
-
+grant connect on database primmo_hub to primmo_hub_user;
+grant usage on schema public to primmo_hub_user;
+grant select, trigger, references on table public.utilisateur to primmo_hub_user;
 
 
 -- APP USER : primmo_menage_user

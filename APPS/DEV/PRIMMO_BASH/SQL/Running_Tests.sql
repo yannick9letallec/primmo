@@ -2,7 +2,7 @@ DROP schema IF exists primmo_bash_test CASCADE;
 CREATE SCHEMA IF NOT EXISTS primmo_bash_test;
 
 
-SET search_path TO primmo_bash_test,public;
+SET search_path TO primmo,public;
 
 
 

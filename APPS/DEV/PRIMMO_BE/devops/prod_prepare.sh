@@ -79,7 +79,8 @@ echo "[ BASH ] [ RM ] : Deleting zip files ..."
 rm -rfd ${full_work_path}/*.zip
 
 echo "[ BASH ] [ SED ] : Removing lines with 'console.*' from .ts files ..." 
-sed -i -e '/console/d' ${full_work_path}/*.ts
+# sed -i -e '/console/d' ${full_work_path}/main.ts
+# sed -i -e '/console/d' ${full_work_path}/helpers.ts
 
 echo "[ BASH ] [ SED ] : Removing empty lines from *.ts files ..." 
 sed -i -e '/^[[:space:]]*$/d' ${full_work_path}/*.ts

@@ -1,11 +1,10 @@
 <% if ( it.menage_besoin_ouvert.length > 0 ) {  %>
 		<div id='besoin_display_toggle'> 
-
 			<label for='associer_besoin'> *Associer à un besoin : </label>
 			<input id='associer_besoin' type='checkbox' onclick="document.getElementById( 'besoin_display_select' ).classList.toggle( 'hidden' );"/>
 		</div>
 		<div id='besoin_display_select' class='hidden'> 
-			<select id='besoins_a_cloturer' name='besoins_a_cloturer' multiple size='1' >
+			<select id='besoins_a_cloturer' name='besoins_a_cloturer' multiple size='4' >
 				<% it.menage_besoin_ouvert.forEach( ( m ) => { %>
 					<option value='<%= m.id %>'> <%= m.titre %> </option>
 				<% })  %>
@@ -13,16 +12,8 @@
 		</div>
 <% } %>
 <script type='text/javascript' defer>
-	// onload='form_creer_point__map_besoin_to_point()' 
 	console.log( '[ SCRIPT ] : form_creer_point__map_besoin_to_point' )
 
-/*
-debugger
-	elem = document.getElementById( 'in_form_creer_point_besoin_display' )
-	elem.removeAttribute( 'hx-trigger' )
-	elem.setAttribute( 'hx-trigger', 'click once' )
-	htmx.process( elem )
-*/
 	;( function () {
 		let value = document.getElementById( 'form_creer_point' ).getAttribute( 'data-id_besoin' )
 		

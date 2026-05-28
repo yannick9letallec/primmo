@@ -201,6 +201,8 @@ export async function defineUserInfo ( ctx: Context, next: Next ){
 
 export async function defineDBMenageUser ( ctx: Context, next: Next ){
 	console.log( 'FUNCTION defineDBMenageUser' )
+		console.log ( 'PG_MENAGE' )
+		console.dir( ctx.state.jwt_payload )
 
 	if( ! ctx.request.url.pathname.includes( 'login_submit' ) ){
 		const { db_name: database, login: user, session_id } = ctx.state.jwt_payload,
@@ -208,18 +210,21 @@ export async function defineDBMenageUser ( ctx: Context, next: Next ){
 			sql = { text: 'select menage_get_user_password_for_session( $1 )',
 				values: [ session_id ] }
 			
-		const password = await pg_hub.query( sql )
+		const result = await pg_hub.query( sql ),
+			password = result.rows[ 0 ].menage_get_user_password_for_session 
 			
-		console.log( password.rows[ 0 ].menage_get_user_password_for_session )
+		console.log( result, password, typeof password )
 
 		const pg_menage = new Client ( {
 		  host: "127.0.0.1",
 		  port: 5432,
 		  database,
 		  user,
-		  password: password.rows[ 0 ].menage_get_user_password_for_session,
+		  password 
 		} );
 
+		console.log ( 'PG_MENAGE' )
+		console.dir( pg_menage )
 		ctx.state.pg_menage = pg_menage
 		await pg_menage.connect();
 	}

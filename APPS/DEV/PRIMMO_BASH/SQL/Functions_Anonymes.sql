@@ -36,22 +36,22 @@ begin
 			-- insert on conflict handles only one constraint ( 2 exists in the present case and creating a specific multi column unique constraint seem heavy )
 			-- merge may be an option as it offers more flexibility and control in how it handles math cases and relatred actions BUT no returning options in PG15 !
 			-- So the CTE is the smartest option ...  	
-		sql = 'with main_insert as ( insert into utilisateur ( fk_compte, role_compte, nom, prenom, password, email, telephone ) values 
-			(' 
+		sql = 'with main_insert as ( insert into utilisateur ( fk_compte, role_compte, nom, prenom, password, email, telephone ) values (' 
 				|| quote_literal( coalesce( current_primmo_account_id, '' )) || ', ' 
-				|| quote_literal( r_personas.role) || ', ' 
-				|| quote_literal( coalesce( r_personas.nom, '' )) || ', ' 
+				|| quote_literal( r_personas.role) || ', '
+				|| quote_literal( coalesce( r_personas.nom, '' )) || ', '
 				|| quote_literal( coalesce( r_personas.prenom, '' )) || ', '
-				|| coalesce( quote_literal( pwd ), quote_nullable( null ) ) || ', '  
-				|| coalesce( quote_literal(  r_personas.email ), quote_nullable( null ) ) || ', ' 
+				|| coalesce( quote_literal( pwd ), quote_nullable( null ) ) || ', '
+				|| coalesce( quote_literal(  r_personas.email ), quote_nullable( null ) ) || ', '
 				|| coalesce( quote_literal( r_personas.telephone ), quote_nullable( null ) ) || 
-			') on conflict do nothing returning id ) 
-				select id from main_insert
-					union all
-				SELECT id
-				FROM utilisateur
-				WHERE email = ''boem@live.fr''
-				limit 1';
+				') on conflict ( id ) do nothing returning id ) 
+					select id from main_insert
+						union all
+					SELECT id
+					FROM utilisateur
+					WHERE email = ''boem@live.fr''
+					limit 1';
+			
 
 	raise notice 'sql : %', sql;
 
