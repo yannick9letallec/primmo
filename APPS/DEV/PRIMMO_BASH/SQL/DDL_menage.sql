@@ -531,8 +531,11 @@ insert into menage.menage_domaines ( id, fk_bien, label, note ) values
 	( 2, 1, 'Salles de bain & WC', 'Nettoyage des salles de bain. Sols, meubles, détartrage, dépoussiérage, curage des siphons ....' ),
 	( 3, 1, 'Cuisine', 'Nettayage de la cuisine, sol, frigo et meubles ( intérieur / extérieur ) ... '  ),
 	( 4, 1, 'Buanderie', 'Nettayage des machines ( filtres sèche linge ). Sol, tapis, étagères.' ),
-	( 5, 1, 'Temps hebdomadaire', '45 mn par semaine. Fenêtres / meubles / ... Hors domaines réservés.' )
-on conflict do nothing;
+	( 5, 1, 'Temps hebdomadaire', '45 mn par semaine. Fenêtres / meubles / ... Hors domaines réservés.' ),
+	( 6, 1, 'Responsable Consommables Commun', '( Papier Toilette, Liquide Vaisselle ). Pas de temps consacré au ménage, mais, vous avez la responsabilité de gérer les consommables communs, cad, vous assurez qu''il n''en manque jamais et, si besoin de jeter les déchets.' ),
+	( 7, 1, 'WCs', 'Vous avez la responsabilité de la propreté des 2 WCs ( RDC et étage ). Il est de votre responsabilité d''en vider les poubelles, d''en nettoyer régulièrement les accessoires ( cuvette, abattant, siéges ) et si besoin détartrer..' ),
+	( 8, 1, 'SDBs', 'Vous avez la responsabilité de la propreté des 2 SDBs. Il est de votre responsabilité d''en vider les poubelles, d''en nettoyer régulièrement les accessoires ( lavabo, bac de douche / baignoire, glace ). De temps en temps procéder à l''entretient des siphons...' )
+	on conflict do nothing;
 
 /*
  * 
