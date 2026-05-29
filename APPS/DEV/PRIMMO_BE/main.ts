@@ -307,15 +307,13 @@ router_menage
 	})
 	.post( "/login_submit", async ( ctx ) => {
 		console.log( '[ OAK ROUTES ] [ POST /menage/login_submit ]' )
-		let res, sql, values, session_id, db_name, initial_payload
+		let res, sql, values, session_id, db_name, initial_payload, authentified = false, est_premiere_connexion
 
 		console.log( '### \n ### \n ###' )
 		const form = await ctx.request.body.formData()
 		const login = form.get( 'log' )
 		const mdp = form.get( 'mdp' )
 		console.log( form, login, mdp )
-
-		let authentified = false
 		
 		sql = { text: 'select authentification( $1, $2, $3 )',
 			values: [ 'menage', login, mdp ]
@@ -324,7 +322,7 @@ router_menage
 		try {
 			res = await pg_hub.query( sql )
 		} catch( e ) {
-			console.log( '[ ERROR ] : ' + e )
+			console.error( '[ ERROR ] : ' + e )
 		}
 
 		console.log( '------ :: ', res.rows[0], '-' ) 
@@ -334,13 +332,14 @@ router_menage
 		// 	- auth ko = msg
 		// 	- auth ok = reload body 
 		if ( authentified ) { 
+			// session creation
+			console.log( 'CREATING USER SESSION ...' );
 			sql = { text: 'select session_id, db_name from menage_creer_session( $1 ) limit 1',
 				values: [ login ]
 			}
 
 			try {
 				res = await pg_hub.query( sql )
-				console.log( '////////////////////------' );
 				console.dir( res );
 
 				( { session_id, db_name } = res.rows[ 0 ] ) 
@@ -350,6 +349,7 @@ router_menage
 				console.log( '[ERROR] : ' + e )
 			}
 
+			// JWT init
 			initial_payload = {
 				login, 
 				session_id, 
@@ -359,6 +359,24 @@ router_menage
 
 			console.log( 'key : >> ', key, ', jwt : >> ', jwt, ', session_id : ', session_id  )
 
+			// first connection ?
+			console.log( 'TESTING FOR FIRST CX ...' );
+			sql = { text: 'select menage_est_premiere_connexion( $1 ) limit 1',
+				values: [ login ]
+			}
+			try {
+				res = await pg_hub.query( sql )
+				console.dir( res );
+
+				( est_premiere_connexion = res.rows[ 0 ].menage_est_premiere_connexion ) 
+
+				console.log( 'est_premiere_connexion : ', est_premiere_connexion )
+
+				// eventually redirect ...
+			} catch( e ) {
+				console.log( '[ERROR] : ' + e )
+			}
+
 			await ctx.cookies.set( 'auth_token', jwt, {
 				httpOnly: true,
 				secure: false,
@@ -366,7 +384,13 @@ router_menage
 				path: '/',
 				signed: true
 			})
-			ctx.response.headers.set('HX-redirect', '/menage')
+
+			if( est_premiere_connexion ){
+				console.log( 'IN est_premiere_connexion : ' )
+				ctx.response.headers.set('HX-Redirect', '/menage/mdp_reset/first_cx')
+			} else {
+				ctx.response.headers.set('HX-Redirect', '/menage')
+			}
 		} else {
 			ctx.response.headers.set('HX-retarget', '#form_msg')
 			ctx.response.headers.set('HX-push-url', '/menage')
@@ -380,16 +404,69 @@ router_menage
 		console.dir( ctx )
 		ctx.response.body = eta.render( "menage_mdp_envoi.eta", ctx.state.base_data )
 	})
-	.get( "/mdp_reset", ( ctx ) => {
+	.get( "/mdp_reset/:reason", ( ctx ) => {
 		console.log( '[ OAK ROUTES ] [ GET /menage/mdp_reset ]' )
 		// TODO :: si l'email existe, récupérer le mdp definit pour le bien en colocation et l'envoyer par email ...
 		// Intégration BDD ...
+		let reason = ctx.params.reason
+		switch ( reason ){
+			case 'first_cx':
+				ctx.state.base_data.mdp_reset_msg = `Votre mot de passe actuel est temporaire. <br />
+		       		Pour vos futurs connexions, merci de choisir un nouveau mot de passe ...`
+				break;
+			case 'user_change':
+				ctx.state.base_data.mdp_reset_msg = 'Pour vos futurs connexions, merci de mettre à j our votre mot de passe ...'
+				break;
+		}
+
 		console.dir( ctx )
 		ctx.response.body = eta.render( "menage_mdp_reset.eta", ctx.state.base_data )
 	})
-	.post( "/mdp_reset", ( ctx ) => {
-		console.log( '[ OAK ROUTES ] [ POST /menage/mdp_reset ]' )
+	.post( "/mdp_reset_submit", async ( ctx ) => {
+		console.log( '[ OAK ROUTES ] [ POST /menage/mdp_reset_submit ]' )
+
+		const form = await ctx.request.body.formData(),
+			mdp = form.get( 'mdp_confirm' ),
+			regexp = /^(?=.*[#%&_+*\/\-])(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/g 
+
+
+		let res = mdp.match( regexp )
+		console.dir( res )
+
+		if( res.length == 1 ){
+			try {
+				let { login, session_id } = ctx.state.jwt_payload
+
+				// mdp modification
+				let sql = { text : 'select menage_modifier_mot_de_passe( $1, $2, $3 )',
+					values : [ login, res[ 0 ], session_id ]
+				}
+
+				await pg_hub.query( sql )
+
+				// maj du champ est_premiere_connexion
+				sql = { text : 'select menage_set_est_premiere_connexion_to_false( $1, $2 )',
+					values : [ 'menage', login ]
+				}
+
+				await pg_hub.query( sql )
+
+
+				ctx.response.body = `<meta http-equiv="refresh" content="5;url=/menage">
+					OK. Password Changed`
+			} catch( e ){
+				ctx.response.body = `<meta http-equiv="refresh" content="5;url=/menage">
+					[ ERROR ] Change Password Failed : ${e}`
+				console.log( '[ ERROR ] ', e )
+			}
+		} else {
+			ctx.response.headers.set('HX-Refresh', 'true')
+		}
+
 		// TODO :: si l'email existe, récupérer le mdp definit pour le bien en colocation et l'envoyer par email ...
+		// 1 on extrait et on verifie  les valeurs obtenues
+		// 2 si OK, enregistrement en base dans la table  authz
+		// 	si KO > reload page
 		// Intégration BDD ...
 		console.dir( ctx )
 		// gérer le changement en BDD et le retour UX

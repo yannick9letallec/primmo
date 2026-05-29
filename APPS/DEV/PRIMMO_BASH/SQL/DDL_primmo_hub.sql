@@ -117,6 +117,7 @@ CREATE TABLE IF NOT EXISTS authz (
 	fk_app_name smallint NOT NULL REFERENCES app_name ON DELETE NO ACTION ON UPDATE CASCADE,
 	fk_utilisateur char( 26 ) NOT NULL REFERENCES utilisateur ON DELETE NO ACTION ON UPDATE CASCADE,
 	access boolean not null default false,
+	est_premiere_connexion boolean not null default true,
 	note text NULL,
 	xtra_data jsonb NULL,
 	libre_1 text NULL,
@@ -191,6 +192,66 @@ $$
 LANGUAGE plpgsql SET search_path TO public SECURITY definer;
 COMMENT ON FUNCTION authentification IS 'Appelée pour l''authentification.';
 -- select authentification( 'wilmailkrisboulou@gmail.com ')
+
+
+DROP FUNCTION IF EXISTS menage_est_premiere_connexion cascade;
+CREATE OR REPLACE function menage_est_premiere_connexion( p_login text )
+returns boolean
+as $$
+declare
+	premiere_cx boolean;
+begin 
+	select est_premiere_connexion 
+	into premiere_cx
+	from authz a
+		inner join utilisateur u on u.id = a.fk_utilisateur
+		where u.login = p_login;
+
+	if found then	
+		return premiere_cx;
+	else 
+		raise exception 'NO USER FOUND';
+	end if;
+	
+end $$ 
+LANGUAGE plpgsql SET search_path TO public SECURITY DEFINER;
+COMMENT ON FUNCTION menage_est_premiere_connexion IS 'Post authentification, on vérifie s''il s''agit d''une première connexion pour le user.';
+select menage_est_premiere_connexion ( 'wilmailkrisboulou@gmail.com')
+
+
+DROP FUNCTION IF EXISTS menage_set_est_premiere_connexion_to_false cascade;
+CREATE OR REPLACE function menage_set_est_premiere_connexion_to_false( p_app_id text, p_login text ) returns int 
+LANGUAGE sql SET search_path TO public SECURITY definer
+begin atomic
+	update authz a
+		set est_premiere_connexion = false
+	where 
+		fk_utilisateur = ( select u.id from utilisateur u where login = p_login )
+		and 
+		fk_app_name = ( select a.id from app_name a where label = p_app_id )
+	returning id;
+end;
+COMMENT ON FUNCTION menage_set_est_premiere_connexion_to_false IS 'Positionne à false le tag, qui indique qu''il s''agit d''une première connexion sur l''app id.';
+select menage_set_est_premiere_connexion_to_false ( 'menage', 'wilmailkrisboulou@gmail.com')
+
+
+DROP FUNCTION IF EXISTS menage_modifier_mot_de_passe cascade;
+CREATE OR REPLACE function menage_modifier_mot_de_passe( p_login text, p_mdp text, p_session_id text )
+returns void
+as $$
+begin 
+	update utilisateur 
+		set password = p_mdp
+	where login = p_login;
+
+	update menage_session
+		set mdp = p_mdp
+	where id = p_session_id;
+end $$ 
+LANGUAGE plpgsql SET search_path TO public SECURITY DEFINER;
+COMMENT ON FUNCTION menage_modifier_mot_de_passe IS 'Permet à un user de changer de mot de passe. Au passage, actualise la session en cours, pours eviter une reconnexion.';
+select menage_modifier_mot_de_passe ( 'wilmailkrisboulou@gmail.com', 'mlkmlkmlk' );
+
 
 DROP FUNCTION IF EXISTS menage_creer_session cascade;
 CREATE OR REPLACE function menage_creer_session( login_id text )
@@ -279,8 +340,13 @@ RETURNS TRIGGER as $$
 		when new.role_compte = 'gestionnaire' then
 		NULL;  
 		when new.role_compte = 'locataire' then
-			if new.password is not null then		
-				EXECUTE format( 'create user %I password %L login', new.login, new.password );
+		
+			if new.password is not null then	
+				if exists ( select 1 from pg_roles where rolname = new.login ) then
+					EXECUTE format( 'alter user %I with password %L', new.login, new.password );
+				else
+					EXECUTE format( 'create user %I password %L login', new.login, new.password );
+				end if;
 			end if;
 		when new.role_compte = 'caution' then
 		NULL;

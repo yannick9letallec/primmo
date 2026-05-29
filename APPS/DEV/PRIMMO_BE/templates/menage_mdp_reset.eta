@@ -1,27 +1,44 @@
 <% layout( "./base_menage.eta", { html_title_menage: it.html_title_menage, year: it.year } ) %>
 
-
+<h3> Réinitialisation de votre MOT DE PASSE : </h3>
 <div id="login">
-	<form id="login_form" ecntype="multipart/formdata" hx-post="login_submit">
+	<form id="mdp_reset_form" ecntype="multipart/formdata" hx-post="mdp_reset_submit"> 
 		<fieldset>
-			<legend> Réinitialiser votre MDP : </legend>
-			<br />
-
+			<legend> <%~ it.mdp_reset_msg  %> </legend>
 			<div id="grid-container">
 
 				<label for='log'> Mot de Passe : </label>
-				<input id="mdp" type='password' name='mdp' width="auto" minLength="5" maxLength="100" required />
+				<input id="mdp" type='password' name='mdp' width="auto" minLength="10" maxLength="100" pattern="^(?=.*[#%&_+*\/\-])(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$" required autofocus/>
+				<ul>
+					<li> Longueur Min : 10 caractères </li>
+					<li> Minuscules </li>
+					<li> Majuscules </li>
+					<li> Un des caractères spéciaux suivants : % # & _ - + * / </li>
+				</ul>
 		
 
 				<label for='mdp'> Confirmation : </label>
-				<input id="mdp_confirm" type='password' name='mdp_confirm' minLength="5" maxLength="100"  required />
+				<input id="mdp_confirm" type='password' name='mdp_confirm' minLength="10" maxLength="100" required  />
 
 			</div>
 
 		</fieldset>
 	</form>
 	<div id="options">
-			<input type="submit" form="login_form" name='valider' value="SE CONNECTER !" />
+		<input type="submit" id='mdp_reset_form_submit' form="mdp_reset_form" name='valider' value="ENREGISTRER LE NOUVEAU MOT DE PASSE" disabled />
 	</div>
 </div>
+<script type='text/javascript'>
+	let i = document.getElementById( 'mdp_confirm' )
+
+	i.addEventListener( 'input', function ( e ){
+		let mdp = document.getElementById( 'mdp' )
+		console.dir( mdp )
+
+		if( e.srcElement.value === mdp.value ){
+			let sub = document.getElementById( 'mdp_reset_form_submit' )
+			sub.disabled = false
+		} 
+	})
+</script>
 
