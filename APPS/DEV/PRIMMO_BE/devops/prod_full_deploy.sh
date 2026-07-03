@@ -4,7 +4,7 @@ trap 'echo "[KO] line $LINENO"' ERR
 
 echo "[ PROD_FULL_DEPLOY ] :: this task runs all the prod deploy related tasks ( Default to the last git tag. Accept a tag name as argument --tagname *** )" 
 
-if [[ -z $1 ]];
+if [[ -z "${1-}" ]];
 then
 	echo "[ INFO ] : un argument tag_version est accepté"
 	echo "[ INFO ] : par défaut le dernier tag sera utilisé"
