@@ -81,9 +81,10 @@ quittance () {
 					confirm_action "OK : Envoi email : " ${er}
 
 					for f in ${file_names}; do
-						psql -U ${PG_USER} -d ${DB} <<-EOF
-							copy ( select '' ) to PROGRAM 'rm -f ${f}';
-						EOF
+						rm -f ${f}
+						#psql -U ${PG_USER} -d ${DB} <<-EOF
+						#	copy ( select '' ) to PROGRAM 'rm -f ${f}';
+						#EOF
 					done
 
 				else

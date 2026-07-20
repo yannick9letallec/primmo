@@ -1,5 +1,5 @@
 -- Récuperer les locataires deja existant d'une base primmo & dupliquer les données vers la db primmo_hub
--- to be run from primmo tenant account 
+--> !! run from a primmo_tenant account 
 do $$
 declare
 	dblink_cx_string text = 'dbname=primmo_hub user=yannick password=Freedom4What';
@@ -9,6 +9,7 @@ declare
 	app_menage_access boolean = false;
 	id_loc int;
 	id_utilisateur text;
+	personas_role text;
 	pwd text;
 	sql text;
 	dblink_msg text;
@@ -17,43 +18,49 @@ begin
 
 	raise notice 'current_primmo_account_id: %', current_primmo_account_id;
 	for r_personas in ( 
-		select * from personas where denomination <> 'Sté'
+	/* 1st shot - based on dénomination
+		select * from personas where denomination <> 'Sté' -- exclu les gestionnaires
 		union
-		select * from personas p where ( p.denomination = 'Sté' and id in ( select fk_personas from location )))
+		select * from personas p where ( p.denomination = 'Sté' and id in ( select fk_personas from location ))) 	*/
+	-- 2st shot - based on app_role
+		select * from personas where ROLE IN ( 'locataire', 'proprietaire' ) -- TODO : gestionnaire / Sté ( email partagés cassent unicité )
+	)
 	loop
 
 		raise notice E'\n ----------------- \n START \n -----------------  ';
 		
 		id_loc = ( select personas_obtenir_locations( r_personas.id  ) limit 1 );
 
-		pwd	= ( select config -> 'menage' ->> 'mdp_menage' 
-				from bien 
-				where id = ( location_obtenir_bien( id_loc ) ) 
-				and config @? '$.menage' ); 
-			
+		personas_role = r_personas.ROLE;
+		
+		-- pour les locataires en colocation éligibles à l''application ménage & les propriétaires '( eligibles toutes app )'
+		IF personas_role = 'locataire' THEN 
+			pwd	= ( select config -> 'menage' ->> 'mdp_menage' 
+					from bien 
+					where id = ( location_obtenir_bien( id_loc ) ) 
+					and config @? '$.menage' ); 
+		ELSIF personas_role = 'proprietaire' THEN
+			pwd = 'admin';
+		END IF;
+		
+		-- coalesce = return la première valeur null
+		-- quote_litteral = gere les echappements de caractères spéciaux
+		-- quote_nullable = gère la mise en littéral des valeurs NULL
+		-- format() handles that ( %I, %L ... )
+		-- 2 parts CTE :
+		sql = format ( 'insert into utilisateur ( fk_compte, role_compte, nom, prenom, password, email, telephone ) 
+					values ( %L, %L, %L, %L, %L, %L, %L ) 
+					on conflict ( id ) do nothing 
+					returning id', 
+						coalesce( current_primmo_account_id, '' ), 
+						r_personas.role,
+						coalesce( r_personas.nom, '' ),
+						coalesce( r_personas.prenom, '' ),
+						COALESCE( pwd, NULL ),
+						coalesce( r_personas.email, null ),
+						coalesce( r_personas.telephone, null ) );
 
-		-- CTE required as :
-			-- insert on conflict handles only one constraint ( 2 exists in the present case and creating a specific multi column unique constraint seem heavy )
-			-- merge may be an option as it offers more flexibility and control in how it handles math cases and relatred actions BUT no returning options in PG15 !
-			-- So the CTE is the smartest option ...  	
-		sql = 'with main_insert as ( insert into utilisateur ( fk_compte, role_compte, nom, prenom, password, email, telephone ) values (' 
-				|| quote_literal( coalesce( current_primmo_account_id, '' )) || ', ' 
-				|| quote_literal( r_personas.role) || ', '
-				|| quote_literal( coalesce( r_personas.nom, '' )) || ', '
-				|| quote_literal( coalesce( r_personas.prenom, '' )) || ', '
-				|| coalesce( quote_literal( pwd ), quote_nullable( null ) ) || ', '
-				|| coalesce( quote_literal(  r_personas.email ), quote_nullable( null ) ) || ', '
-				|| coalesce( quote_literal( r_personas.telephone ), quote_nullable( null ) ) || 
-				') on conflict ( id ) do nothing returning id ) 
-					select id from main_insert
-						union all
-					SELECT id
-					FROM utilisateur
-					WHERE email = ''boem@live.fr''
-					limit 1';
-			
-
-	raise notice 'sql : %', sql;
+		raise notice 'sql : %', sql;
 
 		-- 1 - INSERT INTO UTILISATEUR 
 		SELECT id 
@@ -69,12 +76,24 @@ begin
 			app_menage_access = false;
 		end if;
 
-		-- 2 - INSERT INTO authz ( to map user rights 
-		sql = format ( 'insert into authz ( fk_app_name, fk_utilisateur, access ) values ( %L, %L, %L )',
-				1,  id_utilisateur, app_menage_access );
+		-- 2 - INSERT INTO authz ( to map user rights )
+		IF personas_role = 'locataire' THEN 
+			sql = format ( 'insert into authz ( fk_app_name, fk_utilisateur, access ) values ( %L, %L, %L )',
+				1, id_utilisateur, app_menage_access );
+			
+			dblink_msg = ( select dblink_exec( '__dblink__', sql ));
+			raise notice 'sql : %', sql;
+		ELSIF personas_role = 'proprietaire' THEN
+			FOR app IN ( 1,2,3,4 ) -- voir app_name in primmo_hub
+			loop 
+				sql = format ( 'insert into authz ( fk_app_name, fk_utilisateur, access ) values ( %L, %L, %L )',
+					1, id_utilisateur, app_menage_access );
+				
+				dblink_msg = ( select dblink_exec( '__dblink__', sql ));
+				raise notice 'sql : %', sql;
+			END loop;
+		END IF;
 		
-		dblink_msg = ( select dblink_exec( '__dblink__', sql ));
-		raise notice 'sql : %', sql;
 
 		raise notice 'app_menage_access: %', app_menage_access;
 		raise notice 'dblink_msg : %', dblink_msg;
@@ -91,7 +110,11 @@ begin
 end $$;
 
 
+select dblink_disconnect( '__dblink__' );
+
+
 -- Supprimer les ROLES crées // Voir version spécifique PSQL avec \gexec
+-- si les roles sont présents ds la table primmo_hub/utilisateur
 do $$
 declare
 	email_user text;
@@ -101,6 +124,9 @@ begin
 		raise notice 'email: %', email_user;
 		execute format( 'DROP ROLE %I', email_user );
 	end loop;
+	truncate utilisateur restart identity cascade;
 end $$;
 
-select dblink_disconnect( '__dblink__' );
+-- sinon :
+SELECT format('DROP ROLE %I;', rolname) FROM pg_roles WHERE rolname LIKE '%@%' \gexec
+truncate utilisateur restart identity cascade;

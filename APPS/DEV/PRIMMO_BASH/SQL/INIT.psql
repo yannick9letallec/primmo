@@ -5,18 +5,19 @@
 	
 \set ON_ERROR_STOP on	
 \set non_target_db primmo_hub 
--- \set target_db primmo_yannick
+\set target_db primmo_yannick
 
 \echo "REQUIRED EXTENSIONS : ( see DDL_databases.sql )"
 \echo "\t pgcrypto"
 \echo "\t btree_gist"
-\echo "\t plpython3u"
 \echo "\t dblink"
 \echo "\t hstore"
 \echo "\t postgres_fdw"
 \echo "\t tablefunc"
 \echo "\t lo"
 \echo "\t pg_cron ( Warn : needs specific configuration : 1 - add to config parameter : shared_preload_library. 2 - set cron.database_name to 'postgres' )"
+\echo "\t plpython3u" ( needs the num2words lib ( Functions_Helpers )
+\echo "\t pg_durable ( require pgrx )"
 
 \echo "Connectiong to target DB received from CLI : :target_db"
 \c :target_db

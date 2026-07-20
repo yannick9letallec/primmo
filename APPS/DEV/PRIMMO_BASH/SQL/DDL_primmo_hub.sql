@@ -6,7 +6,7 @@ drop database if exists primmo_hub;
 create database primmo_hub with
 	strategy wal_log
 	owner yannick 
-	template template0
+	template primmo_template_icu
 	encoding utf8 
 	is_template false 
 	locale_provider icu 
@@ -15,7 +15,9 @@ create database primmo_hub with
 
 \c primmo_hub
 
-create extension pgcrypto;
+create extension IF NOT EXISTS dblink;
+
+create extension IF NOT EXISTS pgcrypto;
 \ir Functions_Crypto.sql
 
 CREATE TABLE IF NOT EXISTS statut_compte (
@@ -29,7 +31,7 @@ CREATE TABLE IF NOT EXISTS statut_compte (
 	libre_2 text NULL,
 	libre_3 text NULL
 );
-INSERT INTO statut_compte ( label ) VALUES ( 'en_attente_validation' ), ( 'valide' ), ( 'invalide' ), ( 'suspendu' ), ( 'archive' ), ( 'restreint' ) ON CONFLICT DO NOTHING;
+INSERT INTO statut_compte ( label ) VALUES ( 'en_attente_validation' ), ( 'invalide' ), ( 'valide' ), ( 'suspendu' ), ( 'archive' ), ( 'restreint' ) ON CONFLICT DO NOTHING;
 COMMENT ON TABLE statut_compte IS 'MASTER DATA. Contient les différents status de comptes Si email et sms valides, alors le compte passe en status valide.';
 
 
@@ -67,7 +69,7 @@ CREATE TABLE IF NOT EXISTS compte (
 );
 COMMENT ON TABLE compte IS 'USER DATA. Contient les différents comptes crées. Label peut être null si le statut est en_attente_validation. Si le statut reste trop longtemps en_attente_validation, supprimer le compte';
 insert into compte values (
-	'yannick', 'YLT | Investisseur & Bailleur Privé', 1, 2, default, 'Compte Primmo Originel. Permet les développements, les tests, l''exploration des règles métier, le tout avec des données proches de la production.', null, null, null, null
+	'yannick', 'YLT | Investisseur & Bailleur Privé', 1, 3, default, 'Compte Primmo Originel. Permet les développements, les tests, l''exploration des règles métier, le tout avec des données proches de la production.', null, null, null, null
 );
 
 
@@ -81,7 +83,7 @@ CREATE TABLE IF NOT EXISTS app_name (
 	libre_3 text NULL
 );
 COMMENT ON TABLE app_name IS 'MASTER DATA. Contient les différentes application de l''univers PRIMMO';
-insert into app_name ( label ) values ( 'menage' ), ( 'gl' ), ( 'dashboard' ), ( 'charges' );
+insert into app_name ( label ) values ( 'menage' ), ( 'gestion locative' ), ( 'dashboard' ), ( 'charges' );
 
 
 CREATE TABLE IF NOT EXISTS utilisateur (
@@ -94,7 +96,7 @@ CREATE TABLE IF NOT EXISTS utilisateur (
 		lower( coalesce( email, replace( prenom || '_' || nom, ' ', '_' ) ) ) -- nom / prenom et charactères spéciaux ( ' ', @, ẽ ... )
 	) stored,
 	password text NULL,
-	email char ( 254 ) NULL UNIQUE, -- CHECK regexp ?
+	email char ( 254 ) NULL UNIQUE DEFAULT NULL, -- CHECK regexp ?
 	telephone char ( 254 ) NULL DEFAULT null , -- SEE CHECK 
 	est_verifie boolean DEFAULT FALSE, -- si u'utilisateur n'est pas créateur ON doit verifier ses informations
 	est_super_admin boolean DEFAULT FALSE,
@@ -191,8 +193,32 @@ END
 $$ 
 LANGUAGE plpgsql SET search_path TO public SECURITY definer;
 COMMENT ON FUNCTION authentification IS 'Appelée pour l''authentification.';
--- select authentification( 'wilmailkrisboulou@gmail.com ')
+select authentification( 'menage', 'yannick9letallec@gmail.com' , 'admin');
 
+
+DROP FUNCTION IF EXISTS menage_est_admin cascade;
+CREATE OR REPLACE function menage_est_admin( p_login text )
+returns boolean
+as $$
+declare
+	est_admin boolean;
+begin 
+	select 
+		case 
+			when role_compte = 'locataire' then
+				false
+			when role_compte = 'proprietaire' then
+				true
+		end as est_admin
+	into est_admin
+	from utilisateur u
+	where u.login = p_login;
+
+	return est_admin;
+end $$ 
+LANGUAGE plpgsql SET search_path TO public SECURITY DEFINER;
+COMMENT ON FUNCTION menage_est_admin IS 'Post authentification, on vérifie s''il s''agit d''un role admin pour le user.';
+select menage_est_admin ( 'wilmailkrisboulou@gmail.com' );
 
 DROP FUNCTION IF EXISTS menage_est_premiere_connexion cascade;
 CREATE OR REPLACE function menage_est_premiere_connexion( p_login text )
@@ -216,7 +242,7 @@ begin
 end $$ 
 LANGUAGE plpgsql SET search_path TO public SECURITY DEFINER;
 COMMENT ON FUNCTION menage_est_premiere_connexion IS 'Post authentification, on vérifie s''il s''agit d''une première connexion pour le user.';
-select menage_est_premiere_connexion ( 'wilmailkrisboulou@gmail.com')
+--select menage_est_premiere_connexion ( 'wilmailkrisboulou@gmail.com');
 
 
 DROP FUNCTION IF EXISTS menage_set_est_premiere_connexion_to_false cascade;
@@ -232,7 +258,7 @@ begin atomic
 	returning id;
 end;
 COMMENT ON FUNCTION menage_set_est_premiere_connexion_to_false IS 'Positionne à false le tag, qui indique qu''il s''agit d''une première connexion sur l''app id.';
-select menage_set_est_premiere_connexion_to_false ( 'menage', 'wilmailkrisboulou@gmail.com')
+--select menage_set_est_premiere_connexion_to_false ( 'menage', 'wilmailkrisboulou@gmail.com');
 
 
 DROP FUNCTION IF EXISTS menage_modifier_mot_de_passe cascade;
@@ -250,7 +276,7 @@ begin
 end $$ 
 LANGUAGE plpgsql SET search_path TO public SECURITY DEFINER;
 COMMENT ON FUNCTION menage_modifier_mot_de_passe IS 'Permet à un user de changer de mot de passe. Au passage, actualise la session en cours, pours eviter une reconnexion.';
-select menage_modifier_mot_de_passe ( 'wilmailkrisboulou@gmail.com', 'mlkmlkmlk' );
+-- select menage_modifier_mot_de_passe ( 'wilmailkrisboulou@gmail.com', 'mlkmlkmlk' );
 
 
 DROP FUNCTION IF EXISTS menage_creer_session cascade;
@@ -310,8 +336,7 @@ CREATE OR REPLACE procedure menage_attacher_privileges( login_id text )
 as $$
 begin
 	execute format( 'GRANT primmo_menage_user to %I', login_id );
- 
-end $$ 
+ end $$ 
 LANGUAGE plpgsql SET search_path TO public SECURITY DEFINER;
 COMMENT ON procedure menage_attacher_privileges IS 'Si l''authentification est OK, on attache les droits au user.';
 
@@ -334,13 +359,11 @@ CREATE OR REPLACE FUNCTION f_trg_utilisateur_after_create()
 RETURNS TRIGGER as $$
  BEGIN
 	case 
-		when new.role_compte = 'proprietaire' then
-		--> le compte est admin de la bdd correspondante, et à acccès à toutes les apps.
-		NULL;
 		when new.role_compte = 'gestionnaire' then
-		NULL;  
-		when new.role_compte = 'locataire' then
-		
+			NULL;  
+		when new.role_compte = 'caution' then
+			NULL;
+		ELSE -- locataire / propriétaire
 			if new.password is not null then	
 				if exists ( select 1 from pg_roles where rolname = new.login ) then
 					EXECUTE format( 'alter user %I with password %L', new.login, new.password );
@@ -348,8 +371,6 @@ RETURNS TRIGGER as $$
 					EXECUTE format( 'create user %I password %L login', new.login, new.password );
 				end if;
 			end if;
-		when new.role_compte = 'caution' then
-		NULL;
 	end case;
 	return new;
 END

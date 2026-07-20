@@ -169,7 +169,7 @@ CREATE TABLE IF NOT EXISTS personas (
   nom TEXT,
   intitule text,
   date_naissance date NULL DEFAULT NULL,
-  email text NULL, -- [a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,6}
+  email text NULL DEFAULT NULL, -- [a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,6}
   telephone TEXT NULL,
   adresse text NULL,
   note text NULL,

@@ -1,2 +1,0 @@
-export const jwt_secret="super-secret-change-me" 
-
