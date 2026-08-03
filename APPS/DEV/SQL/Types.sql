@@ -17,9 +17,10 @@ CREATE TYPE regularisation_out_type AS (
     value text
 );
 
+CREATE TYPE type_compte AS ENUM ( 'Propriétaire', 'Gestionnaire' );
 CREATE TYPE denomination AS ENUM ( 'Mr', 'Melle', 'Mme', 'Org', 'Sté', 'SAS', 'SASU', 'SARL', 'EURL', 'SCI' );
 -- ENUM Limit : note ?
-CREATE TYPE app_role AS ENUM ( 'locataire', 'proprietaire', 'caution', 'gestionnaire', 'tutorat', 'curatorat', 'prestataire' );
+CREATE TYPE app_role AS ENUM ( 'locataire', 'proprietaire', 'caution', 'gestionnaire', 'tutorat', 'curatorat', 'prestataire', 'commercial' );
 
 CREATE TYPE personas_small AS (
 	denomination denomination, 

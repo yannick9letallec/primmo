@@ -6,18 +6,18 @@
     "recette_deploy": "",
     "recette_pre_deploy": "",
     "recette_full_deploy": "",
-    "prod_prepare": "bash ./devops/prod_prepare.sh",
-    "prod_pre_deploy":"bash ./devops/prod_pre_deploy.sh",
+    "prod_prepare": "bash ./devops_scripts/prod_prepare.sh",
+    "prod_pre_deploy":"bash ./devops_scripts/prod_pre_deploy.sh",
     "prod_deploy": {
-	    "command": "bash ./devops/prod_deploy.sh",
+	    "command": "bash ./devops_scripts/prod_deploy.sh",
 	    "dependencies": [ "prod_prepare", "prod_pre_deploy" ]
     },
     "prod_post_deploy": {
-	    "command": "bash ./devops/prod_post_deploy.sh",
+	    "command": "bash ./devops_scripts/prod_post_deploy.sh",
 	    "dependencies": [ "prod_deploy" ]
     },
     "prod_full_deploy": {
-	    "command": "bash ./devops/prod_full_deploy.sh",
+	    "command": "bash ./devops_scripts/prod_full_deploy.sh",
 	    "dependencies": [ "prod_post_deploy" ]
     }
   },

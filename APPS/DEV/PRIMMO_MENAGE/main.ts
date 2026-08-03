@@ -111,7 +111,7 @@ router_menage
 
 		let { login } = ctx.state.jwt_payload,
 			{ pg_menage } = ctx.state,
-			sql, res, est_admin
+			sql, res, role
 
 		console.log( ':::::::::::::::::::::::::::', login )
 
@@ -146,7 +146,7 @@ router_menage
 
 		// EST ADMIN ?
 
-		sql = { text: 'select menage_est_admin( $1 ) limit 1',
+		sql = { text: 'select menage_role( $1 ) limit 1',
 			values: [ login ]
 		}
 
@@ -154,17 +154,20 @@ router_menage
 			res = await pg_hub.query( sql )
 			console.dir( res );
 
-			( est_admin = res.rows[ 0 ].menage_est_admin ) 
+			( role = res.rows[ 0 ].menage_role ) 
 
-			console.log( 'est_admin : ', est_admin )
+			console.log( 'role : ', role )
 
 			// eventually redirect ...
 		} catch( e ) {
 			console.log( '[ERROR] : ' + e )
 		}
 
-		if ( est_admin ){
+		console.log( 'ROLE : ' + role );
+		if ( role === 'proprietaire' ){
 			ctx.response.body = eta.render( "menage_admin.eta", ctx.state.base_data )
+		} else if ( role === 'prestataire' ){
+			ctx.response.body = eta.render( "menage_presta.eta", ctx.state.base_data )
 		} else {
 			return ctx.response.body = eta.render( "menage_index.eta", ctx.state.base_data )
 		}

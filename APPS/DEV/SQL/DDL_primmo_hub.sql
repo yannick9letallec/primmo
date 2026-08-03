@@ -52,7 +52,7 @@ on CONFLICT ( id ) DO NOTHING;
 COMMENT ON TABLE rol_compte IS 'MASTER DATA. Contient les différents types de rôles associés à un comptes.'; 
 
 */
-CREATE TYPE app_role AS ENUM ( 'locataire', 'proprietaire', 'caution', 'gestionnaire', 'tutorat', 'curatorat', 'artisan', 'administrateur', 'comptable', 'fiscaliste', 'autre' );
+CREATE TYPE app_role AS ENUM ( 'locataire', 'proprietaire', 'caution', 'gestionnaire', 'tutorat', 'curatorat', 'artisan', 'administrateur', 'comptable', 'fiscaliste', 'autre', 'prestataire' );
 
 
 CREATE TABLE IF NOT EXISTS compte (
@@ -194,31 +194,28 @@ $$
 LANGUAGE plpgsql SET search_path TO public SECURITY definer;
 COMMENT ON FUNCTION authentification IS 'Appelée pour l''authentification.';
 select authentification( 'menage', 'yannick9letallec@gmail.com' , 'admin');
+select authentification( 'menage', 'j.sabau@gmail.com' , '%Freedom4What');
 
 
-DROP FUNCTION IF EXISTS menage_est_admin cascade;
-CREATE OR REPLACE function menage_est_admin( p_login text )
-returns boolean
+DROP FUNCTION IF EXISTS menage_role cascade;
+CREATE OR REPLACE function menage_role( p_login text )
+returns text
 as $$
 declare
-	est_admin boolean;
+	role text;
 begin 
-	select 
-		case 
-			when role_compte = 'locataire' then
-				false
-			when role_compte = 'proprietaire' then
-				true
-		end as est_admin
-	into est_admin
+	select role_compte 
+	into role
 	from utilisateur u
 	where u.login = p_login;
 
-	return est_admin;
+	return role;
 end $$ 
 LANGUAGE plpgsql SET search_path TO public SECURITY DEFINER;
-COMMENT ON FUNCTION menage_est_admin IS 'Post authentification, on vérifie s''il s''agit d''un role admin pour le user.';
-select menage_est_admin ( 'wilmailkrisboulou@gmail.com' );
+COMMENT ON FUNCTION menage_role IS 'Post authentification, on cherche à connaître le rôle du user.';
+select menage_role ( 'wilmailkrisboulou@gmail.com' );
+select menage_role ( 'j.sabau@gmail.com' );
+select menage_role ( 'yannick9letallec@gmail.com' );
 
 DROP FUNCTION IF EXISTS menage_est_premiere_connexion cascade;
 CREATE OR REPLACE function menage_est_premiere_connexion( p_login text )

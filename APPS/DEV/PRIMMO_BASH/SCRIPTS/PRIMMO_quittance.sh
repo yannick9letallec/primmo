@@ -1,21 +1,21 @@
 #!/bin/bash
 # USE CASES :
 # 	Cas 0 : Aucune quittance générée / éditée
-# 	Cas : 1 DEs Quittances Existent
-# 		1.1 : Mise à jour nécessaire
-# 		1.2 : A jour
-# 	Dans tous les cas, on souhaite pouvoir réenvoyer les quittances par email
+# 	Cas 1 : Si des quittances existent > pas de maj
+# 	Dans tous les cas :
+# 		 on souhaite pouvoir réenvoyer les quittances par email
+# 		 on souhaite accéder à tous les locataires ( demandes à postériori )
 
 # TODO :
 	# Decomposer le pipeline actuel, en sous tâches à la main du user
 	# EDITER EN BASE / CREER FICHIER / ENVOI EMAIL
+	
+
 quittance () {
 	email_subject="Vos Quittances de Loyer."
 
-
 	echo "- SECTION QUITTANCES -"
-	export quittance_dest_repo="/tmp"
-	# export quittance_dest_repo="./Files/QUITTANCES"
+	export quittance_dest_repo="./Files/QUITTANCES"
 
 	# A=$(gum choose --label-delimiter=":" "EDITER:1" "Lister Présents:2" "Lister Anciens:3" "Lister Congés:4" "Demander Congé:5" "Annuler Demande Congé:6" "Retour:8" )
 
@@ -67,28 +67,18 @@ quittance () {
 
 					# ! copy from postgre generates pg ownership
 					# psql -U ${PG_USER} -d ${DB} <<-EOF
-					psql -U ${PG_USER} -d ${DB} -c "select encode( fichier, 'hex' ) from ${SCHEMA}.quittance where id = ${id}"  | xxd -r -p > "${file_name}"
+					psql -U ${PG_USER} -d ${DB} -c "select encode( fichier, 'hex' ) from ${SCHEMA}.quittance where id = ${id}" | xxd -r -p > "${file_name}"
 					file_names+="${file_name} "
 				done
-
-				# quittances_pj=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( '${quittance_dest_repo}', '/', nom_fichier ) from ${SCHEMA}.quittance where id in ( "${ids::-1}" )" ) 
 
 				# Hot Oneliner. mutt is handled by 'gum spin'. Attached files are by procee substitution, with content directly delivered from PG. Wich hack how mutt awaits for attachments. Finally, recipients are added ( after the last -- ).
 				# One could use cc / CC ...
 
-				if gum spin --show-error --show-stderr --title "Envoi email en cours ( ${ids} quittances attachées )." -- mutt -s "${email_subject}" -a ${file_names} < <( psql -U ${PG_USER} -d ${DB} -tc "copy ( select config ->> 'quittance_email_tpl' from ${SCHEMA}.bien b inner join ${SCHEMA}.actif a on b.id = a.fk_bien inner join ${SCHEMA}.location l on a.id = l.fk_actif where l.id = ${location_id} ) to stdout;" | sed -e 's/\\n/\n/g' ) -- ${email_dest} 
+				if gum spin --show-error --show-stderr --title "Envoi email en cours ( ${ids} quittances attachées )." -- mutt -s "${email_subject}" -a ${file_names} < <( psql -U ${PG_USER} -d ${DB} -tc "copy ( select contenu from document.document_gabarit where label ='quittance_email_tpl' ) to stdout;" | sed -e 's/\\n/\n/g' ) -- ${email_dest} 
 				then
-					confirm_action "OK : Envoi email : " ${er}
-
-					for f in ${file_names}; do
-						rm -f ${f}
-						#psql -U ${PG_USER} -d ${DB} <<-EOF
-						#	copy ( select '' ) to PROGRAM 'rm -f ${f}';
-						#EOF
-					done
-
+					confirm_action "OK : Envoi email : " "${er}"
 				else
-					error  "KO : Envoi email :" "$er"
+					error  "KO : Envoi email :" "${er}"
 				fi
 			else
 				exec "$0"

@@ -140,7 +140,6 @@ export async function jwtAuth_menage ( ctx: Context, next: Next ){
 				console.dir( payload )
 				const { key, jwt }  = await jwt_generate( payload ) 
 
-
 				await ctx.cookies.set( 'auth_token', jwt, {
 					httpOnly: true,
 					secure: false,
@@ -157,7 +156,7 @@ export async function jwtAuth_menage ( ctx: Context, next: Next ){
 				return ctx.response.body = eta.render( "menage_login.eta", base_data )
 			}
 		} else {
-			console.log( 'JWT IS EXPIRED' )
+			console.log( 'JWT IS NOT EXPIRED' )
 			payload =  await jwt_verify( jwt ) 
 			console.log( '/*/*/*/*/*/*/ payload : ', payload )
 		}

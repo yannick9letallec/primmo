@@ -1,6 +1,7 @@
-\set work_schema primmo_bash_dev
+\set document_schema document
+\set work_schema primmo
 
-\set quittance_tpl `cat ./SCRIPTS/Files/templates/quittance_fichier.md`
+\set quittance_tpl `cat ./SCRIPTS/Files/templates/quittance_modele.md`
 \set quittance_email_tpl `cat ./SCRIPTS/Files/templates/quittance_email.md`
 \set quittances_files `ls -A ./SCRIPTS/Files/QUITTANCES`
 \set dir_quittances_nb `ls -A ./SCRIPTS/Files/QUITTANCES | wc -l`
@@ -15,21 +16,24 @@
 \echo 'PART 1 : resetting quittances templates'
 \echo '1 > MAJ des templates des quittances ( fichier attaché & corps de l''email )'
 UPDATE 
-	:work_schema.bien 
+	:document_schema.document_gabarit 
 SET 
-	config = jsonb_set( config, '{quittance_tpl}', to_jsonb( :'quittance_tpl'::text ) );
+	contenu = :'quittance_tpl'
+WHERE
+	label = 'quittance_tpl';
 
-\echo '2 > MAJ des templates des emails dequittances ( fichier attaché & corps de l''email )'
+
+\echo 'PART 2 > MAJ des templates des emails de quittances ( fichier attaché & corps de l''email )'
 UPDATE 
-	:work_schema.bien 
+	:document_schema.document_gabarit 
 SET 
-	config = jsonb_set( config, '{quittance_email_tpl}', to_jsonb( :'quittance_email_tpl'::text  ) );
-
+	contenu = :'quittance_email_tpl'
+WHERE
+	label = 'quittance_email_tpl';
 
 \echo '\n\n\n'
 
-
-\echo 'PART 2 : take opportunity to reset quittances data & files ( mainly for dev & testing env )'
+\echo 'PART 3 : take opportunity to reset quittances data & files ( mainly for dev & testing env )'
 \echo '3 > Suppression des quittances déjà générées'
 \prompt '3.1 : Supprimer les données de quittances existants ( DB DATA ) ? ( y/N )' sup_data 
 SELECT CASE WHEN :'sup_data' = 'y' THEN TRUE ELSE FALSE END AS sup_order \gset
@@ -58,6 +62,3 @@ SELECT CASE WHEN :'dir_quittances_nb' > 0 THEN TRUE ELSE FALSE END AS quittances
 \else
 	\echo '\n\t > NOOP : Fichiers de Quittances ( Conservation )'
 \endif 
-
-
-

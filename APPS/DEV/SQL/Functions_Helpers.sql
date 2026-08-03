@@ -5,7 +5,6 @@
  * LISTE :
  * 		lire_dernier_jour_du_mois
  * 		num_to_words_lang
- * 		quittance_remplir
  * 		assurance_attestation_email_remplir
  * 		calcul_nb_jours_prorata
  * 		quittance_periode_arret
@@ -34,36 +33,6 @@ RETURNS text AS $$
     return num2words(args[0], lang=args[1], to=args[2])
 $$ LANGUAGE plpython3u SET search_path TO primmo security DEFINER STRICT;
  -- SELECT primmo.num_to_words_lang( 2024, 'fr', 'currency' );
-
-
-DROP FUNCTION IF EXISTS primmo.quittance_remplir( TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT ) CASCADE;
-CREATE OR REPLACE FUNCTION primmo.quittance_remplir( INOUT quittance_fmt TEXT, bailleur_denomination TEXT, adresse_bailleur TEXT, locataire_denomination TEXT, adresse_locataire TEXT, date_debut_quittance TEXT, 
-	date_fin_quittance TEXT, date_paiement_quittance TEXT, date_emission_quittance TEXT, lieux_quittance TEXT, 
-	loyer_hc TEXT, provision_charges TEXT, montant_total TEXT, montant_total_lettre TEXT, periode_couverte TEXT )
-RETURNS text AS $$
-begin
-		 
-		-- substitution des variables et enregistrement
-		select replace( quittance_fmt, '{{ bailleur_denomination }}', bailleur_denomination ) into quittance_fmt;
-		select replace( quittance_fmt, '{{ bailleur_adresse }}', adresse_bailleur ) into quittance_fmt;
-		select replace( quittance_fmt, '{{ locataire_denomination }}', locataire_denomination ) into quittance_fmt;
-		select replace( quittance_fmt, '{{ locataire_adresse }}', adresse_locataire ) into quittance_fmt;
-
-		select replace( quittance_fmt, '{{ periode_couverte }}', periode_couverte ) into quittance_fmt;
-		select replace( quittance_fmt, '{{ quittance_debut_periode }}', date_debut_quittance ) into quittance_fmt;
-		select replace( quittance_fmt, '{{ quittance_fin_periode }}', date_fin_quittance ) into quittance_fmt;
-		select replace( quittance_fmt, '{{ quittance_date_paiement }}', date_paiement_quittance ) into quittance_fmt;
-		select replace( quittance_fmt, '{{ quittance_date_emission }}', date_emission_quittance ) into quittance_fmt;
-		select replace( quittance_fmt, '{{ quittance_lieux }}', lieux_quittance ) into quittance_fmt;
-
-		select replace( quittance_fmt, '{{ quittance_montant_loyer_hc }}', loyer_hc ) into quittance_fmt;
-		select replace( quittance_fmt, '{{ quittance_montant_provision_charges }}', provision_charges ) into quittance_fmt;
-		select replace( quittance_fmt, '{{ quittance_montant_total }}', montant_total ) into quittance_fmt;
-		select replace( quittance_fmt, '{{ quittance_montant_total_lettres }}', montant_total_lettre ) into quittance_fmt;
-
-		-- returns from INOUT parameter ( quittance_fmt )
-	END;
-$$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER STRICT;
 
 
 DROP FUNCTION IF EXISTS primmo.assurance_attestation_email_remplir( TEXT, TEXT, TEXT, TEXT, TEXT, text, TEXT, text ) CASCADE;
