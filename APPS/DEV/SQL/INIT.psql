@@ -7,6 +7,11 @@
 \set non_target_db primmo_hub 
 \set target_db primmo_yannick
 
+-- trying to speed up the init phase ( before fixing moedl & data ) hence work with dimp / restore / migrations 
+SET maintenance_work_mem = '2GB';
+SET synchronous_commit = off;
+
+
 \echo "REQUIRED EXTENSIONS : ( see DDL_databases.sql )"
 \echo "\t pgcrypto"
 \echo "\t btree_gist"
@@ -22,7 +27,7 @@
 \echo "Connectiong to target DB received from CLI : :target_db"
 \c :target_db
 create schema if not exists primmo;
-
+set search_path to 'primmo,document,public';
 
 -- DROP ALL STORED PROCEDURES ( FUNCTIONS & PROCEDURES )
 select 
@@ -36,15 +41,16 @@ from pg_proc
 where pronamespace::regnamespace = ( select oid from pg_namespace where nspname = 'primmo' )
 \gexec
 
-\ir Functions_Crypto.sql
 
-\ir Types.sql
+\ir Types_And_Domains.sql
+
+\ir Functions_Crypto.sql
 
 \ir DDL.sql
 
-\ir Triggers.sql
-
 \ir Functions.sql
+
+\ir Triggers.sql
 
 \ir Data.sql
 

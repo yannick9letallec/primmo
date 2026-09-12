@@ -14,7 +14,9 @@ TRUNCATE LIGNE_REGULARISATION RESTART identity cascade;
 \set assurance_email_perime_tpl `cat ../SCRIPTS/Files/templates/assurance_attestation-relance_email_perime.md`
 \set assurance_email_default_tpl `cat ../SCRIPTS/Files/templates/assurance_attestation-relance_email_default.md`
 
-INSERT INTO documents.document_gabarit ( label, contenu ) VALUES 
+SET search_path TO document;
+
+INSERT INTO document_gabarit ( label, contenu ) VALUES 
 ( 'quittance_tpl', :'quittance_tpl' ),
 ( 'quittance_email_tpl', :'quittance_email_tpl' ),
 ( 'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl' ),
@@ -22,14 +24,37 @@ INSERT INTO documents.document_gabarit ( label, contenu ) VALUES
 ( 'assurance_email_default_tpl', :'assurance_email_default_tpl' );
 
 
+SET search_path TO primmo;
+
+alter database primmo_yannick set primmo.type_compte = 'Propriétaire';
+alter database primmo_yannick set primmo.type_stockage = 'Standard';
+alter database primmo_yannick set primmo.jour_consideration_impaye = '25';
+alter database primmo_yannick set primmo.jour_max_paiement_loyer to '12';
+alter database primmo_yannick set primmo.pro_rata_arrondi = 'lower'; -- upper / none
+alter database primmo_yannick set primmo.label = 'Yannick';
+alter database primmo_yannick set search_path = primmo,document;
+
+-- select pg_reload_conf(); -- KO as reload only from files
+-- SO : this is required for the parameters to be available in the current session
+set primmo.type_compte = 'Propriétaire';
+set primmo.type_stockage = 'Standard';
+set primmo.jour_consideration_impaye = '25'; 
+set primmo.jour_max_paiement_loyer = '12';
+set primmo.pro_rata_arrondi = 'lower';
+set primmo.label = 'Yannick';
+set search_path to primmo,document;
+/*
+ INSERT INTO compte_parametres ( label, fk_created_by, bailleur_adresse, denomination_sociale, jour_max_paiement_loyer, jours_consideration_impaye ) VALUES 
+( 'Yannick', 50, '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire', 'Mr Yannick Le Tallec', 12, 25 ); -- all params are STRINGSD ! -( per DB / ROLE / ROLE in DB / FUNCTION / SESSION / LOCAL ( Tx ) w)
+*/
 -- BIEN
-INSERT INTO bien ( label, surface_totale, mise_en_service, config, note ) VALUES 
-( 'Montlouis Maison', 200, '01-12-2023', jsonb_build_object( 
+INSERT INTO bien ( label, surface_totale, ts_date_achat, ts_date_mise_en_service, config, note ) VALUES 
+( 'Montlouis Maison', 200, '26-10-2020', '01-12-2023', jsonb_build_object( 
 		'menage', jsonb_build_object(
 			'mdp_menage', 'coup_de_propre',
 			'menage_mode', '3' 
 		),
-		'mode_exploitation_commerciale': 'colocation',
+		'mode_exploitation_commerciale', 'colocation',
 		'charges_recuperables', 
 			jsonb_build_object( 
 				'regularisation_mode_cloture', 'sur_provision',
@@ -83,19 +108,14 @@ INSERT INTO bien ( label, surface_totale, mise_en_service, config, note ) VALUES
 		), 
 		'TEOM_pourcentage', '60',
 		'propriete_adresse', '30 rue du Maréchal Foch, N°7, 37 270 Montlouis sur Loire',
-		'bailleur_adresse', '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire', 
-		'bailleur_denomination_sociale', 'Mr Yannick Le Tallec',
-		'quittance_lieux', 'Montlouis sur Loire',
-		'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl',
-		'assurance_email_perime_tpl', :'assurance_email_perime_tpl',
-		'assurance_email_default_tpl', :'assurance_email_default_tpl'
+		'quittance_lieux', 'Montlouis sur Loire'
 	), 
-'Colocation. 7 chambres potentielles.' ),
-( 'Montlouis Atelier', 180, '01-07-2022', jsonb_build_object( 
+	'Colocation. 7 chambres potentielles.' ),
+( 'Montlouis Atelier', 180, '26-10-2020', '01-07-2021', jsonb_build_object( 
 		'menage', jsonb_build_object(
 			'menage_mode', '5' 
 		),
-		'compteur', json_build_object(
+		'compteur', jsonb_build_object(
 			'gestionnaire', 'DIRECTION DE L''EAU ET DE L''ASSAINISSEMENT
 					6, PLACE FRANCOIS MITTERRAND
 					37270 MONTLOUIS SUR LOIRE
@@ -108,19 +128,14 @@ INSERT INTO bien ( label, surface_totale, mise_en_service, config, note ) VALUES
 		),
 		 'TEOM_pourcentage', '40',	
 	     'propriete_adresse', '30 rue du Maréchal Foch, 37 270 Montlouis sur Loire' ,
-		 'bailleur_adresse', '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire',
-		 'bailleur_denomination_sociale', 'Mr Yannick Le Tallec' ,
-		 'quittance_lieux', 'Montlouis sur Loire' ,
-		 'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl' ,
-		 'assurance_email_perime_tpl', :'assurance_email_perime_tpl' ,
-		 'assurance_email_default_tpl', :'assurance_email_default_tpl' 
+		 'quittance_lieux', 'Montlouis sur Loire'
 	),
-'Ensemble de 6 studios découpés dans ancien atelier menuiserie.' ),
-( 'Saint Gaultier', 180, '01-07-2022',  jsonb_build_object( 
+	'Ensemble de 6 studios découpés dans ancien atelier menuiserie.' ),
+( 'Saint Gaultier', 180, '06-10-2022', '06-10-2022',  jsonb_build_object( 
 		'menage', jsonb_build_object(
 			'menage_mode', '3' 
 		),
-		'compteur', json_build_object(
+		'compteur', jsonb_build_object(
 			'type', 'eau',
 			'gestionnaire', 'SIEPAC de la région de Saint Gaultier
 				9 place de l''hôtel de Ville
@@ -131,28 +146,18 @@ INSERT INTO bien ( label, surface_totale, mise_en_service, config, note ) VALUES
 			'reference', '00593'
 		),
 		'propriete_adresse', '38 rue Grande, 36 800 Saint Gaultier',
-		'bailleur_adresse', '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire',
-		'bailleur_denomination_sociale', 'Mr Yannick Le Tallec',
-		'quittance_lieux', 'Saint Gaultier',
-		'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl',
-		'assurance_email_perime_tpl', :'assurance_email_perime_tpl',
-		'assurance_email_default_tpl', :'assurance_email_default_tpl'
+		'quittance_lieux', 'Saint Gaultier'
 	),
-'Ensemble de logements ( 2 garages, 6 apartements, 2 commerces et réserve de croissance en comble de 125m2 environs. Pas de TEOM.' ),
-( 'Thouars', 180, '01-05-2021', jsonb_build_object ( 
+	'Ensemble de logements ( 2 garages, 6 apartements, 2 commerces et réserve de croissance en comble de 125m2 environs. Pas de TEOM.' ),
+( 'Thouars', 180, '25-05-2021', '25-05-2021', jsonb_build_object ( 
 		'menage', jsonb_build_object(
 			'menage_mode', '5' 
 		),
 		'TEOM_pourcentage', '100',
 		'propriete_adresse', '25 bis rue de la Porte au Prévost, 79 100 Thouars',
-		'bailleur_adresse', '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire',
-		'bailleur_denomination_sociale', 'SCI Kolenmen. Gérant : Mr Yannick Le Tallec',
-		'quittance_lieux', 'Thouars',
-		'assurance_email_alerte_tpl', :'assurance_email_alerte_tpl',
-		'assurance_email_perime_tpl', :'assurance_email_perime_tpl',
-		'assurance_email_default_tpl', :'assurance_email_default_tpl'
+		'quittance_lieux', 'Thouars'
 	),
-'Ensemble de 2 apartements ( RDC : studio 29 m2, Et : Duplex : 63 m2 ). Cave en sous sol.' );
+	'Ensemble de 2 apartements ( RDC : studio 29 m2, Et : Duplex : 63 m2 ). Cave en sous sol.' );
 
 
 -- ACTIF
@@ -249,14 +254,16 @@ INSERT INTO actif ( label, fk_bien, surface, est_louable, est_a_assurer, adresse
 
 
 -- RESERVATION
-INSERT INTO reservation VALUES
+INSERT INTO reservation_percues ( id, fk_actif, denomination_reservataire, ts_date_creation, ts_date_peremption, montant_percu, est_confirme, note ) values
+(2, 11, 'Mr A. B., 20 ans', '2023-01-10', DEFAULT,  100.00, false, 'Cas de reservation non aboutie. Je ne me rappelle ni du nom ni de l''actif.'),
 (3, 7, 'Chichery Brandon, 22 ans', '2025-06-10', DEFAULT,  100.00, true, 'Caution parentale, Décolleteur. Intéressé de travailler à Auchan ? Demander les documents ?'),
 (4, 3, 'Andy Nguemo, 20 ans', '2025-08-10', DEFAULT,  100.00, true, 'Apprenti Data Analyst ( SUEZ Montlouis ).'),
-(5, 11, 'Guichard Alex', '2025-09-29', DEFAULT,  100.00, DEFAULT, 'Facteur. Ssouhaite rentrer dans la police. A déjà échoué une fois à l''examen d''entrée.'),
-(6, 8, 'Takam Sylvanie', '2025-11-14', DEFAULT,  100.00, DEFAULT, 'Etudiante en droit. Babysitter en job etudiant. Semble bien saine. Maman entre la france et le cameroun ( Yaoundé ). Caution sur Montlouis ( tante ). Mise en place des frais de gestion ( réduits car location sur recommandation de l''ancien locataire ( Mr Pigné ).'),
-(7, 34, 'Guellaff Laurent', '2025-12-17', DEFAULT,  50.00, DEFAULT, 'Mari de Mme Gaillard ( locataire Garage 2 / St. G ).'),
-(8, 47, 'Attoumane Abdallah', '2025-12-15', DEFAULT,  100.00, DEFAULT, ''),
-(9, 1, 'Naimi Chaima', '2026-07-05', DEFAULT,  100.00, DEFAULT, '');
+(5, 11, 'Guichard Alex', '2025-09-29', DEFAULT,  100.00, true, 'Facteur. Ssouhaite rentrer dans la police. A déjà échoué une fois à l''examen d''entrée.'),
+(6, 8, 'Takam Sylvanie', '2025-11-14', DEFAULT,  100.00, true, 'Etudiante en droit. Babysitter en job etudiant. Semble bien saine. Maman entre la france et le cameroun ( Yaoundé ). Caution sur Montlouis ( tante ). Mise en place des frais de gestion ( réduits car location sur recommandation de l''ancien locataire ( Mr Pigné ).'),
+(7, 34, 'Guellaff Laurent', '2025-12-17', DEFAULT,  50.00, true, 'Mari de Mme Gaillard ( locataire Garage 2 / St. G ).'),
+(8, 47, 'Attoumane Abdallah', '2025-12-15', DEFAULT,  100.00, true, 'Ancien gardien / surveillant pénitenciaire. Reconvertino chauffeur PL ( eventuellement international ) 5 ans ds la même société, exclusivité" en contrepartie du financement du permis.'),
+(9, 1, 'Naimi Chaima', '2026-07-05', DEFAULT,  100.00, true, 'Equipière Mc Do La Ville Aus Dames.'),
+(10, 1, 'Perroux David', '2026-08-06', DEFAULT,  100.00, true, 'Militaire détaché à Rosnay.');
 
 
 -- PERSONAS ( locataire ) :: REAL DATA
@@ -277,10 +284,10 @@ INSERT INTO personas ( denomination, role, activite, prenom, nom, date_naissance
 ( 'Mr', DEFAULT, 'Apprenti en taille de pierre. Objectif marbrerie et maconnerie pour autonomie en pose', 'Erwann', 'Savary - Gallais', DEFAULT, DEFAULT, DEFAULT, DEFAULT, 'Problématique état civil. Maman infirmière ( Garante ). Famille nombreuse. Papa menuisier.');
 
 
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, date_depart_reelle, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
-( 1, 10, DEFAULT, '[2025-05-07,2026-09-01]'::daterange, '2026-07-01', 360, 360, 20, NULL, 'Logement neuf à l''entrée.' );
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, date_depart_reelle, loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, note ) VALUES 
+( 1, 10, DEFAULT, '[2025-05-07,2026-09-01]'::daterange, '2026-07-01', 360, 360, 20, 150, 'Logement neuf à l''entrée.' );
 
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note )
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, note )
 VALUES
 ( 2, 13, DEFAULT, '[2024-01-11,]'::daterange, 370, 370, 15, NULL, '' ), 
 ( 3, 11, DEFAULT, '[2025-02-26,2025-07-30]'::daterange, 360, 360, 20, NULL, 'Fume à l''intérieur ?' ),
@@ -295,7 +302,7 @@ VALUES
 ( 12, 9, DEFAULT, '[2021-07-10,2022-05-07]'::daterange, 380, 380, 15, 280, 'Sortie houleuse. Insuffisance ménage classiques + siphon douche bouché par le ménage du locataire. Trace Assurance Habitation ?' ),
 ( 13, 8, DEFAULT, '[2021-09-03,2022-07-07]'::daterange, 435, 435, 15, 0, 'Situation OK jusqu''à arrivée petit ami. Gitan sorti de prison, pour des faits assez sérieux. Traffic de drogue. Fête. ... Dialogue impossible.' );
 
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, date_depart_reelle, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, date_depart_reelle, loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, note ) VALUES
 ( 14, 11, DEFAULT, '[2025-08-18,2025-10-06]'::daterange, '2025-09-20', 340, 340, 20, 320, '' );
 
 
@@ -337,7 +344,7 @@ INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance,
 ( 'Mr', DEFAULT, 'Jeune homme. Maintenance. Parents éleverus de chevaux.', 'Séverin', 'Georget', DEFAULT, 'severingeorget@gmail.com ', DEFAULT, DEFAULT, '' );
 
 
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, note ) VALUES 
 ( 15, 2, DEFAULT, 2, '[2023-12-12,2024-02-24]'::daterange, 340, 680, 30, 0, '+200 € Facturé virtuellement pour parquet rayé. Régul de charges.' ),
 ( 16, 1, DEFAULT, 2, '[2023-12-11, 2024-03-31]', 450, 900, 30, 0, 'Parti sans prévenir. Clef déposé ds BAL. 1 mois pris sur la caution & le reste déduits pour la régul de charges.' ),
 ( 17, 4, DEFAULT, 2, '[2024-02-03, 2024-06-06]', 340, 680, 340, 0, 'PB humidité. Conditions météo spécifiques ( vent & pluie orienté sur le pignon de la chambre. Fissue présente et bouchée depuis. Régul de charges.' ),
@@ -352,15 +359,15 @@ INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, peri
 
 
 -- Noémie ( date fin bial != date depart reelle )
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, date_depart_reelle, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, date_depart_reelle,  loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, note ) VALUES 
 ( 26, 4, DEFAULT, 2, '[2025-06-01,2025-10-01]'::daterange, '2025-09-05', 340, 680, 50, 570, 'Locataire exemplaire. PB odeur detecté dans la chambre. 1ere solution : achat deodorant... Efficacité à voir dans la durée. Peinture anti-odeur ? Pulvérisation dans le parement pierre ?' );
 
 -- Chicheri -- Caution versée en plusieurs fois
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
-( 27, 7, DEFAULT, 2, '[2025-07-18,2026-09-01 1]'::daterange, 340, 680, 2, 50, NULL, 'Locataire exemplaire.' ); 
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, date_depart_reelle, loyer_hc, montant_caution, caution_nb_versement, loyer_charges, montant_caution_restituee, note ) VALUES 
+( 27, 7, 3, 2, '[2025-07-18,2026-09-01]'::daterange, '2026-08-31', 340, 680, 2, 50, NULL, 'Locataire exemplaire.' ); 
 
 -- Séverin
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, note ) VALUES
 ( 28, 6, DEFAULT, 2, '[2025-08-16,2026-03-07]'::daterange, 340, 340, 50, NULL, '' );
 
 
@@ -392,8 +399,9 @@ INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance,
 ( 'Melle', DEFAULT, 'Etudiante en criminologie ( Forensic ) ou Biologie criminelle.', 'Mathilde', 'Champagne', DEFAULT, 'm.champagne2002@gmail.com', DEFAULT, DEFAULT, ''),
 ( 'Mr', DEFAULT, 'Intérimaire ( CDI Interim Start People ).', 'Gwenael', 'PENAUD', DEFAULT, 'gwenael.penaud@outlook.fr', DEFAULT, DEFAULT, '');
 
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, date_depart_reelle, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
-( 29, 48, DEFAULT, '[2019-08-01,2022-06-30]'::daterange, DEFAULT, 405, 405, 10, 0, 'Impayés. Huissier. Jugement Tribunal Bressuire. Ordonnace d''expulsion. Dette annulée. Pas de dégradation.' ),
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, date_depart_reelle, loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, est_bail_repris, note ) VALUES 
+( 29, 48, DEFAULT, '[2019-08-01,2022-06-30]'::daterange, DEFAULT, 405, 405, 10, 0, true, 'Impayés. Huissier. Jugement Tribunal Bressuire. Ordonnace d''expulsion. Dette annulée. Pas de dégradation.' );
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation,  date_depart_reelle, loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, note ) VALUES 
 ( 30, 47, DEFAULT, '[2021-09-05,2022-07-09]'::daterange, DEFAULT, 275, 290, 15, 200, 'Bon locataire.  Maman caution' ),
 ( 31, 47, DEFAULT, '[2022-07-19,2024-07-17]'::daterange, DEFAULT, 295, 295, 15, 150, 'Bon locataire.  Papa caution' ),
 ( 32, 47, DEFAULT, '[2020-08-31,2021-09-04]'::daterange, DEFAULT, 275, 275, 15, 275, 'Bonne locataire.  Maman caution' ),
@@ -424,16 +432,18 @@ INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance,
 ( 'Sté', DEFAULT, 'Antenne du groupe MMA détenu par Mme Murielle Maréchal. Tenu par sa fille Charlotte.', 'Guy Meunier', 'MMA', DEFAULT, 'murielle.marechal@mma.fr', DEFAULT, DEFAULT, '');
 
 
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
-( 36, 27, DEFAULT, '[2024-07-27,]'::daterange, 360, 360, 30, NULL, 'Elec Fournie : +50€ ( total : 440 € ). Compteur LINKY à son nom depuis 11/2025.' ),
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, date_depart_reelle, loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, note ) VALUES 
+( 36, 27, DEFAULT, '[2024-07-27,2026-10-15]'::daterange, '2026-08-31', 360, 360, 30, NULL, 'Elec Fournie : +50€ ( total : 440 € ). Compteur LINKY à son nom depuis 11/2025. EDLS par J. SABAU.' );
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, note ) VALUES 
 ( 37, 28, DEFAULT, '[2025-02-27,2025-09-05]'::daterange, 320, 320, 15, NULL, 'Elec Fournie : +65€ ( total : 400 € )' ),
 ( 38, 34, DEFAULT, '[2024-12-01,2025-12-14]'::daterange, 41.25, 50, 0, NULL, 'Paiement annuel.' ),
 ( 39, 35, DEFAULT, '[2024-11-21,2025-12-16]'::daterange, 41.60, 50, 0, NULL, 'Päiement annuel.' ),
 ( 40, 35, DEFAULT, '[2023-12-01,2024-11-01]'::daterange, 45.80, 50, 0, NULL, 'Garage pour stockage matériels de construction. Projet maison bois au lac d''Eguzon.' ),
-( 41, 34, DEFAULT, '[2023-11-02,2024-11-20]'::daterange, 45.80, 50, 0, NULL, 'Garage pour stockage matériel recup de chantier. Niveau déchets. Rien à récupérer.' ),
-( 42, 30, DEFAULT, '[2014-10-08,]'::daterange, 250, 250, 10, NULL, 'Appartement ravagé.' ),
-( 43, 26, DEFAULT, '[2016-06-01,2026-07-09]'::daterange, 259, 259, 20, NULL, 'SDB refaite à neuf 11/2023. VMC ajoutée 02/2024 - cuisine & sdb.' ),
-( 44, 32, DEFAULT, '[1991-12-17,]'::daterange, 250, 250, 17.14, NULL, 'Bail Commercial. Rénov des WC RDC Tourelle pour eux.' );
+( 41, 34, DEFAULT, '[2023-11-02,2024-11-20]'::daterange, 45.80, 50, 0, NULL, 'Garage pour stockage matériel recup de chantier. Niveau déchets. Rien à récupérer.' );
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, est_bail_repris, note ) VALUES 
+( 42, 30, DEFAULT, '[2014-10-08,]'::daterange, 250, 250, 10, NULL, true, 'Appartement ravagé. Abus de bail, par l''occupation du jardin, commun, empêchant la location d''un appartement partageant le passage. Jusqu''à 5 chiens ds l''appartement. Fin 08/2026, suite pb santé important, incapacité à marcher, perte des sensations ds les mains ... Mr Lecroq est évacué par les pompiers en urgence, à l''hôpital de Le Blanc. 2 de ses amis ( Dider et Denis s''occupent de nourrir les chiens. En l''absence de maître, ils doivent s''occuper de les donner.( Ali, ex chien du locataire ira avec le meilleur ami du locataire, la mére ( staffie ) repart avec son maître ( Denis ) ainsi que Thanos. Bobbix, trouvera preneur. Le pb se pose avec Melle Brown ( actuellement enceinte de Bobbix ), pas de preneur trouvé et les spa contactées n''ont plus de place. Les dégradations de l''appartement sont conséquentes, dues à la présence des chiens et à un lanque total d''entretient par l''occupant. Chiffrage estimé pour remise en état : 25 000 €. Accord oral et un premier paiement de 200 € ( en espèce ) obtenu la veille du départ du locataire pour la mise en place d''un provisionnement mensuel.' ),
+( 43, 26, DEFAULT, '[2016-06-01,2026-07-09]'::daterange, 259, 259, 20, NULL, true, 'SDB refaite à neuf 11/2023. VMC ajoutée 02/2024 - cuisine & sdb.' ),
+( 44, 32, DEFAULT, '[1991-12-17,]'::daterange, 250, 250, 17.14, NULL, true, 'Bail Commercial. Rénov des WC RDC Tourelle pour eux.' );
 
 
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, adresse_assuree, emetteur, note ) VALUES 
@@ -450,7 +460,7 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 
 
 -- Maridat / Transfert ML / CH2 > ML / S2 
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, note ) VALUES 
 ( 19, 9, DEFAULT, DEFAULT, '[2025-09-01,]'::daterange, 435, 435, 15, NULL, '' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 45, '2025-08-26', '[2025-08-31,]', '2026-01-01', '', 'MAIF', '' );
@@ -458,7 +468,7 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 -- Sandrine Tremblay
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mme', DEFAULT, 'Aide Médico Sociale.', 'Sandrine', 'Tremblay', DEFAULT, 'vouvrillon.com@hotmail.fr', DEFAULT, DEFAULT, 'Handicap. Prothèse Mollet. Arrive de la Guadeloupe.');
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, note ) VALUES 
 ( 45, 4, DEFAULT, 2, '[2025-09-08,2026-02-05]'::daterange, 340, 680, 50, NULL, '' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 46, '2025-09-05', '[2025-09-08,]', '2026-09-01', '', 'AXA', '' );
@@ -467,8 +477,8 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 -- Andy NGUEMO
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mr', DEFAULT, 'Apprenti Data Analyst.', 'Andy', 'Nguemo', DEFAULT, 'nguemoa2@gmail.com', DEFAULT, DEFAULT, 'Africain. Titre de Séjour. Formation Master Data Analyst / Ingénieur.');
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
-( 46, 3, DEFAULT, 2, '[2025-09-14,]'::daterange, 340, 680, 2, 50, NULL, '' );
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, date_depart_reelle, loyer_hc, montant_caution, caution_nb_versement, loyer_charges, montant_caution_restituee, note ) VALUES 
+( 46, 3, 4, 2, '[2025-09-14,2026-08-16]'::daterange, '2026-08-09', 340, 680, 2, 50, NULL, '' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, emetteur, note ) VALUES 
 ( 47, '2025-11-22', '[2025-11-22,2026-08-31]', 'ADH ( Assurance Etudiante )', '' );
 
@@ -479,16 +489,15 @@ INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance,
 ( 'Mr', DEFAULT, 'Facteur / Aspirant Policier.', 'Alex', 'Guichard', DEFAULT, 'galex.37110@icloud.com', DEFAULT, DEFAULT, 'Sang Mélé Réunionnais. Beau garçon. Sensible. QI faible. 2 échecs à l''examen de police.');
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mme', 'caution', 'Retraitée ?', 'Marie Laurence', 'Garet', DEFAULT, NULL, DEFAULT, DEFAULT, 'Relation : Grand Parent. Logée en HLM chez Val Touraine Habnitat.');
-INSERT INTO location ( fk_personas, fk_caution, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
+INSERT INTO location ( fk_personas, fk_caution, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement, loyer_charges, montant_caution_restituee, note ) VALUES 
 ( 47, 48, 11, 5, DEFAULT, '[2025-10-07,2026-06-16]'::daterange, 360, 360, 1, 15, 300, 'Changement du chauffe eau qqes jours après entrée. Fourniture joint pour isoler porte entrée à la demande du locataire. Cigarettes ? ' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 48, '2025-10-16', '[2025-10-15,2026-10-09]', NULL, '', 'Direct Assurance', '' );
-update reservation set est_confirme = true where id = 5; 
 
 -- St G / AB / Chloe Bailey ( décalage ds personas du à la caution )
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Melle', DEFAULT, 'Assistante RH.', 'Chloé', 'Bailey', DEFAULT, 'chloe04bailey@gmail.com', DEFAULT, DEFAULT, 'Jeune fille qui prend un nouveau départ en quitttant sa région natale en charente, migre en Brenne pour se rapprocher de sa meilleure amie.');
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement, loyer_charges, montant_caution_restituee, note ) VALUES 
 ( 49, 28, DEFAULT, DEFAULT, '[2025-09-14,]'::daterange, 300, 300, 1, 15, NULL, '' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 49, '2025-11-07', '[2025-11-08,2026-03-05]', NULL, '', 'Allianz', '' ),
@@ -498,13 +507,13 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 
 -- Insertion propriétaire /  50
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
-( 'Mr', 'proprietaire', 'Gestion de Patrimoine & Bailleur privé.', 'Yannick', 'Le Tallec', DEFAULT, 'yannick9letallec@@gmail.com', DEFAULT, DEFAULT, 'Informaticien d''origine. Développement FE / BE / DB. 3 sites en détention pour 23 actifs.' );
+( 'Mr', 'proprietaire', 'Gestion de Patrimoine & Bailleur privé.', 'Yannick', 'Le Tallec', DEFAULT, 'yannick9letallec@@gmail.com', DEFAULT, '30 rue du Maréchal Foch, Studio 5, 37 270 Montlouis sur Loire', 'Informaticien d''origine. Développement FE / BE / DB. 3 sites en détention pour 23 actifs.' );
 -- Insertion gestionnaire ( Sté ) / 51
 INSERT INTO personas( denomination, role, activite, intitule, email, telephone, adresse, note ) VALUES 
-( 'Sté', 'gestionnaire', 'Gestion de Patrimoine.', 'Hamelin Patrimoine ', 'c.hamelin@hamelin-patrimoine.fr', '06 85 71 12 40', DEFAULT, '' );
-INSERT INTO personas( denomination, role, activite, prenom, nom, est_membre_de, email, telephone, adresse, note ) VALUES 
+( 'Sté', 'gestionnaire', 'Gestion de Patrimoine.', 'Hamelin Patrimoine ', 'c.hamelin@hamelin-patrimoine.fr', '06 85 71 12 40', '9 rue Vieille, 37 270 VERETZ', '' );
+INSERT INTO personas( denomination, role, activite, prenom, nom, fk_est_membre_de, email, telephone, adresse, note ) VALUES 
 ( 'Mr', 'gestionnaire', 'Directeur', 'Clément', 'Hamelin', 51, 'c.hamelin@hamelin-patrimoine.fr', '06 85 71 12 40', DEFAULT, '' );
-INSERT INTO personas( denomination, role, activite, prenom, nom, est_membre_de, email, telephone, adresse, note ) VALUES 
+INSERT INTO personas( denomination, role, activite, prenom, nom, fk_est_membre_de, email, telephone, adresse, note ) VALUES 
 ( 'Mr', 'gestionnaire', 'Apprenti', 'Yazid', 'Delcros', 51, 'ydelcros@hamelin-patrimoine.fr', '06 69 60 86 68', DEFAULT, '' );
 
 
@@ -513,42 +522,38 @@ INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance,
 ( 'Melle', DEFAULT, 'Etudiante droit.', 'Sylvannie', 'Takam', DEFAULT, 'sylvannie10@gmail.com', DEFAULT, DEFAULT, 'Jeune camerounaise. Etudiante en droit. Se rapproche de sa tante ( Garante par ailleurs ). Cumule plusieurs petits jobs ( nounou ... )');
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mme', 'caution', 'Employée assurance ( Matmut )', 'Antoinette Prudencienne', 'Fopa Sop', DEFAULT, NULL, DEFAULT, DEFAULT, 'Relation : Tante.');
-INSERT INTO location ( fk_personas, fk_caution, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES 
+INSERT INTO location ( fk_personas, fk_caution, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement, loyer_charges, montant_caution_restituee, note ) VALUES 
 ( 54, 55, 8, 6, DEFAULT, '[2025-12-12,]'::daterange, 435, 435, 2, 15, NULL, 'Lino remis en état ( 10aine de patch ). Sèche serviette repeint. Tous joints silicones refaits à neuf. Radiateur à fixer.' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 50, '2025-12-13', '[2025-12-13,2026-12-31]', NULL, '', 'Matmut', 'No Souscripteur : 980 0043 99470 V 8F. contrat Habitation Matmut Etudiants no 8F' );
-update reservation set est_confirme = true where id = 6; 
 
 
 -- Garages St. Gaultier
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mme', DEFAULT, 'Retraitée', 'Chantal', 'Gaillard', '1947-01-21', DEFAULT, NULL, DEFAULT, 'Compagne de Mr Guelaff');
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement, loyer_charges, montant_caution_restituee, note ) VALUES
 ( 56, 35, default, DEFAULT, '[2025-12-17,]'::daterange, 41.60, 50, 1, 0, null, 'Päiement annuel. ( 500 € ).' );
 -- disable trigger all / bugs in neon cloud... triggers seems to be auto added to users table / security / performance issues ... ?
 
-
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mr', DEFAULT, 'Retraité', 'Laurent', 'Guellaff', '1962-08-10', DEFAULT, '06 62 19 14 99', '18 rue des Dames, 36800 Migné', 'Compagnon de Mme Gaillard.');
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement, loyer_charges, montant_caution_restituee, note ) VALUES
 ( 57, 34, 7, default, '[2026-01-06,]'::daterange, 41.60, 50, 1, 0, null, 'Paiement annuel. ( 500 € ).' );
-update reservation set est_confirme = true where id = 7; 
 
 
 -- Thouars / Attoumane
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mr', DEFAULT, 'Ancien surveillant Pénitenciaire, en reconversion chauffeur PL', 'Abdallah', 'Attoumane', '1962-08-10', DEFAULT, '07 68 67 29 98', DEFAULT, 'Originaire de Mayotte. Aime le foot. Boire des bières avec ses pots. Réseau de Réunionnais.');
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement, loyer_charges, montant_caution_restituee, note ) VALUES
 ( 58, 47, 8, default, '[2026-01-10,]'::daterange, 335, 335, default, 15, NULL, '' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 53, '2026-01-15', '[2026-01-15,2027-01-01]', NULL, '', 'AXA', '' );
-update reservation set est_confirme = true where id = 8; 
 
 
 -- ML / Coliving / Soares
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mr', DEFAULT, 'Employé chez Mac Donal pour payer son permis de conduire. Souhaites reprendre un BTS ds le BTP,avec une entreprise cible : Garcia.', 'Malo', 'Soares', '2007-09-20', 'soaresmalo86@gmail.com', '06 58 80 84 20', DEFAULT, 'Originaire de Mayotte. Aime le foot. Boire des bières avec ses pots. Réseau de Réunionnais.');
-INSERT INTO location ( fk_personas, fk_actif, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES
+INSERT INTO location ( fk_personas, fk_actif, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement, loyer_charges, montant_caution_restituee, note ) VALUES
 ( 59, 2, 2, '[2026-04-18,]'::daterange, 340, 680, default, 50, NULL, 'Caution réglée avec 1 chèque de 340 € et 3 chèques de 130 €. Beau père employé ds une boite de BTP ( dont dératisation ).' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 54, '2026-04-23', '[2026-04-24,2027-04-23]', NULL, '', 'Direct Assurance', 'contrat habitation n° 200035272016' );
@@ -556,7 +561,7 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 -- ML / Coliving / Jules Banga ...
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mr', DEFAULT, 'Employé chez Otis. En retrait ( pré séparation ? ), d''avec sa copine suite à la naissance de son bébé. Intéressé par un investissement locatif, mais investissement qui se passe mal en cours au pays ( Cameroun ). TRansfert d''argent pour les travaux mais fuites ...', 'Jules', 'BANGA KIBAMBAHERMANN', '2007-09-20', 'julessbanga@gmail.com', '07 77 18 30 55', DEFAULT, 'Originaire de Mayotte. Aime le foot. Boire des bières avec ses pots. Réseau de Réunionnais.');
-INSERT INTO location ( fk_personas, fk_actif, fk_type_bail, periode_occupation, date_depart_reelle, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES
+INSERT INTO location ( fk_personas, fk_actif, fk_type_bail, periode_occupation, date_depart_reelle, loyer_hc, montant_caution, caution_nb_versement, loyer_charges, montant_caution_restituee, note ) VALUES
 ( 60, 4, 2, '[2026-04-21,2026-07-08]'::daterange, '2026-07-02', 340, 680, default, 50, 600, 'A sortir de la compta. Aucune assurance souscrite.' );
 
 
@@ -576,7 +581,7 @@ INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance,
 ( 'Mr', DEFAULT, 'Apprentissage BTS commerce Passionné de voitures.', 'Alexis', 'Renard', NULL, 'alexisre36@gmail.com', '07 72 28 61 50', DEFAULT, '');
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mr', 'caution', 'Militaire. Ancien gardien de prison.', 'Arnaud', 'Renard', NULL, 'alexisre36@gmail.com', NULL, '13 rue Michel Guillemont, Et. 0, 36 000 Chateauroux', '');
-INSERT INTO location ( fk_personas, fk_actif, fk_caution, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES
+INSERT INTO location ( fk_personas, fk_actif, fk_caution, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement, loyer_charges, montant_caution_restituee, note ) VALUES
 ( 64, 29, 65, 1, '[2026-07-15,]'::daterange, 375, 375, default, 15, NULL, '' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 56, '2026-07-18', '[2026-07-17,]',  '2026-07-01', NULL, 'BPCE', 'contrat habitation n° 019037940' );
@@ -586,7 +591,7 @@ INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance,
 ( 'Mr', DEFAULT, 'Ancien maçcon. Alcoolique. En reconstruction, sevrage depuis 2 ans. Travail actuellement auprès d''enfants. Parents entrepreneurs ( location machines outils, parc loisir ( cowby / indien ).', 'Christopher', 'Eudes', NULL, 'eudeschristopher39@gmail.com', '07 62 03 72 92', DEFAULT, '06 59 48 38 72 ( petite amie. Travaille à Paris. Employée de Mairie.');
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mr', 'caution', 'Retraité', 'Patrick', 'Eudes', NULL, 'eudes.patrick@orange.fr', NULL, '2 L''hôtel Valet, 50800 La Lande d''Airou.', 'Ancien entrepreneur ( location machines-outils / engins chantier ).' );
-INSERT INTO location ( fk_personas, fk_actif, fk_type_bail, fk_caution, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES
+INSERT INTO location ( fk_personas, fk_actif, fk_type_bail, fk_caution, periode_occupation, loyer_hc, montant_caution, caution_nb_versement, loyer_charges, montant_caution_restituee, note ) VALUES
 ( 66, 11, 1, 67, '[2026-07-11,]'::daterange, 360, 360, default, 20, NULL, '' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 57, '2026-07-17', '[2026-07-15,2027-07-15]',  NULL, NULL, 'CIC', 'contrat habitation n° BF7317527.' );
@@ -594,20 +599,34 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 -- ML / Maison / CH1 / Colocation Chaima
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Melle', DEFAULT, 'Equipière Mac Donald''s.', 'Chaïma', 'Naïmi', '2004-12-19', 'naimichaima4@gmail.com', '06 01 11 03 18', DEFAULT, 'Passionnée de moto / VTT. Streameuse Cosplay. En conflit avec sa mère. ');
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES
-( 68, 1, 9, 2, '[2026-08-03,]'::daterange, 400, 800, default, 50, NULL, '' );
-update reservation set est_confirme = true where id = 9; 
---> INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
--- ( 58, '2026-07-17', '[2026-07-15,2027-07-15]',  NULL, NULL, 'CIC', 'contrat habitation n° BF7317527.' );
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement, loyer_charges, montant_caution_restituee, note ) VALUES
+( 68, 1, 9, 2, '[2026-08-03,]'::daterange, 400, 800, 3, 50, NULL, '' );
+INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
+( 58, '2026-08-05', '[2026-08-05,2027-08-05]',  NULL, NULL, 'Crédit Agricole', 'contrat habitation n° 11342852906.' );
 
 -- ML / S3 / Y. Voisin
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mr', DEFAULT, 'Employé Marie Blachère/ Grand Frais.', 'Yliess', 'Voisin', NULL, 'yliessvoisin@gmail.com', '07 69 79 25 30', DEFAULT, ''),
 ( 'Mr', DEFAULT, 'Electricien.', '', 'Voisin', NULL, '', '', DEFAULT, '');
-INSERT INTO location ( fk_personas, fk_actif, fk_type_bail, fk_caution, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle, montant_caution_restituee, note ) VALUES
-( 69, 10, 1, 70, '[2026-08-08,]'::daterange, 360, 360, default, 20, NULL, '' );
+INSERT INTO location ( fk_personas, fk_actif, fk_type_bail, fk_caution, periode_occupation, loyer_hc, montant_caution, caution_nb_versement, loyer_charges, montant_caution_restituee, note ) VALUES
+( 69, 10, 1, 70, '[2026-08-09,]'::daterange, 360, 360, default, 20, NULL, 'Attente importante pour obtenir l''atestation d''assurance.' );
 --> INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 -- ( 59, '2026-07-17', '[2026-07-15,2027-07-15]',  NULL, NULL, 'CIC', 'contrat habitation n° BF7317527.' );
+
+
+-- St Gaultier
+INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
+( 'Mr', DEFAULT, 'Militaire sur la base de Rosnay.', 'David', 'Perroux', NULL, 'david.perroux99@gmail.com', '07 71 80 98 78', DEFAULT, '');
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement, loyer_charges, montant_caution_restituee, note ) VALUES
+( 71, 27, 10, 1, '[2026-08-31,]'::daterange, 370, 370, default, 20, NULL, 'EDLE : J. Sabau.' );
+--> INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
+-- ( 59, '2026-07-17', '[2026-07-15,2027-07-15]',  NULL, NULL, 'CIC', 'contrat habitation n° BF7317527.' );
+
+-- SCI KOLENMEN ( KEEP IN PLACE )
+INSERT INTO personas( denomination, role, activite, intitule, date_naissance, email, telephone, adresse, note ) VALUES 
+( 'SCI','proprietaire', 'Détention et exploitation de bâtiment immobilier.', 'KOLENMEN', DEFAULT, 'kolenmen.yannick@gmail.com', '06 51 34 53 31', '30 rue du Maréchal Foch, 37 270 Montlouis sur Loire', '');
+
+
 
 ALTER TABLE charges DISABLE TRIGGER ALL;
 
@@ -618,10 +637,10 @@ INSERT INTO charges ( fk_type_charge, fk_bien, fk_location, date_emission, perio
 ( 1, 1, null, '2023-11-21', '[2022-10-04, 2023-08-22)', 98.30, 'réelle', NULL ),
 --( 1, 1, null, '2024-05-10', '[2023-08-22, 2024-03-31)', 100.72, 'estimative', NULL ),
 --( 1, 1, null, '2024-11-18', '[2023-08-22, 2024-09-16]', 427.08, 'réelle', NULL ),
-( 1, 1, null, '2024-05-10', '[2023-08-22, 2024-09-16)', 527.80, 'relle', NULL),
+( 1, 1, null, '2024-05-10', '[2023-08-22, 2024-09-16)', 527.80, 'réelle', NULL),
 --( 1, 1, null, '2025-05-09', '[2024-09-16, 2025-03-31]', 155.05, 'estimative', NULL ),
 --( 1, 1, null, '2025-11-13', '[2025-03-31, 2025-08-08)', 431.17, 'relle', NULL),
-( 1, 1, null, '2025-11-13', '[2024-09-16, 2025-08-08)', 586.22, 'relle', NULL);
+( 1, 1, null, '2025-11-13', '[2024-09-16, 2025-08-08)', 586.22, 'réelle', NULL);
    
     
    -- GAZ : pas / Saisonnalité forte. Linéaire au nombre d''occupant. Fractionnable. Donc moyenne basée sur les factures est OK.
@@ -711,6 +730,12 @@ INSERT INTO charges ( fk_type_charge, fk_bien, fk_location, date_emission, monta
 INSERT INTO charges ( fk_type_charge, fk_bien, fk_location, date_emission, montant, file_name, note  ) VALUES
 ( ?, 1, DEFAULT, '2025-09-01', 84, NULL, 'Inter Machine à laver. Filtre bouché + Tuyau de vidange non accessible ...' );
 */
-
-    
 ALTER TABLE charges ENABLE TRIGGER ALL;
+
+
+UPDATE bien SET fk_proprietaire = 50 WHERE id IN ( 1,2,3 );
+UPDATE bien SET fk_proprietaire = 72 WHERE id = 4; 
+
+
+
+

@@ -3,12 +3,19 @@
 /*
  * LISTE :
  *	personas_obtenir_locations
- * personas_obtenir_location_active( id_personas ) 
- *	personas_obtenir_actifs
- *	personas_obtenir_biens
+ *  personas_obtenir_location_active( id_personas ) 
+ *	personas_obtenir_actifs ?
+ *	personas_obtenir_biens ?
+ *  personas_ajouter
 
 */
-
+DROP function IF EXISTS personas_ajouter ( ) CASCADE;
+CREATE OR REPLACE function personas_ajouter ( denom denomination, role app_role, nom text, prenom text, email text, note text ) returns int 
+SET search_path TO primmo,public security DEFINER STRICT
+BEGIN ATOMIC  
+	insert into personas ( denomination, role, nom, prenom, email, note ) values ( denom, role, nom, prenom, email, note ) returning id;
+END;
+COMMENT ON FUNCTION personas_ajouter IS 'FUNCTION. Permet d''ajouter une personas.';
 
 DROP FUNCTION IF EXISTS primmo.personas_obtenir_locations( int ) RESTRICT;
 CREATE OR REPLACE FUNCTION primmo.personas_obtenir_locations ( id_personas int DEFAULT 0 )

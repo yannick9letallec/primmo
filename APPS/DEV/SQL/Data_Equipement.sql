@@ -19,6 +19,8 @@
 	-- Cabine Douche SDB / St. G. Appt 1 / Santax
 	-- https://www.leroymerlin.fr/produits/cabine-de-douche-l-70-x-l-70-cm-blanc-verre-transparent-city-82579641.html 
 
+SET search_path TO primmo,public;
+
 INSERT INTO	equipement ( id_equipement, fk_categorie_equipement, fk_periodicite, label, vendu_par, marque, reference, numero_serie, prix_achat, puissance_watt, ts_date_achat, est_entretient_obligatoire, note ) VALUES 
 ( '01JXPXGSPMBXCW299PQ88NN5PJ', 4, NULL, 'Plaque Vitro-Céramique 2 feux', DEFAULT, 'NOVIDOM', 'NODV3000S ( YL-CD3002 )','AMS TAB GC4 20090 0 0 6 5', DEFAULT, 3000, DEFAULT, FALSE, '' ),
 ( '01JXQJSKF7YYNNXEP1ZJYR3SSB', 3, NULL, 'Radiateur Soufflant', 'Brico Marché', '?', 'IFH01-33H-13', '?', DEFAULT, 3000,DEFAULT, FALSE, 'IPX4.' ),

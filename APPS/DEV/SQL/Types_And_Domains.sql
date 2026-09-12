@@ -1,8 +1,21 @@
+SET search_path TO primmo;
+
+
+DROP DOMAIN IF EXISTS domain_periode_loyer CASCADE;
+---
+---
+---
 DROP TYPE IF EXISTS personas_small cascade;
 DROP TYPE IF EXISTS location_small cascade;
 
 DROP TYPE IF EXISTS denomination cascade;
 DROP TYPE IF EXISTS app_role cascade;
+
+DROP TYPE IF EXISTS type_paiement cascade;
+DROP TYPE IF EXISTS type_compte cascade;
+DROP TYPE IF EXISTS type_stockage cascade;
+DROP TYPE IF EXISTS  type_provisionnement cascade;
+
 DROP TYPE IF EXISTS entretient_statut cascade;
 drop type IF EXISTS type_assurance_relance cascade;
 
@@ -10,14 +23,29 @@ drop type IF EXISTS regularisation_type_synthetisation cascade;
 drop type IF EXISTS regularisation_mode_cloture cascade;
 drop type IF EXISTS type_locataire_info cascade;
 
-
 DROP TYPE IF EXISTS regularisation_out_type CASCADE;
+---
+---
+---
+
+
+CREATE DOMAIN domain_periode_loyer AS text CHECK ( VALUE ~ '^[0-9]{4}_(0[1-9]|1[0-2])$' ); -- 'YYYY_MM'
+
+---
+---
+---
 CREATE TYPE regularisation_out_type AS (
     msg text,
     value text
 );
 
+
+CREATE TYPE type_paiement AS ENUM ( 'V', 'E', 'C', 'N' );
+comment ON TYPE type_paiement IS 'V : Virement, E : Especes, C : Chéque, N : Numérique';
+
 CREATE TYPE type_compte AS ENUM ( 'Propriétaire', 'Gestionnaire' );
+CREATE TYPE type_stockage AS ENUM ( 'Economique', 'Standard', 'Performant', 'Premium' );
+CREATE TYPE type_provisionnement AS ENUM ( 'a_priori', 'a_posteriori', 'arriere' );
 CREATE TYPE denomination AS ENUM ( 'Mr', 'Melle', 'Mme', 'Org', 'Sté', 'SAS', 'SASU', 'SARL', 'EURL', 'SCI' );
 -- ENUM Limit : note ?
 CREATE TYPE app_role AS ENUM ( 'locataire', 'proprietaire', 'caution', 'gestionnaire', 'tutorat', 'curatorat', 'prestataire', 'commercial' );

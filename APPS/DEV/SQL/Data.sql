@@ -10,11 +10,14 @@
 SET search_path TO primmo, public;
 
 
+
 \i Data_Initialisation.sql
 \i Data_Equipement.sql
 \i Data_Reservations_Relances.sql
 \i Data_Infos_Bail.sql
 \i Data_Regularisation.sql
+\i Data_Loyers_Et_Paiements.sql
+
 
 
 -- REGULARISATIONS

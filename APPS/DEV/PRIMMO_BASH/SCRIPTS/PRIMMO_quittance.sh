@@ -41,6 +41,7 @@ quittance () {
 			id_quittances_a_envoyer=$( psql -U ${PG_USER} -d $DB --csv -t -c "select concat( periode_couverte, ':', id ) from ${SCHEMA}.quittance where fk_location=${location_id} order by id" | gum choose --header="Envoyer des quittances par mail ?" --no-limit --label-delimiter=":" --output-delimiter=" " )
 
 			# preparation des fichiers binaires stockés en base ( bytea )
+			# !! copy sql agit cote serveur
 			sql="copy ( select id || '|' || periode_couverte || '|' || contenu || '|' || nom_fichier from ${SCHEMA}.quittance where fk_location = ${location_id} and fichier is null ) to stdout;"
 			gum spin --show-error --show-stderr --title "Génération des fichiers de quittance en cours ( ! EN BDD )..." -- ./PRIMMO_generer_fichier_quittance.sh "${sql}"
 
@@ -76,7 +77,7 @@ quittance () {
 
 				if gum spin --show-error --show-stderr --title "Envoi email en cours ( ${ids} quittances attachées )." -- mutt -s "${email_subject}" -a ${file_names} < <( psql -U ${PG_USER} -d ${DB} -tc "copy ( select contenu from document.document_gabarit where label ='quittance_email_tpl' ) to stdout;" | sed -e 's/\\n/\n/g' ) -- ${email_dest} 
 				then
-					confirm_action "OK : Envoi email : " "${er}"
+					confirm_action "OK : Envoi email" 
 				else
 					error  "KO : Envoi email :" "${er}"
 				fi

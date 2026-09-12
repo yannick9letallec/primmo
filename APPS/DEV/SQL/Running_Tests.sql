@@ -464,7 +464,7 @@ as $$
 	
 	-- 0.0 : appel forcé
 	raise notice 'CAS 0.0 - REGULARISATION FORCEE - cloturable';
-	INSERT INTO locataire( id, prenom, nom, numero_chambre, periode_occupation, loyer_mensuel_hc, provision_charge_mensuelle, note ) VALUES 
+	INSERT INTO locataire( id, prenom, nom, numero_chambre, periode_occupation, loyer_hc, loyer_charges, note ) VALUES 
 	( 1, 'Lorada', 'Pichon', 2, '[2023-12-12, 2024-02-24]', 340, 30, ''),
 	( 5, 'Vincent', 'Marida', 2, '[2024-04-06,]'::daterange, 340, 50, ''); 
 	assert appel_de_charge( 1, true, 1200 ) = 1200.00::money, 'KO. Appel de charge forcé';
@@ -480,7 +480,7 @@ as $$
 	-- 1.1 : cloturable / sans regularisation
 	raise notice 'CAS 1.1 : Pas d''antécédant de regularisation et clôturable';
 
-	INSERT INTO locataire( id, prenom, nom, numero_chambre, periode_occupation, loyer_mensuel_hc, provision_charge_mensuelle, note ) VALUES 
+	INSERT INTO locataire( id, prenom, nom, numero_chambre, periode_occupation, loyer_hc, loyer_charges, note ) VALUES 
 	( 1, 'Lorada', 'Pichon', 2, '[2023-12-12, 2024-02-24]', 340, 30, ''),
 	( 2, 'Billy', 'Banc', 1, '[2023-12-11, 2024-03-31]', 450, 30, ''),
 	( 3,  'Florentin', 'Hucault', 4, '[2024-02-03, 2024-06-06]', 340, 50, ''),
@@ -600,7 +600,7 @@ select * from primmo_bash_dev.charges;
 
    	
 
-INSERT INTO locataire( id, prenom, nom, numero_chambre, periode_occupation, loyer_mensuel_hc, provision_charge_mensuelle, note ) VALUES (
+INSERT INTO locataire( id, prenom, nom, numero_chambre, periode_occupation, loyer_hc, loyer_charges, note ) VALUES (
 1000001, 'test_bail_fini_et_charges_cloturable', 'test_03_nom', 1002, '[2024-01-01,2024-02-25]'::daterange, 280, 50, 'test' ); 
 
 
@@ -646,16 +646,16 @@ delete from regularisation where fk_locataire = 6;
 CREATE TABLE IF NOT EXISTS locataire_test ( LIKE locataire INCLUDING ALL );
 
 -- should insert
-INSERT INTO locataire( prenom, nom, numero_chambre, periode_occupation, loyer_mensuel_hc, provision_charge_mensuelle, note ) VALUES (
+INSERT INTO locataire( prenom, nom, numero_chambre, periode_occupation, loyer_hc, loyer_charges, note ) VALUES (
   'Lorada', 'Pichon', 2, '[2023-12-12, 2024-02-24]', 340, 30, ''); 
 
 -- should generate exclusion on chambre / periode_occupation overlap
-INSERT INTO locataire( prenom, nom, numero_chambre, periode_occupation, loyer_mensuel_hc, provision_charge_mensuelle, note ) VALUES (
+INSERT INTO locataire( prenom, nom, numero_chambre, periode_occupation, loyer_hc, loyer_charges, note ) VALUES (
   'Lorene', 'Dubois', 2, '[2024-02-24, 2024-02-24]', 350, 50, ''); 
 
 
 -- should insert
-INSERT INTO locataire( prenom, nom, numero_chambre, periode_occupation, loyer_mensuel_hc, provision_charge_mensuelle, note ) VALUES (
+INSERT INTO locataire( prenom, nom, numero_chambre, periode_occupation, loyer_hc, loyer_charges, note ) VALUES (
   'Billy', 'Banc', 1, '[2023-12-11, 2024-04-11]', 450, 30, ''); 
 
 DROP TABLE IF EXISTS locataire_test;

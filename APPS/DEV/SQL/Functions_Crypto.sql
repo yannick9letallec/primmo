@@ -1,3 +1,5 @@
+SET search_path TO primmo;
+
 CREATE or replace FUNCTION generate_ulid()
 RETURNS TEXT
 AS $$

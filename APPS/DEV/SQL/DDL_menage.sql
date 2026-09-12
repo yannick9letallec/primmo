@@ -479,7 +479,7 @@ BEGIN
 						select id from bien where 
 							config ? 'mode_exploitation_commerciale' 
 							and config ->> 'mode_exploitation_commerciale' = 'colocation' 
-							and config -> 'menage' ->> 'menage_mode' = 2:text
+							and config -> 'menage' ->> 'menage_mode' = 2::text
 					);
 
 			if found then
@@ -541,7 +541,7 @@ BEGIN
 		return null;
 	end if;
 end $$ 
-LANGUAGE plpgsql SET search_path TO public,primmo,menage SECURITY DEFINER;
+LANGUAGE plpgsql SET search_path TO primmo,menage SECURITY DEFINER;
 COMMENT ON FUNCTION menage.menage_get_user_infos IS 'Pour l''application ménage, getter des informations à afficher concernant l''utilisateur connecté.';
 select * from menage.menage_get_user_infos( 'brandonchicheri928@gmail.com' );
 select * from menage.menage_get_user_infos( 'lrfnettoyages@gmail.com' );
@@ -608,9 +608,9 @@ insert into menage.menage_domaines ( id, fk_bien, label, note ) values
 	( 5, 1, 'Temps hebdomadaire', '45 mn par semaine. Fenêtres / meubles / ... Hors domaines réservés.' ),
 	( 6, 1, 'Responsable Consommables Commun', '( Papier Toilette, Liquide Vaisselle ). Pas de temps consacré au ménage, mais, vous avez la responsabilité de gérer les consommables communs, cad, vous assurez qu''il n''en manque jamais et, si besoin de jeter les déchets.' ),
 	( 7, 1, 'WCs', 'Vous avez la responsabilité de la propreté des 2 WCs ( RDC et étage ). Il est de votre responsabilité d''en vider les poubelles, d''en nettoyer régulièrement les accessoires ( cuvette, abattant, siéges ) et si besoin détartrer..' ),
-	( 8, 1, 'SDBs', 'Vous avez la responsabilité de la propreté des 2 SDBs. Il est de votre responsabilité d''en vider les poubelles, d''en nettoyer régulièrement les accessoires ( lavabo, bac de douche / baignoire, glace ). De temps en temps procéder à l''entretient des siphons...' )
+	( 8, 1, 'SDBs', 'Vous avez la responsabilité de la propreté des 2 SDBs. Il est de votre responsabilité d''en vider les poubelles, d''en nettoyer régulièrement les accessoires ( lavabo, bac de douche / baignoire, glace ). De temps en temps procéder à l''entretient des siphons...' ),
 	( 9, 1, 'Entretient Global', 'Le ménage, l''hygiène et la propreté des lieux relvent de votre responsabilité ! Buanderie. Cuisine. WC rdc. WC ét. SDB rdc. SDB ét. Sols communs. Escaliers communs.' )
-	on conflict do nothing;
+on conflict do nothing;
 
 /*
  * 

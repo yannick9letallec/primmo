@@ -196,7 +196,7 @@ $$
  begin
 	raise notice 'FONCTION : periodes_vacance';
 	
-	mise_en_service = ( select t.mise_en_service from primmo.bien t where t.id = 1 );
+	mise_en_service = ( select b.ts_date_mise_en_service  from primmo.bien b where b.id = 1 );
 	borne_superieure = date( '9999-12-31' );
 	periode_activite = datemultirange( daterange( mise_en_service, borne_superieure, '[)' ));
 	raise notice 'periode activite: %', periode_activite;	
@@ -251,7 +251,7 @@ CREATE OR REPLACE FUNCTION primmo.actif_ajouter_reservation
 ( id_actif int, denomination_reservataire text, montant_arrhes NUMERIC DEFAULT 100.00, ts_date_creation timestamp DEFAULT now(), note text DEFAULT '' )
 RETURNS void AS
 $$
-		insert into reservation ( fk_actif, denomination_reservataire, montant_arrhes, ts_date_creation, note ) values 
+		insert into reservation_percues ( fk_actif, denomination_reservataire, montant_percu, ts_date_creation, note ) values 
 		( id_actif, denomination_reservataire, montant_arrhes, ts_date_creation, note );
 $$
 LANGUAGE sql SET search_path TO 'primmo' SECURITY DEFINER STRICT;
@@ -260,7 +260,7 @@ LANGUAGE sql SET search_path TO 'primmo' SECURITY DEFINER STRICT;
 DROP FUNCTION IF EXISTS primmo.actif_confirmer_reservation;
 CREATE OR REPLACE FUNCTION primmo.actif_confirmer_reservation( 
 	denom denomination, app_r app_role, nom text, prenom text, mail text, txt text, -- personas part
-	id_actif int, id_resa int, type_bail int, date_debut_bail date, loyer_hc numeric, caution NUMERIC, caution_n_fois int, provision_charge_mensuelle NUMERIC -- location part 
+	id_actif int, id_resa int, type_bail int, date_debut_bail date, loyer_hc numeric, caution NUMERIC, caution_n_fois int, loyer_charges NUMERIC -- location part 
 ) RETURNS boolean AS
 $$
 DECLARE
@@ -269,7 +269,7 @@ DECLARE
 BEGIN
 /*
 	insert into personas ( denomination, app_role, nom, prenom, email, note ) values ( denom, app_r, nom, prenom, mail, txt ) returning id into id_personas;
-	insert into location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_mensuel_hc, montant_caution, caution_nb_versement, provision_charge_mensuelle ) values 
+	insert into location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement, loyer_charges ) values 
 		( id_actif, id_resa, type_bail, daterange( date_debut_bail, null ), loyer_hc, caution, caution_n_fois, charges ) returning id into id_location;
 
 	if id_personas is not null and id_location is not null then
@@ -307,9 +307,9 @@ $$
 			denomination_reservataire,
 			ts_date_creation as date_creation,
 			ts_date_peremption as date_peremption,
-			montant_arrhes as arrhes,
+			montant_percu as arrhes,
 			r.note
-		from reservation r
+		from reservation_percues r
 		inner join actif a on a.id = r.fk_actif
 		inner join bien b on b.id = a.fk_bien
 		order by ts_date_peremption desc;

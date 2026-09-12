@@ -11,10 +11,11 @@ set search_path to primmo,public;
 \ir ./Functions_Bien_Actif.sql
 \ir ./Functions_Charge.sql
 \ir ./Functions_Regularisation.sql
+\ir ./Functions_Loyers_Et_Paiements.sql
 \ir ./Functions_Location.sql 
+\ir ./Functions_Quittance.sql
 \ir ./Functions_Personas.sql
 \ir ./Functions_Equipement.sql
-
 
 -- ! IMPORTANT ! FOR SCRIPT  HANDLING ( Next calls only serving dev / primmo purposes )
 \q

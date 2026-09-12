@@ -1,0 +1,28 @@
+GERER EVENT CALENDRIER :
+
+
+
+AJOUTER / MODIFIER VISITE
+
+
+
+CREER JOB CALENDAR :
+	- calendar_ rappel paiement caution ( n fois )
+	- calendar_ rappel paiement provisionnement
+	- calendar_ Date Limite Fin Bail
+	- calendar_ Date Limite RBST Caution
+
+CREER JOB EMAIL :
+	- mail_ ENTREE : Bienvenue + PDL + code wifi si existant + dde attestation assurance
+	- mail_ rappel attestation assurance
+ 	- mail_ PERIODIQUE  rappel usages ( wc / lessive / entretient plomberie )  > responsabilité locataire
+ 	- mail_ AR demande congé
+	- mail_ SORTIE- Rappel Ménage
+ 
+ 
+ > MAJ IRL auprès de l'insee ( périodicité ? ) FDW
+ > tous les 31 mise a jour des périodes dues
+ > tous les 'date impaye', mise à jour des impayés
+
+
+

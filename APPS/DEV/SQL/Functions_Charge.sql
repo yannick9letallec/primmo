@@ -256,7 +256,7 @@ $$
 	end if;
 
 	select 
-		mise_en_service,
+		ts_date_mise_en_service,
 		config -> 'charges_recuperables'
 	into 
 		date_mise_en_service, 

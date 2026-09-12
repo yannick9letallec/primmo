@@ -190,7 +190,7 @@ INSERT INTO primmo.charges ( fk_type_charge, date_emission, periode, montant, no
 	lower( periode_occupation ) AS "Début Bail",
 	upper( periode_occupation ) AS "Fin Bail",
 	montant_caution AS "Montant Caution",
-	provision_charge_mensuelle AS "Provision Mensuelle",
+	loyer_charges AS "Provision Mensuelle",
 	primmo.total_provisions_payees_a_date( id )::money AS "Total Provisions Payées",
 	primmo.total_loyer_payes_hc_a_date( id )::money AS "Total Loyers Payés",
 	primmo.verbose_duration_bail( id ) AS "Durée du Bail",
@@ -328,8 +328,88 @@ SELECT primmo.quittance_periode_arret( 1 )
 
 SELECT to_char( '2025-04-01'::date, 'YYYY-MM' ) 
 
+
+	select 	
+		get_bailleur_adresse( 1 ),
+		config -> 'bailleur_denomination_sociale',
+		config -> 'quittance_lieux',
+		dg.contenu
+		-- config ->> 'quittance_tpl'
+	into adresse_bailleur, bailleur_denomination, lieux_quittance, quittance_tpl 
+	from compte_parametres cp, document_gabarit dg, location l
+	inner join actif a on l.fk_actif = a.id 
+	inner join bien b on a.fk_bien = b.id
+	where l.id = location_id and dg.label = 'quittance_tpl';  
+	
+	
+	
+	INSERT INTO map_actif_gestionnaire( fk_gestionnaire, fk_actif ) VALUES ( 51, 1);
+	
+	
 /*
  * update quittance template 
  * 
  */
-UPDATE 
+ 
+
+
+-- WIP 
+
+
+--
+-- TEST DATA
+--
+-- > IMPAYE ( J. Dubien )
+
+-- IMPAYE : boucle qui incrémente les loyers de J. Dubien
+insert into loyers_percus ( montant_percu, fk_location ) values ( 0, 33 );
+
+DO
+$$
+declare
+	date_debut_bail date;
+	montant_loyer_total numeric( 10,2 );
+	montant_loyer_hc numeric( 10,2 );
+	montant_charge numeric( 10,2 );
+	work_date date = date_debut_bail;
+begin
+	select 
+		lower( periode_occupation ),
+		loyer_complet,
+		loyer_menseul_hc,
+		loyer_charges
+	into date_debut_bail, montant_loyer_total, montant_loyer_hc, montant_charge
+ 	from location where fk_personas = 33;
+
+	WHILE work_date < current_date LOOP
+		insert into loyers_percus ( montant_percu, periode_annee, periode_mois, montant_hc, charges ) values
+		( montant_loyer_total, extract( year from work_date ), extract( month from work_date ), montant_loyer_hc, montant_charge );
+
+		work_date = date_add( work_date, inteval '1 month' );
+	END LOOP;
+end $$;
+
+
+-- > Impayé : 
+	Attoumane 07/2026 & regul en aout
+	Dubien 07/2026  - paiment 280 € ( 20/07/2026 ) ( manque 170 € )
+					- aout loyer reglé 100 %
+					
+					
+	select * from provisionnement;
+
+	
+insert into loyers_percus ( fk_location, ts_date_rcp, montant_percu, periode, montant_hc, charges, nb_jours_consommes ) values
+( 33, '2026-07-08', 0, '2026_07', 0, 0, lire_dernier_jour_du_mois( DATE'2026-07-05' ) );
+
+insert into loyers_percus ( fk_location, ts_date_rcp, montant_percu, periode, montant_hc, charges, nb_jours_consommes ) values
+( 33, '2026-07-22', 280, '2026_07', 0, 0, lire_dernier_jour_du_mois( DATE'2026-07-05' ) );
+
+insert into loyers_percus ( fk_location, ts_date_rcp, montant_percu, periode, montant_hc, charges, nb_jours_consommes ) values
+( 33, '2026-08-04', 450, '2026_08', 0, 0, lire_dernier_jour_du_mois( DATE'2026-08-05' ) );
+
+insert into loyers_percus ( fk_location, ts_date_rcp, montant_percu, periode, montant_hc, charges, nb_jours_consommes ) values
+( 33, '2026-08-05', 170, '2026_07', 0, 0, lire_dernier_jour_du_mois( DATE'2026-08-05' ) );
+
+select lire_dernier_jour_du_mois( '2026-07-05' );
+

@@ -10,7 +10,7 @@ psql -U ${PG_USER} -d ${DB} -F'|' -P format=unaligned -tc "${1}" | while IFS='|'
 
 	if [ ! -f "${full_path}" ]
 	then
-		pandoc --wrap=preserve -f markdown -t pdf -o ${full_path} <(echo -e ${fichier} )
+		pandoc --wrap=preserve -f markdown -t pdf -o ${full_path} <( echo -e ${fichier} )
 	fi
 
 	hex_content=$(xxd -p -c 999999999 "${full_path}" | tr -d '\n')
