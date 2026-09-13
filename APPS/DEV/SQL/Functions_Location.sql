@@ -521,7 +521,7 @@ SET search_path TO primmo,public security DEFINER STRICT
 BEGIN ATOMIC 
 		-- type can't expand to to the datarenga -- composite system type in composite user type ... Manual work is required
 		-- TODO : LIP : on neat trick suggested by ChatGPT, is to convert the type to jsonb, modify the daterange inside, then convert it back...
-		insert into location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, loyer_charges, caution_nb_versement, note ) values 
+		insert into location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, loyer_charges, caution_nb_versement_initial, note ) values 
 		( l.id_personas, l.id_actif, l.id_resa, l.type_bail, daterange( l.date_debut_bail, null ), l.loyer_hc, l.caution, l.charges, l.caution_n_fois, l.note ) returning id;
 
 end;

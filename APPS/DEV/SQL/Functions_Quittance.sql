@@ -79,13 +79,13 @@ $$
 	inner join personas p on l.fk_personas = p.id 
 	where l.id = p_id_location;
 	
-	select contenu into quittance_tpl from document_gabarit where label = 'quittance_tpl'; ;
+	select contenu into quittance_tpl from document_gabarit where label = 'quittance_tpl';
 
 	select
 		get_infos_bailleur( 'adresse', a.id ) as bailleur_adresse,
 		get_infos_bailleur( 'denomination_sociale', a.id ) as bailleur_denomination,
 		config -> 'quittance_lieux' as bien_quittance_lieux
-	into adresse_bailleur, bailleur_denomination, lieux_quittance,  
+	into adresse_bailleur, bailleur_denomination, lieux_quittance
 	from location l
 	inner join actif a on l.fk_actif = a.id 
 	inner join bien b on a.fk_bien = b.id
@@ -275,7 +275,7 @@ $$
 
  end
 $$ LANGUAGE plpgsql SET search_path TO primmo,document security DEFINER STRICT;
- select quittance_generer( 54 );
+ -- select quittance_generer( 54 );
 -- select quittance_generer( 1000 );
 -- select concat( periode_couverte, '-01' )::date from quittance where fk_location = 47 order by id desc limit 1;
 -- select TO_CHAR( '2026-04-01'::date, 'YYYY-MM'); 

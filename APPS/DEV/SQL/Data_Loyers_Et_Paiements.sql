@@ -56,6 +56,10 @@ begin
 	<< loop_location >>
 	for id_location, ts_date_fin_bail_reelle in select id, coalesce( date_liberation_paiement, upper( periode_occupation ) ) from location where id = 33 -- order by id asc limit 5
 	loop
+			-- MAJ des marqueurs ds loyers_periode_reference
+			call location_mettre_a_jour_periode_dues ( id_location );
+			call location_mettre_a_jour_periode_impaye ( id_location );
+
 		-- rattraper le paiement des loyers
 		-- maj loyers_periodes_references
 		-- creation d'un paiement mensuel
@@ -70,7 +74,7 @@ begin
 			continue loop_location;
 
 		else
-
+			
 			montant_caution = ( select montant_caution from location where id = id_location );
 			raise notice 'id_location : %, jour_max_paiement_loyer : %, montant_caution : %', id_location, jour_max_paiement_loyer, montant_caution;
 			insert into caution_percues ( fk_location, montant_percu ) values ( id_location, montant_caution );
@@ -92,6 +96,7 @@ begin
 						end if;
 						
 					when id_location = 53 then
+						raise notice 'IMPAYE ATTOUMANE';
 						case 
 							when periode_debut = '2026_07' then
 								continue loop_periodes;

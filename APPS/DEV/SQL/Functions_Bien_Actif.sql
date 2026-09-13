@@ -269,7 +269,7 @@ DECLARE
 BEGIN
 /*
 	insert into personas ( denomination, app_role, nom, prenom, email, note ) values ( denom, app_r, nom, prenom, mail, txt ) returning id into id_personas;
-	insert into location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement, loyer_charges ) values 
+	insert into location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement_initial	, loyer_charges ) values 
 		( id_actif, id_resa, type_bail, daterange( date_debut_bail, null ), loyer_hc, caution, caution_n_fois, charges ) returning id into id_location;
 
 	if id_personas is not null and id_location is not null then

@@ -215,21 +215,18 @@ RETURNS TRIGGER as $$
 	est_periode_due boolean; -- true for the 1st loop run / only var to be resolved by the compiler directive
 	v_est_prorata boolean = false; -- true for the 1st loop run
 	v_date_debut_bail date = ( SELECT lower( new.periode_occupation ) );
-	v_date_fin_periode date;
-	v_start_date date;
-	v_end_date date;
-	v_nb_jours_consommes int;
 	ts_date_mise_en_service date = ( select b.ts_date_mise_en_service from bien b
 										inner join actif a on a.fk_bien = b.id
 										inner join location l on l.fk_actif = a.id 
 										where l.id = new.id );
+	v_start_date date = ( select greatest( v_date_debut_bail, ts_date_mise_en_service ) ); -- pour gérer les reprises de bail
+	v_end_date date = ( select date_add( v_start_date, INTERVAL '100 year' ) );
+	v_date_fin_periode date;
+	v_nb_jours_consommes int;
  BEGIN
 	raise notice 'T_FUNCTION : f_trg_location_aft_insert_creer_periodes_de_references ! ';
-	-- la location est crée, le bail commence donc à la date lower( periode_occupation )
+	-- la location est crée, le bail commence donc à la date lower( periode_occupation ) et on crée 100 ans de colonne temporelle. 
 	 
-	v_start_date = ( select greatest( v_date_debut_bail, ts_date_mise_en_service ) ); -- pour gérer les reprises de bail
-	v_end_date = ( select date_add( v_start_date, INTERVAL '100 year' ) );
-
 	raise notice 'v_start_date : %, v_end_date : %, v_date_debut_bail : %, ts_date_mise_en_service : % ', v_start_date, v_end_date, v_date_debut_bail, ts_date_mise_en_service;
 
 	while v_start_date <= v_end_date loop
@@ -262,10 +259,8 @@ RETURNS TRIGGER as $$
 	 end loop;
 	raise notice 'END LOOP';
 
-	-- MAJ des marqueurs ds loyers_periode_reference
+	-- si enregistrement tardif, mermet de maj les periodes dues
 	call location_mettre_a_jour_periode_dues ( new.id );
-	call location_mettre_a_jour_periode_impaye ( new.id );
-
 	return new;
 END
 $$ 

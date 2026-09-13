@@ -21,23 +21,63 @@
  
 
 ---- TRIGGERS & FUNCTIONS
-drop function IF EXISTS f_aft_ins_caution_percues;
+drop function IF EXISTS f_bef_ins_caution_percues cascade;
+create or replace function f_bef_ins_caution_percues()
+returns trigger
+as $$
+	declare
+		montant_caution_deja_percu numeric( 10, 2 ) = ( select coalesce( sum( montant_percu ), 0 ) from caution_percues where fk_location = new.fk_location );
+		montant_caution_attendu numeric( 10, 2 ) = ( select montant_caution from location where id = new.fk_location );
+		montant_caution_restant_du numeric( 10, 2 ) = ( select montant_caution_attendu - montant_caution_deja_percu );
+		avance_disponible numeric( 10, 2 );
+	begin
+		raise notice 'T_FONCTION : f_bef_ins_caution_percues';
+		raise info E'\t [ VARS ] : montant_caution_attendu  : %, montant_caution_deja_percu : %, montant_caution_restant_du : %', montant_caution_attendu, montant_caution_deja_percu, montant_caution_restant_du;
+
+		if new.montant_percu = montant_caution_restant_du then
+			raise notice E'\t new.montant_percu = montant_caution_restant_du';
+
+			update location set est_caution_percue = true where id = new.fk_location;
+		elsif new.montant_percu > montant_caution_restant_du then
+			SET CONSTRAINTS c_fk_caution_percue DEFERRED;
+
+			avance_disponible  = new.montant_percu - montant_caution_restant_du;
+
+			raise notice E'\t [ VAR ] avance_disponible  : %', avance_disponible;
+			raise notice E'\t new.montant_percu > montant_caution_restant_du';
+			raise notice E'\t MAJ location : est_caution_percue = true, avance_tresorerie_disponible = avance_tresorerie_disponible + avance_disponible';
+ 			raise notice E'\t MAJ map_loyer_percu_and_periode_reference_or_avance : avance_tresorerie_rendue_disponible = avance_disponible';
+		
+			update location set est_caution_percue = true,
+				avance_tresorerie_disponible = avance_tresorerie_disponible + avance_disponible 
+			where id = new.fk_location;
+
+			insert into map_loyer_percu_and_periode_reference_or_avance ( fk_caution_percue, avance_tresorerie_rendue_disponible ) values ( new.id, avance_disponible );  
+		end if; 
+
+		return new;
+	end
+$$ language plpgsql set search_path to primmo security definer strict; 
+
+drop trigger IF EXISTS t_bef_ins_caution_percues ON caution_percues;
+create or replace trigger t_bef_ins_caution_percues
+before insert on caution_percues
+for each row execute function f_bef_ins_caution_percues();
+comment on trigger t_bef_ins_caution_percues ON caution_percues is E'TRIGGER. Permet de déterminer si la caution est réglée. Notament ds le cas des baux meublé ou la caution ( 2 * le loyer hc ) génère des demandes de fractionnement de paiement. Les surpaiements sont considérés en avance de trésorerie.';
+
+
+drop function IF EXISTS f_aft_ins_caution_percues cascade;
 create or replace function f_aft_ins_caution_percues()
 returns trigger
 as $$
 	declare
-		montant_caution_percu numeric( 10, 2 ) = ( select sum( montant_percu ) from caution_percues where fk_location = new.fk_location );
-		montant_caution_attendu numeric( 10, 2 ) = ( select montant_caution from location where id = new.fk_location );
+		nb_versement int = ( select count( id ) from caution_percues where fk_location = new.fk_location );
 	begin
+
 		raise notice 'T_FONCTION : f_aft_ins_caution_percues';
-	
-		if montant_caution_percu = montant_caution_attendu then
-			update location set est_caution_percue = true where id = new.fk_location;
-		elsif montant_caution_percu > montant_caution_attendu then
-			update location set est_caution_percue = true,
-				avance_tresorerie_disponible = avance_tresorerie_disponible + ( montant_caution_percu - montant_caution )
-			where id = new.fk_location;
-		end if; 
+		raise info '[ VARS ] : nb_versement  : %', nb_versement;
+
+		update location set caution_nb_versement_reel = nb_versement where id = new.fk_location;
 
 		return new;
 	end
@@ -47,7 +87,8 @@ drop trigger IF EXISTS t_aft_ins_caution_percues ON caution_percues;
 create or replace trigger t_aft_ins_caution_percues
 after insert on caution_percues
 for each row execute function f_aft_ins_caution_percues();
-comment on trigger t_aft_ins_caution_percues ON caution_percues is E'TRIGGER. Permet de déterminer si la caution est réglée. Notament ds le cas des baux meublé ou la caution ( 2 * le loyer hc ) génère des demandes de fractionnement de paiement.';
+comment on trigger t_aft_ins_caution_percues ON caution_percues is E'TRIGGER. MAJ le nb de versement réels de la caution.';
+
 
 --------------- 
 
