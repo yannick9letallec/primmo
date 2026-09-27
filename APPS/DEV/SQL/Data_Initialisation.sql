@@ -442,7 +442,7 @@ INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation
 ( 41, 34, DEFAULT, '[2023-11-02,2024-11-20]'::daterange, 45.80, 50, 0, NULL, 'Garage pour stockage matériel recup de chantier. Niveau déchets. Rien à récupérer.' );
 INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, est_bail_repris, note ) VALUES 
 ( 42, 30, DEFAULT, '[2014-10-08,]'::daterange, 250, 250, 10, NULL, true, 'Appartement ravagé. Abus de bail, par l''occupation du jardin, commun, empêchant la location d''un appartement partageant le passage. Jusqu''à 5 chiens ds l''appartement. Fin 08/2026, suite pb santé important, incapacité à marcher, perte des sensations ds les mains ... Mr Lecroq est évacué par les pompiers en urgence, à l''hôpital de Le Blanc. 2 de ses amis ( Dider et Denis s''occupent de nourrir les chiens. En l''absence de maître, ils doivent s''occuper de les donner.( Ali, ex chien du locataire ira avec le meilleur ami du locataire, la mére ( staffie ) repart avec son maître ( Denis ) ainsi que Thanos. Bobbix, trouvera preneur. Le pb se pose avec Melle Brown ( actuellement enceinte de Bobbix ), pas de preneur trouvé et les spa contactées n''ont plus de place. Les dégradations de l''appartement sont conséquentes, dues à la présence des chiens et à un lanque total d''entretient par l''occupant. Chiffrage estimé pour remise en état : 25 000 €. Accord oral et un premier paiement de 200 € ( en espèce ) obtenu la veille du départ du locataire pour la mise en place d''un provisionnement mensuel.' ),
-( 43, 26, DEFAULT, '[2016-06-01,2026-07-09]'::daterange, 259, 259, 20, NULL, true, 'SDB refaite à neuf 11/2023. VMC ajoutée 02/2024 - cuisine & sdb.' ),
+( 43, 26, DEFAULT, '[2016-06-01,2026-07-09]'::daterange, 259, 259, 20, 0, true, 'SDB refaite à neuf 11/2023. VMC ajoutée 02/2024 - cuisine & sdb. 10 ans ancienneté. Gros ménage non fait, murs profondemment incrusté de saleté. Coursive non entretenue.Impacts et trous ds les murs. Tâches et dégradation nombreuses. Pour toutes ces raisons, caution conservée.' ),
 ( 44, 32, DEFAULT, '[1991-12-17,]'::daterange, 250, 250, 17.14, NULL, true, 'Bail Commercial. Rénov des WC RDC Tourelle pour eux.' );
 
 
@@ -478,7 +478,7 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mr', DEFAULT, 'Apprenti Data Analyst.', 'Andy', 'Nguemo', DEFAULT, 'nguemoa2@gmail.com', DEFAULT, DEFAULT, 'Africain. Titre de Séjour. Formation Master Data Analyst / Ingénieur.');
 INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, date_depart_reelle, loyer_hc, montant_caution, caution_nb_versement_initial, loyer_charges, montant_caution_restituee, note ) VALUES 
-( 46, 3, 4, 2, '[2025-09-14,2026-08-16]'::daterange, '2026-08-09', 340, 680, 2, 50, NULL, '' );
+( 46, 3, 4, 2, '[2025-09-14,2026-08-16]'::daterange, '2026-08-09', 340, 680, 2, 50, 100, 'Retenue de 75 € pour non ménage...' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, emetteur, note ) VALUES 
 ( 47, '2025-11-22', '[2025-11-22,2026-08-31]', 'ADH ( Assurance Etudiante )', '' );
 
@@ -610,8 +610,8 @@ INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance,
 ( 'Mr', DEFAULT, 'Electricien.', '', 'Voisin', NULL, '', '', DEFAULT, '');
 INSERT INTO location ( fk_personas, fk_actif, fk_type_bail, fk_caution, periode_occupation, loyer_hc, montant_caution, caution_nb_versement_initial, loyer_charges, montant_caution_restituee, note ) VALUES
 ( 69, 10, 1, 70, '[2026-08-09,]'::daterange, 360, 360, default, 20, NULL, 'Attente importante pour obtenir l''atestation d''assurance.' );
---> INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
--- ( 59, '2026-07-17', '[2026-07-15,2027-07-15]',  NULL, NULL, 'CIC', 'contrat habitation n° BF7317527.' );
+INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
+( 59, '2026-09-12', '[2026-08-22,2027-08-21]',  NULL, NULL, 'Groupama', 'N° client : 61169848. N° souscripteur : 42740231. N° contrat : 427402310001.' );
 
 
 -- St Gaultier // D. Perroux
@@ -620,7 +620,7 @@ INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance,
 INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement_initial, loyer_charges, montant_caution_restituee, note ) VALUES
 ( 71, 27, 10, 1, '[2026-08-31,]'::daterange, 370, 370, default, 20, NULL, 'EDLE : J. Sabau.' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
-( 59, '2026-09-12', '[2026-09-01,2027-09-01]',  NULL, NULL, 'Crédit Mutuel', 'contrat habitation n° BF8371455.' );
+( 60, '2026-09-12', '[2026-09-01,2027-09-01]',  NULL, NULL, 'Crédit Mutuel', 'contrat habitation n° BF8371455.' );
 
 -- SCI KOLENMEN ( KEEP IN PLACE )
 INSERT INTO personas( denomination, role, activite, intitule, date_naissance, email, telephone, adresse, note ) VALUES 
@@ -640,7 +640,8 @@ INSERT INTO charges ( fk_type_charge, fk_bien, fk_location, date_emission, perio
 ( 1, 1, null, '2024-05-10', '[2023-08-22, 2024-09-16)', 527.80, 'réelle', NULL),
 --( 1, 1, null, '2025-05-09', '[2024-09-16, 2025-03-31]', 155.05, 'estimative', NULL ),
 --( 1, 1, null, '2025-11-13', '[2025-03-31, 2025-08-08)', 431.17, 'relle', NULL),
-( 1, 1, null, '2025-11-13', '[2024-09-16, 2025-08-08)', 586.22, 'réelle', NULL);
+( 1, 1, null, '2025-11-13', '[2024-09-16, 2025-08-08)', 586.22, 'réelle', NULL),
+( 1, 1, null, '2026-05-04', '[2025-08-08, 2026-05-01)', 266.53, 'réelle', NULL);
    
     
    -- GAZ : pas / Saisonnalité forte. Linéaire au nombre d''occupant. Fractionnable. Donc moyenne basée sur les factures est OK.
@@ -674,7 +675,12 @@ INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, 
 ( 2, 1, '2026-01-15', '[2025-12-04,2026-01-04)', 170.29, 'Energie - a4JSm000003YCwH.pdf', '' ),
 ( 2, 1, '2026-02-06', '[2026-01-04,2026-02-04)', 709.99, '', '' ),
 ( 2, 1, '2026-03-06', '[2026-02-04,2026-03-04)', 332.13, '', '' ),
-( 2, 1, '2026-04-06', '[2026-03-04,2026-04-04)', 298.77, '', '' );
+( 2, 1, '2026-04-06', '[2026-03-04,2026-04-04)', 298.77, '', '' ),
+( 2, 1, '2026-05-06', '[2026-04-04,2026-05-04)', 162.82, '', '' ),
+( 2, 1, '2026-06-06', '[2026-05-04,2026-06-04)', 170.24, '', '' ),
+( 2, 1, '2026-07-06', '[2026-06-04,2026-07-04)', 63.78, '', '' ),
+( 2, 1, '2026-08-06', '[2026-07-04,2026-08-04)', 47.01, '', '' ),
+( 2, 1, '2026-09-06', '[2026-08-04,2026-09-04)', 48.46, '', '' );
 
 
 /*------------------------   	
@@ -698,7 +704,9 @@ INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, 
 ( 3, 1, '2025-10-07', '[2025-08-06,2025-10-06)', 126.49, NULL ),
 ( 3, 1, '2025-12-07', '[2025-10-06,2025-12-06)', 143.16, NULL ),
 ( 3, 1, '2026-02-08', '[2025-12-06,2026-02-06)', 166.62, NULL ),
-( 3, 1, '2026-04-08', '[2026-02-06,2026-04-06)', 154.55, NULL );
+( 3, 1, '2026-04-08', '[2026-02-06,2026-04-06)', 154.55, NULL ),
+( 3, 1, '2026-06-08', '[2026-04-06,2026-06-06)', 191.93, NULL ),
+( 3, 1, '2026-08-08', '[2026-06-06,2026-08-06)', 171.81, NULL );
    
 
 
@@ -707,6 +715,7 @@ INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, 
 ( 8888, 1, '2024-05-01', '[2023-01-01, 2023-12-31]', 1000, NULL ),
 ( 8888, 1, '2025-05-01', '[2024-01-01, 2024-12-31]', 1000, NULL ),
 ( 8888, 1, '2026-05-01', '[2025-01-01, 2025-12-31]', 1000, NULL ),
+( 8888, 1, '2027-05-01', '[2026-01-01, 2026-12-31]', 1000, NULL ),
 ( 8888, 4, '2024-05-01', '[2023-01-01, 2023-12-31]', 210, NULL ),
 ( 8888, 4, '2025-05-01', '[2024-01-01, 2024-12-31]', 210, NULL ),
 ( 8888, 4, '2026-05-01', '[2025-01-01, 2025-12-31]', 210, NULL );
@@ -715,12 +724,18 @@ INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, 
 INSERT INTO charges ( fk_type_charge, fk_bien, fk_location, date_emission, montant, file_name, note  ) VALUES
 ( 9999, 1, 14, '2024-03-05', 200, NULL, 'Parquet CH2 : reprises rayures' ),
 ( 9999, 1, 21, '2025-03-10', 246, NULL, 'LRF : Ménage : couverture poussières / particules sur les murs et plafond. Parquet rayé' ),
-( 9999, 1, 26, '2025-08-31', 200, NULL, 'Parquet ML CH4 : reprises rayures' );
+( 9999, 1, 26, '2025-08-31', 200, NULL, 'Parquet ML CH4 : reprises rayures' ),
+( 9999, 1, 47, '2026-09-30', 75.92, NULL, 'Aucun ménage effectué sur la période.' ),
+-- ( 9999, 1, 27, '2026-09-25', 100, NULL, 'Tâche de sang sur matelas. Matelas retourné...' ),
+( 9999, 1, 27, '2026-09-25', 15, NULL, 'Nettoyage Alèse.' ),
+( 9999, 1, 27, '2026-09-25', 13.15, NULL, 'Remplacement taie oreiller ( achat ...)' );
 
-/* FAKE / TEST ...
-INSERT INTO charges ( fk_type_charge, fk_bien, fk_location, date_emission, montant, file_name, note  ) VALUES
-( 7777, 1, null, '2025-06-05', 200, NULL, '11111111111111' ),
-( 7777, 1, null, '2025-08-10', 246, NULL, '222222222222222222' );
+-- FAKE / TEST ...
+/*
+INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, montant, file_name, note  ) VALUES
+( 7777, 1, '2026-05-01', 500, NULL, 'TEST CHARGE COLLECTIVE #1 - Frigo à changer' ),
+( 7777, 1, '2025-11-01', 300, NULL, 'TEST CHARGE COLLECTIVE #2 - Bouchon MAL' ),
+( 7777, 1, '2026-11-01', 600, NULL, 'TEST CHARGE COLLECTIVE #3 - Abstract Money' );
 */
 
 

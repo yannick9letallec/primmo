@@ -1,11 +1,12 @@
 /* FUNCTIONS :
- * 		location_actualiser_paiement_loyers 
  * 		location_creer_ou_actualiser_impaye
  * 		location_impaye_est_en_cours
  * 		calcul_nb_jours_prorata
  * 		location_mettre_a_jour_periode_dues
  * 		calculer_prorata
  * 
+ * 		F : f_bef_ins_caution_percues / T : t_bef_ins_caution_percues
+ * 		F : f_aft_ins_caution_percues / T : t_aft_ins_caution_percues
  * 		F : f_bef_ins_provisionnement / T : t_bef_ins_provisionnement
  * 		F : f_aft_upd_provisionnement / T : t_aft_upd_provisionnement
  * 		F : f_bef_ins_upd_provisionnements_percus / T : t_bef_ins_upd_provisionnements_percus
@@ -21,6 +22,9 @@
  
 
 ---- TRIGGERS & FUNCTIONS
+--
+-- CAUTION_PERCUES
+--
 drop function IF EXISTS f_bef_ins_caution_percues cascade;
 create or replace function f_bef_ins_caution_percues()
 returns trigger
@@ -64,8 +68,7 @@ create or replace trigger t_bef_ins_caution_percues
 before insert on caution_percues
 for each row execute function f_bef_ins_caution_percues();
 comment on trigger t_bef_ins_caution_percues ON caution_percues is E'TRIGGER. Permet de déterminer si la caution est réglée. Notament ds le cas des baux meublé ou la caution ( 2 * le loyer hc ) génère des demandes de fractionnement de paiement. Les surpaiements sont considérés en avance de trésorerie.';
-
-
+--
 drop function IF EXISTS f_aft_ins_caution_percues cascade;
 create or replace function f_aft_ins_caution_percues()
 returns trigger
@@ -89,9 +92,9 @@ after insert on caution_percues
 for each row execute function f_aft_ins_caution_percues();
 comment on trigger t_aft_ins_caution_percues ON caution_percues is E'TRIGGER. MAJ le nb de versement réels de la caution.';
 
-
---------------- 
-
+--
+-- PROVISIONNEMENT_PERCUS
+--
 drop function IF EXISTS f_bef_ins_provisionnement;
 create or replace function f_bef_ins_provisionnement ()
 returns trigger
@@ -110,21 +113,17 @@ drop trigger if exists t_bef_ins_provisionnement on provisionnement;
 create or replace trigger t_bef_ins_provisionnement
 before insert on provisionnement
 for each row execute function f_bef_ins_provisionnement();
-comment on trigger t_bef_ins_provisionnement ON provisionnement is 'TRG . Mets à jour le champ : montant_restant_a_percevoir = montant_total_attendu ).';
-------------------------------------------
-------------------------------------------
-------------------------------------------
+comment on trigger t_bef_ins_provisionnement ON provisionnement is 'TRG . Pour initialisation, maj du champ : montant_restant_a_percevoir = montant_total_attendu ).';
+--
 drop function IF EXISTS f_bef_upd_provisionnement;
 create or replace function f_bef_upd_provisionnement ()
 returns trigger
 as $$
 	declare
-		somme_deja_rembourse numeric( 10,2 );
+		somme_deja_rembourse numeric( 10,2 ) = old.montant_total_attendu - old.montant_restant_a_percevoir;
 	begin
 		raise notice 'T_FUNCTION : f_bef_upd_provisionnement';
 
-		somme_deja_rembourse = old.montant_total_attendu - old.montant_restant_a_percevoir;
-		
 		new.montant_restant_a_percevoir = new.montant_total_attendu - somme_deja_rembourse;
 
 		return new;
@@ -133,14 +132,12 @@ $$ language plpgsql set search_path to primmo security definer strict;
 
 drop trigger if exists t_bef_upd_provisionnement on provisionnement;
 create or replace trigger t_bef_upd_provisionnement
-before update on provisionnement
+before update of montant_total_attendu on provisionnement
 for each row  
 when ( new.montant_total_attendu is distinct from old.montant_total_attendu ) 
 execute function f_bef_upd_provisionnement();
 comment on trigger t_bef_upd_provisionnement ON provisionnement is 'TRIGGER. Si update du montant_total_attendu ( chiffrage revu à la hausse ou à la baisse ) maj de montant_restant_a_percevoir en reportant le delta existant ( soit les sommes deja remboursées ).';
-------------------------------------------
-------------------------------------------
-------------------------------------------
+--
 drop function IF EXISTS f_bef_ins_upd_provisionnements_percus;
 create or replace function f_bef_ins_upd_provisionnements_percus()
 returns trigger
@@ -153,7 +150,7 @@ as $$
 	begin
 		raise notice 'T_FUNCTION : f_bef_ins_upd_provisionnements_percus';
 
-		raise notice 'Trigger Fired : table : %, id : %', TG_TABLE_NAME, new.id;
+		raise notice 'Trigger Fired : schema : %, table : %, id : %', TG_TABLE_SCHEMA, TG_TABLE_NAME, new.id;
 		
 		-- maj du restant_du
 		update provisionnement set montant_restant_a_percevoir = ( montant_restant_a_percevoir - new.montant_percu ) 
@@ -161,7 +158,7 @@ as $$
 		returning montant_restant_a_percevoir into v_montant_restant_a_percevoir;
 		
 		if v_montant_restant_a_percevoir <= 0 then 
-			raise notice 'Le provisionnement id : % est prêt à être cloturé.', new.fk_provisionnement;
+			raise notice 'Le provisionnement id : % est cloturable.', new.fk_provisionnement;
 
 			-- !! contrainte CHECK à respecter ( (ts_date_fin_reelle IS NOT NULL) = est_cloture ) :
 			update provisionnement 
@@ -190,10 +187,9 @@ before insert or update on provisionnements_percus
 for each row execute function f_bef_ins_upd_provisionnements_percus();
 
 comment on trigger t_bef_ins_upd_provisionnements_percus ON provisionnements_percus is 'TRIGGER. Trigger qui sert à actualiser, suite à paiement, la table provisionnement / montant_restat_a_percevoir.';
-------------------------------------------
-------------------------------------------
-------------------------------------------
-
+--
+-- LOYER_PERCUS
+--
 drop function IF EXISTS f_bef_ins_loyers_percus;
 create or replace function f_bef_ins_loyers_percus()
 returns trigger
@@ -205,177 +201,225 @@ as $$
 		call location_mettre_a_jour_periode_dues ( new.fk_location );
 		call location_mettre_a_jour_periode_impaye ( new.fk_location );
 
-		raise notice '[ ! ] Mise à jour des impayés ( maj ou creation )';
-		perform location_creer_ou_actualiser_impaye(  new.fk_location );	
 		return new;
 	end
 $$ language plpgsql set search_path to primmo security definer strict; 
 
+
 drop trigger IF EXISTS t_bef_ins_loyers_percus ON loyers_percus;
 create or replace trigger t_bef_ins_loyers_percus 
-after insert on loyers_percus
+before insert on loyers_percus
 for each row execute function f_bef_ins_loyers_percus();
-comment on trigger t_bef_ins_loyers_percus ON loyers_percus is E'TRIGGER. 1 : maj periode dues. 2 :  : creer / actualiser impaye.';
-------------------
+comment on trigger t_bef_ins_loyers_percus ON loyers_percus is E'TRIGGER. 1 : maj periode dues et/ou en impayes. 2 :  : creer / actualiser impaye.';
+--
 drop function IF EXISTS f_aft_ins_loyers_percus;
 create or replace function f_aft_ins_loyers_percus()
 returns trigger
 as $$
 	declare
+		v_somme_disponible numeric( 10, 2 ) = new.montant_percu;
+		v_loyer_complet numeric( 10,2 );
+		v_loyer_hc numeric( 10,2 ) = 0;
+		v_loyer_charges numeric( 10,2 ) = 0;
 		v_loyer_complet_recu numeric( 10,2 ) = 0;
+		v_somme_affecte numeric( 10, 2 );
 		v_nouveau_loyer_complet_recu numeric( 10,2 );
-		v_montant_loyer_total numeric( 10,2 );
-		v_montant_loyer_total_attendu numeric( 10,2 );
-		v_montant_loyer_hc numeric( 10,2 ) = 0;
-		v_montant_charge numeric( 10,2 ) = 0;
 		v_nom_locataire text;
-		v_id_impaye int;
 		v_date_fin_bail date;
-		v_montant_restant_du numeric( 10, 2 );
-		v_montant_affecte_a_la_periode numeric( 10, 2 );
-		v_restant_a_affecter numeric( 10, 2 ) = new.montant_percu;
+		v_id_impaye int;
+		v_impaye_solde numeric( 10, 2 );
 		v_nb_jours_consommes int;
 		v_id_periode_ref int;
+		v_periode_numero int;
 		v_periode domain_periode_loyer;
 		v_pourcentage_periode numeric;
-		v_est_periode_reglee boolean;
+		v_est_periode_reglee boolean = false;
+		v_periode_solde numeric( 10,2 );
 		v_est_prorata boolean = false;
-		v_n_periode int;
 		v_est_caution_percue boolean;
-		v_montant_caution_initial numeric( 10, 2 );
-		v_montant_caution_restant_du numeric( 10, 2 );
+		v_caution_initiale numeric( 10, 2 );
+		v_caution_solde numeric( 10, 2 );
+		v_id_caution_percue numeric( 10, 2 );
+		v_id_reservation int;
+		v_reservation_a_reintegrer numeric( 10, 2 );
 	begin	
 		raise notice '[ T_FONCTION ] : f_aft_ins_loyers_percus';
+		raise notice ' NEW : %', to_jsonb( NEW ); 
 
-		if new.montant_percu = 0 then
+		if v_somme_disponible = 0 then
 			raise exception '[ ERROR ] MONTANT PERCU = 0. Somme non acceptée en paiement.';
 		end if;
 
-		-- 2 - selection des données de travail
+		-- selection des données de travail
 		-- 2.1 : selection des infos de location
 		select 
 			upper( l.periode_occupation ) as date_fin_bail,
 			concat_ws( ' ', p.nom, p.prenom ),
 			l.est_caution_percue,
 			l.montant_caution,
-			l.montant_caution - ( select sum( cp.montant_percu ) from caution_percues cp where fk_location = l.id ) as Z,
-			i.id as id_impaye,
-			i.montant_restant_du as impaye_montant_restant_du  
-		into v_date_fin_bail, v_nom_locataire, v_est_caution_percue, v_montant_caution_initial,v_montant_caution_restant_du, v_id_impaye, v_montant_restant_du
+			l.montant_caution - ( select coalesce( sum( cp.montant_percu ), 0 ) from caution_percues cp where fk_location = l.id ) as montant_caution_restant_du
+			-- i.id as id_impaye,
+			-- i.montant_restant_du as impaye_montant_restant_du  
+		into v_date_fin_bail, v_nom_locataire, v_est_caution_percue, v_caution_initiale, v_caution_solde
 		from location l
 		inner join personas p on p.id = l.fk_personas
-		left outer join impaye i on i.fk_location = l.id 
-		where ( i.est_impaye_cloture is false or i.est_impaye_cloture is null ) and l.id = new.fk_location;
+		where l.id = new.fk_location;
+		-- , v_id_impaye, v_impaye_solde
+		-- ( i.est_impaye_cloture is false or i.est_impaye_cloture is null ) 
+		-- left outer join impaye i on i.fk_location = l.id 
 
 		raise notice 'INFO LOCATAIRE' USING
-		DETAIL = concat_ws( ' ', 'nom_locataire : ', v_nom_locataire, ', v_est_caution_percue : ', v_est_caution_percue, ', v_montant_caution_initial : ', v_montant_caution_initial, ', v_montant_caution_restant_du : ', v_montant_caution_restant_du, ', date_fin_bail : ', v_date_fin_bail, ', id_impaye : ', v_id_impaye ),
+		DETAIL = concat_ws( ' ', 'nom_locataire : ', v_nom_locataire, ', v_est_caution_percue : ', v_est_caution_percue, ', v_caution_initiale : ', v_caution_initiale, ', v_caution_solde : ', v_caution_solde, ', date_fin_bail : ', v_date_fin_bail, ', id_impaye : ', v_id_impaye ),
 		HINT = '-';
-	
-		-- fixe une limite approximative de la boucle / evite de selectionner 100 ans de periode
-		v_n_periode = ceil( new.montant_percu / v_montant_loyer_total ); -- minimum 1 periode 
 
-		raise notice '[ LOOP START ] PAIEMENT. N periodes : %', v_n_periode;
+		-- gestion de la reservation
+		-- info de reservation eventuelle
+		select r.id, coalesce( r.montant_percu, 0 ) as montant_reservation
+			into v_id_reservation, v_reservation_a_reintegrer
+		from location l inner join reservation_percues r on l.fk_reservation = r.id 
+		where l.id = new.fk_location and not r.est_reintegree;
+
+		if v_reservation_a_reintegrer > 0 then
+			raise notice 'RESERVATION A DEDUIRE : v_reservation_a_reintegrer : %', v_reservation_a_reintegrer;
+			v_somme_disponible = v_somme_disponible + v_reservation_a_reintegrer; -- on réintègre le montant percu pour la reservation ds le disponible
+
+			update reservation_percues set est_reintegree = true where id = v_id_reservation;
+			insert into map_loyer_percu_and_periode_reference_or_avance ( fk_loyers_percus, fk_reservation_reintegree, montant_affecte ) values 
+			( new.id, v_id_reservation, v_reservation_a_reintegrer );
+
+		else
+			raise notice 'PAS DE RESERVATION A DEDUIRE'; 
+		end if;
+
+		-- tant qu'une somme est disponible on essaye de l'affecter
+		raise notice '[ LOOP START ] PAIEMENT. v_somme_disponible : %', v_somme_disponible;
 		<< surpaiement_loop >>
-		for v_id_periode_ref, v_periode, v_montant_loyer_total, v_montant_loyer_hc, v_montant_charge, v_loyer_complet_recu in
+		while v_somme_disponible > 0 loop
+
+			-- infos sur le loyer ( colonne / temporelle )
 			select
 				id,
+				periode_numero,
 				periode,
 				loyer_complet,
 				loyer_hc,
 				loyer_charges,
 				coalesce( loyer_complet_recu, 0 ) as loyer_complet_recu
+			into v_id_periode_ref, v_periode_numero, v_periode, v_loyer_complet, v_loyer_hc, v_loyer_charges, v_loyer_complet_recu
 			from loyers_periodes_reference
 			where 
 				est_periode_due is true 
 				and est_periode_reglee is false
 				and fk_location = new.fk_location
-			order by id asc limit v_n_periode 
-		loop
-			v_montant_loyer_total_attendu = v_montant_loyer_total - v_loyer_complet_recu;
-			raise notice 'v_montant_loyer_total_attendu : %', v_montant_loyer_total_attendu;
+			order by id asc limit 1;
 
-			if new.montant_percu >= v_montant_loyer_total_attendu then 
-				raise notice 'MONTANT PERCU >= montant_loyer_total_attendu - NOOP ( les montants recus correspondent à minima aux montants attendus )';
+			if not found then
+				raise notice '[ LOOP END ] Toutes les périodes dues sont réglées';
+				exit surpaiement_loop;
+			end if; 
+
+			v_periode_solde = v_loyer_complet - v_loyer_complet_recu;
+
+			raise notice '[ VARS ] : v_id_periode_ref : %, v_periode_numero : %, v_periode : %, v_periode_solde : %, v_loyer_complet : %, v_loyer_hc : %, v_loyer_charges : %, v_loyer_complet_recu : %', 
+			v_id_periode_ref, v_periode_numero, v_periode, v_periode_solde, v_loyer_complet, v_loyer_hc, v_loyer_charges, v_loyer_complet_recu;
+
+			-- 1 - gestion du loyer
+			if v_somme_disponible >= v_periode_solde then 
+				raise notice 'v_somme_disponible >= v_periode_solde - NOOP ( les montants recus correspondent à minima aux montants attendus )';
 	
-				v_nouveau_loyer_complet_recu = v_montant_loyer_total_attendu + v_loyer_complet_recu;
-				v_montant_affecte_a_la_periode = v_montant_loyer_total_attendu;
+				v_nouveau_loyer_complet_recu = v_periode_solde + v_loyer_complet_recu;
+				
+				v_somme_disponible = v_somme_disponible - v_periode_solde;
+				v_somme_affecte = v_periode_solde;
 				v_est_periode_reglee = true;
-			else
-				if new.montant_percu <= v_montant_loyer_hc then
-					raise notice 'MONTANT PERCU <= montant_loyer_hc';
-		
-					v_montant_loyer_hc = new.montant_percu;
-					v_montant_charge = 0;
-		
-				elsif ( new.montant_percu > v_montant_loyer_hc ) and ( new.montant_percu < v_montant_loyer_total_attendu ) then
-					raise notice 'MONTANT PERCU > montant_loyer_hc && MONTANT PERCU > montant_loyer_total';
+
+			else 
+				raise notice 'v_somme_disponible < v_periode_solde';
+
+				v_nouveau_loyer_complet_recu = v_loyer_complet_recu + v_somme_disponible;
+
+				v_loyer_hc = 0;
+				v_loyer_charges = 0;
+
+				v_somme_affecte = v_somme_disponible ;
+				v_somme_disponible = 0;
 	
-					v_montant_charge = new.montant_percu - new.loyer_hc;				
-	
-				end if;
 			end if;
 
-			
-			if new.montant_percu >= v_montant_loyer_total_attendu then
-				-- si est_periode_reglee on 'normalise' le loyer et les charges
-			else
-				v_nouveau_loyer_complet_recu = v_restant_a_affecter + v_loyer_complet_recu;
-				v_montant_affecte_a_la_periode = v_restant_a_affecter;
-				v_est_periode_reglee = false;
+			-- pour normaliser le loyer et les charges, une fois que le loyer complet est recu
+			if v_nouveau_loyer_complet_recu = v_loyer_complet then
+				v_loyer_hc =  v_loyer_hc;
+				v_loyer_charges = v_loyer_charges;
+				v_est_periode_reglee = true;
 			end if;
+
 
 			raise notice 'INFO PERIODE EN COURS' USING
-			DETAIL = concat_ws(' ', ' montant_loyer_total : ', v_montant_loyer_total, ', v_montant_loyer_hc : ', v_montant_loyer_hc, ', montant_charge : ', v_montant_charge,', montant_loyer_total_attendu : ', v_montant_loyer_total_attendu, ', v_montant_affecte_a_la_periode : ', v_montant_affecte_a_la_periode ),
+			DETAIL = concat_ws(' ', ' montant_loyer_total : ', v_loyer_complet, ', v_loyer_hc : ', v_loyer_hc, ', montant_charge : ', v_loyer_charges,', montant_loyer_total_attendu : ', v_periode_solde, ', v_somme_affecte : ', v_somme_affecte ),
 			HINT = '-';
 
 			raise notice 'INFO PAIEMNT ' USING
-			DETAIL = concat_ws( ' ', 'montant recu : ', new.montant_percu, ', v_restant_a_affecter : ', v_restant_a_affecter ),
+			DETAIL = concat_ws( ' ', 'v_somme_disponible : ', v_somme_disponible, ', v_somme_disponible : ', v_somme_disponible ),
 			HINT = '-';
-		
+
 			update loyers_periodes_reference set
 				fk_impaye = v_id_impaye,  
 				loyer_complet_recu = v_nouveau_loyer_complet_recu,
-				loyer_hc_recu = v_montant_loyer_hc,
-				loyer_charges_recu = v_montant_charge,
+				loyer_hc_recu = v_loyer_hc,
+				loyer_charges_recu = v_loyer_charges,
 				est_periode_reglee = v_est_periode_reglee
 			where id = v_id_periode_ref;
 		
-			v_restant_a_affecter = v_restant_a_affecter - v_montant_affecte_a_la_periode;
-
-			v_pourcentage_periode = ( v_montant_affecte_a_la_periode::numeric / v_montant_loyer_total::numeric )::numeric( 10, 2 ) * 100; 
+			v_pourcentage_periode = ( v_somme_affecte::numeric / v_loyer_complet::numeric )::numeric( 10, 2 ) * 100; 
 			raise notice '[ !! ] insertion ds map_loyer_percu_and_periode_reference_or_avance' using 	
 					DETAIL = concat_ws( ' ', 'periode : ', v_periode, ', pourcentage_periode : ', v_pourcentage_periode ),
 					HINT = '-';
  
 			insert into map_loyer_percu_and_periode_reference_or_avance ( fk_loyers_percus, fk_loyers_periodes_reference, montant_affecte, pourcentage_periode  ) values 
-			( new.id, v_id_periode_ref, v_montant_affecte_a_la_periode, v_pourcentage_periode  );
+			( new.id, v_id_periode_ref, v_somme_affecte, v_pourcentage_periode );
 
-			raise notice '[ !! ] v_restant_a_affecter  : %', v_restant_a_affecter ;
-			exit surpaiement_loop when v_restant_a_affecter <= 0;
+			raise notice '[ !! ] v_somme_disponible  : %', v_somme_disponible ;
+
+			-- 2 - gestion de la reservation ( a soustraire 1 fois du montant attendu )
+			-- meme si cela est géré hors SI, le montant de la reservation est bien à déduire des sommes attendues
+			-- a priori reservation et caution sont des éléments financiers pris en compte au début du bail ( sur les premiers mois ) 
+			-- avec ce mode de gestion, la reservation est considérée comme une avance de caution
+			if v_caution_solde > 0 and v_somme_disponible > 0 then
+				raise notice 'Caution a encaisse. Reste du : %', v_caution_solde; 
+				
+				-- gestion de la caution
+				if v_somme_disponible >= v_caution_solde then
+					v_somme_affecte = v_caution_solde;
+					v_somme_disponible = v_somme_disponible - v_somme_affecte;
+				else
+					v_somme_affecte = v_somme_disponible; 
+					 v_somme_disponible = 0;
+				end if;
+
+				insert into caution_percues ( montant_percu, fk_location ) values ( v_somme_affecte, new.fk_location ) returning id into v_id_caution_percue;
+				insert into map_loyer_percu_and_periode_reference_or_avance ( fk_caution_percue, fk_loyers_percus, montant_affecte ) values 
+					( v_id_caution_percue, new.id, v_somme_affecte );
+
+			end if;
+
+			v_est_periode_reglee = false;
+			raise notice E'\n --- \n [ ! ] v_somme_disponible  : %. \n ---' , v_somme_disponible;
 
 		end loop;
-
-
 		raise notice '[ LOOP END ] PAIEMENT';
-		raise notice '[ ! ] v_restant_a_affecter  : %' , v_restant_a_affecter;
+		raise notice '[ ! ] v_somme_disponible  : %' , v_somme_disponible;
 
 
 		raise notice '[ ! ] Recherche si trop percu pour alimenter l''avance de trésorerie';
-		if v_restant_a_affecter > 0 OR v_id_periode_ref is null then
-			raise notice '[ !! ] SURPAIEMENT - paiement complet ou cloture d''une periode '
-			using 	DETAIL = 'id periode réglée: ' ||  v_periode, 
-					HINT = '-';
+		if v_somme_disponible > 0 OR v_id_periode_ref is null then
+			raise notice 'SURPAIEMENT détecté. Reste v_somme_disponible : %.', v_somme_disponible;
+			raise notice 'Imputation du reste du paiement sur la réserve disponible ( locataire : %, montant : % ).', v_nom_locataire, v_somme_disponible;
 
-			raise notice '[ ! ] Loyers à jour pour le locataire : %. inputation du reste du paiement sur la caution', v_nom_locataire;
-
-			raise notice '[ ! ] Loyers à jour pour le locataire : %. inputation du reste du paiement sur la réserve disponible ( montant : % ).', v_nom_locataire, v_restant_a_affecter;
-
-			update location set avance_tresorerie_disponible = avance_tresorerie_disponible + v_restant_a_affecter   
+			update location set avance_tresorerie_disponible = avance_tresorerie_disponible + v_somme_disponible   
 			where id = new.fk_location;
 
 			insert into map_loyer_percu_and_periode_reference_or_avance ( fk_loyers_percus, avance_tresorerie_rendue_disponible ) values 
-			( new.id, v_restant_a_affecter );
-			
+			( new.id, v_somme_disponible );			
 		else
 			raise notice '[ ! ] NOOP - Pas d''avance de trésorerie';
 		end if;
@@ -385,20 +429,55 @@ as $$
 
 		return new;
 	end
-$$ language plpgsql set search_path to primmo security definer strict;
+$$ language plpgsql set search_path to primmo set plpgsql.extra_warnings to 'all' SET plpgsql.extra_errors = 'all' security definer strict;
+comment on function f_aft_ins_loyers_percus is 'T_FUNCTION. Gere les surpaiement, le paiement de la caution et la gestion des avances de tresorerie';
 
-drop trigger IF EXISTS t_aft_ins_loyers_percus ON loyers_percus;
-create or replace trigger t_aft_ins_loyers_percus 
+
+drop trigger IF EXISTS t_10_aft_ins_loyers_percus ON loyers_percus;
+create or replace trigger t_10_aft_ins_loyers_percus 
 after insert on loyers_percus
 for each row execute function f_aft_ins_loyers_percus();
-comment on trigger t_aft_ins_loyers_percus ON loyers_percus is E'TRIGGER. PLusieurs objectifs : 
+comment on trigger t_10_aft_ins_loyers_percus ON loyers_percus is E'TRIGGER. PLusieurs objectifs : 
 	0 - maj des periodes dues dans la table loyers_periodes_reference. \n
 	1 - si loyer partiel création d''un impayé. \n';
 
 
---
+DROP function IF EXISTS f_aft_ins_loyers_percus_mettre_a_jour_periode_impaye CASCADE;
+CREATE OR REPLACE function f_aft_ins_loyers_percus_mettre_a_jour_periode_impaye ()
+returns trigger AS $$
+	declare
+		v_jour_impaye int = ( select current_setting( 'primmo.jour_consideration_impaye', true ) );
+		v_date_pour_impaye date = ( select to_date( to_char(  new.ts_date_rcp, 'YYYY-MM' ) || '-' || v_jour_impaye , 'YYYY-MM-DD' ) );
+		-- v_periode domain_periode_loyer = ( select extraire_periode_from_date( current_date )  );
+	BEGIN
+		raise notice 'PROCEDURE : location_mettre_a_jour_periode_impaye';
+
+		if new.ts_date_rcp >= v_date_pour_impaye then
+			raise notice 'date courante > jour impaye. Ttes les periodes dues st considérées en impayée si loyer est absent'; 
+			update loyers_periodes_reference set est_periode_en_impaye = not est_periode_reglee
+				where fk_location = p_id_location and periode <= v_periode; 
+					
+		else
+			raise notice 'date courante < jour impaye. Ttes les periodes dues a partir du mois précédent st considérées en impayée si loyer est absent';
+			update loyers_periodes_reference set est_periode_en_impaye = not est_periode_reglee
+				where fk_location = p_id_location and periode < v_periode;
+		end if;
+	END
+$$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER;
+COMMENT ON function f_aft_ins_loyers_percus_mettre_a_jour_periode_impaye  IS E'HELPER FUNCTION. Meca 1 : Mets à  jour les periodes en impayé ds la table loyers_periodes_reference ). \n
+	A terme, un autre MECA doit exister via pg_durable ( cron schedule )';
+
+
+drop trigger IF EXISTS t_20_aft_ins_loyers_percus_mettre_a_jour_periode_impaye ON loyers_percus;
+create or replace trigger t_20_aft_ins_loyers_percus_mettre_a_jour_periode_impaye 
+after insert on loyers_percus
+for each row execute function f_aft_ins_loyers_percus_mettre_a_jour_periode_impaye();
+comment on trigger t_20_aft_ins_loyers_percus_mettre_a_jour_periode_impaye ON loyers_percus is E'TRIGGER. maj des periodes dues periodes d''impayé.';
+
+
 --
 -- LOYERS PERIODES REFERENCE
+-- 
 DROP FUNCTION IF EXISTS f_bef_upd_loyers_periodes_reference( ) CASCADE;
 CREATE OR REPLACE FUNCTION f_bef_upd_loyers_periodes_reference( )
 returns trigger 
@@ -475,34 +554,8 @@ comment on trigger t_bef_upd_loyers_periodes_reference ON loyers_periodes_refere
 	SI NON : NOOP';
 
 
-/*
-DROP FUNCTION IF EXISTS f_aft_upd_loyers_periodes_reference( ) CASCADE;
-CREATE OR REPLACE FUNCTION f_aft_upd_loyers_periodes_reference( )
-returns trigger 
-AS $$ 
-	BEGIN
-		raise notice 'T_FONCTION : f_aft_upd_loyers_periodes_reference';
-		raise notice 'APPEL : location_creer_ou_actualiser_impaye ...';
-
-		perform location_creer_ou_actualiser_impaye(  new.fk_location );
-
-		return new;
-	end 
-$$ language plpgsql set search_path to primmo security definer strict;
-
-drop trigger IF EXISTS t_aft_upd_loyers_periodes_reference ON loyers_periodes_reference;
-create or replace trigger t_aft_upd_loyers_periodes_reference
-after update on loyers_periodes_reference
-for each row execute function f_aft_upd_loyers_periodes_reference();
-comment on trigger t_aft_upd_loyers_periodes_reference ON loyers_periodes_reference is 
-	E'TRIGGER. Lorsqqu''une période de reference est maj, on cherche à savoir si un impayé existe. \n
-	\t si oui, maj \n
-	\t sinon création \n
-	Par ailleurs, cette recherche d''impayé se fait : \n
-	\t via un jobs pg_durable ( au jour du mois ou l''on considère l''impayé matérialisé. ) le 25 par default';
-*/
 ---
----
+--- FUNCIONS
 ---
 DROP FUNCTION IF EXISTS calcul_nb_jours_prorata( date, text ) CASCADE;
 CREATE OR REPLACE FUNCTION calcul_nb_jours_prorata( d date, type_prorata text, out nb_jours int )
@@ -548,153 +601,26 @@ COMMENT ON FUNCTION calculer_prorata IS 'HELPER FUNCTION. Calcule le prorata à 
 select calculer_prorata( '2026-09-1','S', 385.00 );
 
 
-DROP FUNCTION IF EXISTS location_actualiser_paiement_loyers ( int ) CASCADE;
-CREATE OR REPLACE FUNCTION location_actualiser_paiement_loyers ( id_location int )
-RETURNS VOID AS $$
-	declare 
-		sont_loyer_a_jour boolean;
-		date_debut_bail date;
-		date_fin_bail date;
-		work_date date;
-		end_date date;
-		v_periode domain_periode_loyer;
-		v_periode_initiale domain_periode_loyer;
-		v_periode_finale domain_periode_loyer;
-		v_montant_percu numeric( 10, 2 ); 
-		v_loyer_total numeric( 10, 2 );
-		v_loyer_hc numeric( 10, 2 );
-		v_loyer_charges numeric( 10, 2 );
-		v_prorata_complet numeric( 10, 2 );
-		v_prorata_hc numeric( 10, 2 );
-		v_prorata_charges numeric( 10, 2 );
-		v_nb_jours_consommes int; 
-		v_date_rcp date;
-	BEGIN
-		raise notice 'FONCTION : location_actualiser_paiement_loyers';
-	
-		select lower( periode_occupation ), upper( periode_occupation ), loyer_hc, loyer_charges, loyer_complet
-		into date_debut_bail, date_fin_bail, v_loyer_hc, v_loyer_charges, v_loyer_total
-		from location l 
-		where l.id = id_location;
-	
-		raise notice 'id_location : %, date_debut_bail : %, , date_fin_bail : %, , v_loyer_total : %.', id_location, date_debut_bail, date_fin_bail, v_loyer_total;
-
-		if date_fin_bail is null then
-			end_date = date_add( current_date, interval '- 1 month' );
-		else 
-			end_date = date_fin_bail;
-		end if;	
-
-		work_date = date_debut_bail;
-
-		v_periode_finale = extraire_periode_from_date( end_date );
-		v_periode = extraire_periode_from_date( work_date );
-
-		while v_periode <= v_periode_finale loop
-		
-			-- on compare au montant attendu
-				-- si ok next
-				-- sinon return false
-			-- si debut de bail :
-			v_periode_initiale = ( select extraire_periode_from_date( date_debut_bail ) );
-			v_periode = ( select extraire_periode_from_date( work_date ) );
-			v_date_rcp = to_char( work_date, 'YYYY-MM' ) || '-' || floor( random() * 10 ) + 1;
-
-			raise notice 'work_date : %, v_montant_percu : %, v_periode : %, v_periode_initiale : %.', work_date, v_montant_percu, v_periode, v_periode_initiale;
-
-			if v_periode = v_periode_initiale then	
-				raise notice 'CAS PERIODE INITIALE : MOIS D''ENTREE';
-				v_nb_jours_consommes = calcul_nb_jours_prorata( date_debut_bail, 'E' );
-
-				v_prorata_complet = calculer_prorata( date_debut_bail, 'E', v_loyer_total );
-				v_prorata_hc = calculer_prorata( date_debut_bail, 'E', v_loyer_hc );
-				v_prorata_charges = calculer_prorata( date_debut_bail, 'E', v_loyer_charges );
-	
-				insert into loyers_percus ( fk_location, ts_date_rcp, montant_percu, periode, montant_hc, charges, nb_jours_consommes, est_prorata ) values
-				( id_location, date_debut_bail, v_prorata_complet, v_periode_initiale, v_prorata_hc, v_prorata_charges, v_nb_jours_consommes, true );
-			end if;
-
-			if date_fin_bail is not null then
-				raise notice 'v_periode_finale : %', v_periode_finale;
-
-				if v_periode_finale = v_periode then
-					raise notice 'CAS PERIODE FINALE : MOIS DE SORTIE';
-
-					v_nb_jours_consommes = calcul_nb_jours_prorata( date_fin_bail, 'S' );
-
-					v_prorata_complet = ( select calculer_prorata( date_fin_bail, 'S', v_loyer_total ) );
-					v_prorata_hc = ( select calculer_prorata( date_fin_bail, 'S', v_loyer_hc ) );
-					v_prorata_charges = ( select calculer_prorata( date_fin_bail, 'S', v_loyer_charges ) );
-
-					insert into loyers_percus ( fk_location, ts_date_rcp, montant_percu, periode, montant_hc, charges, nb_jours_consommes, est_prorata ) values
-					( id_location, v_date_rcp, v_prorata_complet, v_periode_finale, v_prorata_hc, v_prorata_charges, v_nb_jours_consommes, true );
-
-					exit;
-				end if;
-			end if;
-			
-			raise notice 'CAS PERIODE NORMALE : MOIS INTERMEDIAIRES';
-
-			insert into loyers_percus ( fk_location, ts_date_rcp, montant_percu, periode, montant_hc, charges, nb_jours_consommes ) values
-			( id_location, v_date_rcp, v_loyer_total, v_periode, v_loyer_hc, v_loyer_charges, lire_dernier_jour_du_mois( work_date ) );
-	
-			work_date = date_add( work_date, interval '1 month' );
-		end loop;
-	END
-$$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER STRICT;
-COMMENT ON FUNCTION location_actualiser_paiement_loyers IS 'FUNCTION de rattrapge des données. Génère les loyers_percu pour une location, dans le cas nominal, cad sans pb..';
-select location_actualiser_paiement_loyers ( 33 );
-
-
 DROP procedure IF EXISTS location_mettre_a_jour_periode_dues ( int ) CASCADE;
 CREATE OR REPLACE procedure location_mettre_a_jour_periode_dues ( p_id_location int )
 AS $$
-	#variable_conflict use_column
+	#variable_conflict use_variable
 	declare 
-		p_date_fin domain_periode_loyer;
+		v_periode_fin domain_periode_loyer;
 	BEGIN
 		raise notice 'PROCEDURE : location_mettre_a_jour_periode_dues';
-		p_date_fin = (  select extraire_periode_from_date( coalesce( date_liberation_paiement, upper( periode_occupation ) , current_date ) ) from location where id = p_id_location );
+		v_periode_fin = ( select extraire_periode_from_date( coalesce( date_liberation_paiement, upper( periode_occupation ) , current_date ) ) from location where id = p_id_location );
 	
-		raise notice 'p_date_fin : %', p_date_fin;
+		raise notice 'v_periode_fin : %', v_periode_fin;
 
 		update loyers_periodes_reference set est_periode_due = true
-			where fk_location = p_id_location and  periode <= p_date_fin;
+			where fk_location = p_id_location and  periode <= v_periode_fin;
 
 	END
 $$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER;
 COMMENT ON procedure location_mettre_a_jour_periode_dues  IS E'HELPER FUNCTION. Meca 1 : Mets à  jour les periodes dues, et les periodes en impayé ds la table loyers_periodes_reference ). \n
 	Un autre MECA existe via pg_durable ( cron schedule )';
 call location_mettre_a_jour_periode_dues ( 26 );
-
-
-DROP procedure IF EXISTS location_mettre_a_jour_periode_impaye ( int ) CASCADE;
-CREATE OR REPLACE procedure location_mettre_a_jour_periode_impaye ( p_id_location int )
-AS $$
-	declare
-		v_jour_impaye int = ( select current_setting( 'primmo.jour_consideration_impaye', true ) );
-		v_date_pour_impaye date;
-		p_periode domain_periode_loyer = ( select extraire_periode_from_date( current_date )  );
-	BEGIN
-		raise notice 'PROCEDURE : location_mettre_a_jour_periode_impaye';
-
-		v_date_pour_impaye = ( select to_date( to_char( current_date, 'YYYY-MM' ) || '-' || v_jour_impaye , 'YYYY-MM-DD' ) );
-
-		if current_date >= v_date_pour_impaye then
-			raise notice 'date courante > jour impaye. Ttes les periodes dues st considérées en impayée si loyer est absent'; 
-			update loyers_periodes_reference set est_periode_en_impaye = not est_periode_reglee
-				where fk_location = p_id_location and periode <= p_periode; 
-					
-		else
-			raise notice 'date courante < jour impaye. Ttes les periodes dues a partir du mois précédent st considérées en impayée si loyer est absent';
-			update loyers_periodes_reference set est_periode_en_impaye = not est_periode_reglee
-				where fk_location = p_id_location and periode < p_periode;
-		end if;
-	END
-$$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER;
-COMMENT ON procedure location_mettre_a_jour_periode_impaye  IS E'HELPER FUNCTION. Meca 1 : Mets à  jour les periodes dues, et les periodes en impayé ds la table loyers_periodes_reference ). \n
-	Un autre MECA existe via pg_durable ( cron schedule )';
-call location_mettre_a_jour_periode_impaye ( 9 );
 
 
 DROP function IF EXISTS location_impaye_est_en_cours ( int, boolean ) CASCADE;
@@ -733,11 +659,10 @@ CREATE OR REPLACE function location_date_debut_impaye( p_id_location int )
 returns date
 AS $$
 	declare 
-		v_date_dernier_impaye date;
+		v_date_dernier_impaye date  = ( select ts_date_fin from impaye where fk_location = p_id_location and not est_impaye_cloture );
 	BEGIN
 		raise notice 'FONCTION : location_date_debut_impaye';
 
-		v_date_dernier_impaye = ( select ts_date_fin from impaye where fk_location = p_id_location );
 		if found and v_date_dernier_impaye is not null then
 			raise notice 'impaye trouvé pour la location : %', p_id_location;
 
@@ -764,7 +689,7 @@ AS $$
 	END
 $$ LANGUAGE plpgsql SET search_path TO primmo security definer strict volatile;
 COMMENT ON function location_date_debut_impaye IS E'HELPER FUNCTION. Recherche la date du dernier impaye.';
-select location_date_debut_impaye ( 9 );
+select location_date_debut_impaye ( 33 );
 
 
 DROP function IF EXISTS location_creer_ou_actualiser_impaye( int ) CASCADE;
@@ -790,13 +715,15 @@ AS $$
 		where fk_location = p_id_location and not est_impaye_cloture;
  
 		-- recherche du delta de paiement sur la table des loyers periodes de reference
-		select sum( loyer_complet ) as somme_loyers_theoriques, coalesce( sum( loyer_complet_recu ), 0.00 ) as somme_loyers_recu
-			into loyer_attendus, loyer_recus   
+		select 
+			sum( loyer_complet ) as somme_loyers_theoriques_attendus, 
+			coalesce( sum( loyer_complet_recu ), 0.00 ) as somme_loyers_reels_recu,
+			sum( loyer_complet ) - coalesce( sum( loyer_complet_recu ), 0.00 ) as encours_impaye
+			into loyer_attendus, loyer_recus, en_cours_impaye
 		from loyers_periodes_reference 
-		where est_periode_en_impaye = true
-		and fk_location = p_id_location;
+		where est_periode_en_impaye = true and fk_location = p_id_location
+		group by fk_location;
 	
-		en_cours_impaye = loyer_attendus - loyer_recus;
 		raise notice 'id_impaye_en_cours : %, impaye_en_cours_max : %, en_cours_impaye  : %, loyer_recus : %, loyer_attendus  : %', id_impaye_en_cours, impaye_en_cours_max, en_cours_impaye , loyer_recus, loyer_attendus ;
 
 		if loyer_recus != loyer_attendus then

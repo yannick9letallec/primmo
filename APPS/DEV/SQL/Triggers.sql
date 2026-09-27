@@ -150,38 +150,9 @@ $$
 LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER;
 COMMENT ON FUNCTION f_trg_charges_map_lo IS 'TRIGGER qui (auto) upload le fichier d''une facture dans un lo;';
 
-
-DROP FUNCTION IF EXISTS f_trg_locataire_update CASCADE;
-CREATE OR REPLACE FUNCTION f_trg_locataire_update()
-RETURNS TRIGGER as $$
- DECLARE
---  
- BEGIN
-	raise notice 'T_FUNCTION : f_trg_locataire_update ! ';
-
-	if upper( new.periode_occupation ) is not null then
-
-		if upper( new.periode_occupation )::date < current_date then
-			new.periode_occupation = daterange( lower( old.periode_occupation ), null, '[)' );
-			raise exception 'La date rentrée est antérieure à la date courante';
-			-- new.note='1 -LOGIC OK --------------------------------' || upper( new.periode_occupation ) || '----' || current_date || '----' ;
-		end if;
-
-	else
-
-		new.periode_occupation = daterange( lower( old.periode_occupation ), null, '[)' );
-		-- new.note='2 - LOGIC KO ########################################';
-	end if;
-
-		return new;
-
-
- END
-$$ 
-LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER;
-COMMENT ON FUNCTION f_trg_locataire_update IS 'TODO ';
-
-
+--
+-- LOCATION
+--
 DROP FUNCTION IF EXISTS f_trg_location_bef_insert;
 CREATE OR REPLACE FUNCTION f_trg_location_bef_insert()
 RETURNS TRIGGER as $$
@@ -212,6 +183,7 @@ RETURNS TRIGGER as $$
  
  DECLARE
 	v_periode domain_periode_loyer;
+	v_periode_numero int = 1;
 	est_periode_due boolean; -- true for the 1st loop run / only var to be resolved by the compiler directive
 	v_est_prorata boolean = false; -- true for the 1st loop run
 	v_date_debut_bail date = ( SELECT lower( new.periode_occupation ) );
@@ -244,17 +216,18 @@ RETURNS TRIGGER as $$
 				v_est_prorata = true;
 			end if;
 
-			INSERT INTO loyers_periodes_reference ( fk_location, ts_date_debut, ts_date_fin, periode, loyer_complet, loyer_hc, loyer_charges, nb_jours_consommes, est_prorata ) VALUES 
-		 	( NEW.id, v_start_date, v_date_fin_periode, v_periode, calculer_prorata( v_start_date, 'E', new.loyer_complet ), calculer_prorata( v_start_date,'E', NEW.loyer_hc ), calculer_prorata( v_start_date, 'E', NEW.loyer_charges ), v_nb_jours_consommes, v_est_prorata );
+			INSERT INTO loyers_periodes_reference ( fk_location, ts_date_debut, ts_date_fin, periode_numero, periode, loyer_complet, loyer_hc, loyer_charges, nb_jours_consommes, est_prorata ) VALUES 
+		 	( NEW.id, v_start_date, v_date_fin_periode, v_periode_numero, v_periode, calculer_prorata( v_start_date, 'E', new.loyer_complet ), calculer_prorata( v_start_date,'E', NEW.loyer_hc ), calculer_prorata( v_start_date, 'E', NEW.loyer_charges ), v_nb_jours_consommes, v_est_prorata );
 
 		else
 		 	raise notice 'v_start_date != v_date_debut_bail';
 	
-		 	INSERT INTO loyers_periodes_reference ( fk_location, ts_date_debut, ts_date_fin, periode, loyer_complet, loyer_hc, loyer_charges, nb_jours_consommes ) VALUES 
-		 	( NEW.id, to_date( v_periode || '_01', 'YYYY-MM-DD' ), v_date_fin_periode, v_periode, NEW.loyer_complet, NEW.loyer_hc, NEW.loyer_charges, lire_dernier_jour_du_mois( v_periode ) );
+		 	INSERT INTO loyers_periodes_reference ( fk_location, ts_date_debut, ts_date_fin, periode_numero, periode, loyer_complet, loyer_hc, loyer_charges, nb_jours_consommes ) VALUES 
+		 	( NEW.id, to_date( v_periode || '_01', 'YYYY-MM-DD' ), v_date_fin_periode, v_periode_numero, v_periode, NEW.loyer_complet, NEW.loyer_hc, NEW.loyer_charges, lire_dernier_jour_du_mois( v_periode ) );
 		
 		end if;		
  		 
+		v_periode_numero = v_periode_numero + 1;
 		v_start_date = date_add( v_start_date, INTERVAL '1 month' );
 	 end loop;
 	raise notice 'END LOOP';
@@ -371,6 +344,11 @@ RETURNS TRIGGER as $$
 		and	
 			periode = p_periode; 
 
+	end if;
+
+	if new.montant_caution_restituee is not null then
+		-- aussi simple que ca ! Si regul ( donc on sait que la location fait l''objet d''une régul, alors on la ferme par est_soldee = true, si la location n'est pas ds la regul, pas de pb :)
+		update regularisation set est_soldee = true where fk_location = new.id;
 	end if;
 
 	return new;

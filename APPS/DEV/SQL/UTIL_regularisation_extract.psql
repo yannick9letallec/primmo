@@ -1,0 +1,9 @@
+-- purge préalable des fichiers
+\! : > ./Data_Regularisation.sql
+\! : > ./Data_Ligne_Regularisation.sql
+
+-- remplissage des fichiers via copy ( + rapide que pg_dump )
+\copy primmo.regularisation to 'Data_Regularisation.sql';
+\copy primmo.ligne_regularisation to 'Data_Ligne_Regularisation.sql';
+
+-- gerer les sequences auto increment

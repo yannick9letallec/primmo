@@ -22,10 +22,11 @@ SET synchronous_commit = off;
 \echo "\t lo"
 \echo "\t pg_cron ( Warn : needs specific configuration : 1 - add to config parameter : shared_preload_library. 2 - set cron.database_name to 'postgres' )"
 \echo "\t plpython3u" ( needs the num2words lib ( Functions_Helpers )
-\echo "\t pg_durable ( require pgrx )"
+\echo "\t pg_durable ( require pgrx ( and work ) )"
 
 \echo "Connectiong to target DB received from CLI : :target_db"
 \c :target_db
+
 create schema if not exists primmo;
 set search_path to 'primmo,document,public';
 
@@ -41,6 +42,9 @@ from pg_proc
 where pronamespace::regnamespace = ( select oid from pg_namespace where nspname = 'primmo' )
 \gexec
 
+
+-- extraire les regularisations effectuées si besoin ( Live Data )
+\ir UTIL_regularisation_extract.psql
 
 \ir Types_And_Domains.sql
 

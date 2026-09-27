@@ -16,6 +16,8 @@ set search_path to primmo,public;
 \ir ./Functions_Quittance.sql
 \ir ./Functions_Personas.sql
 \ir ./Functions_Equipement.sql
+\ir ./Functions_Reporting.sql
+
 
 -- ! IMPORTANT ! FOR SCRIPT  HANDLING ( Next calls only serving dev / primmo purposes )
 \q

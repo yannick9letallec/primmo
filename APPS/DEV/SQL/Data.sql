@@ -15,8 +15,19 @@ SET search_path TO primmo, public;
 \i Data_Equipement.sql
 \i Data_Reservations_Relances.sql
 \i Data_Infos_Bail.sql
-\i Data_Regularisation.sql
 \i Data_Loyers_Et_Paiements.sql
+
+
+
+copy primmo.regularisation FROM 'Data_Regularisation.sql';
+select max ( id ) as seq_regul from primmo.regularisation \gset
+SELECT pg_catalog.setval('primmo.regularisation_id_seq', :seq_regul, true );  
+
+copy primmo.ligne_regularisation FROM 'Data_Ligne_Regularisation.sql';
+select max ( id ) as seq_ligne_regul from primmo.ligne_regularisation \gset
+SELECT pg_catalog.setval('primmo.ligne_regularisation_id_seq', :seq_ligne_regul, true );
+
+-- maj des sequences
 
 
 

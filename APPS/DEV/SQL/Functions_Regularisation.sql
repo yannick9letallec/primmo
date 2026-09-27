@@ -13,6 +13,7 @@
  * 		regularisation_est_pertinente
  * 		regularisation_obtenir_derniere_date
  * 		regularisation_lister
+ * 		regularisation_lire_infos
  * 		regularisation_lire_lignes
  * 		regularisation_estimer_encours
  * 		regularisation_est_cloturable
@@ -210,9 +211,40 @@ BEGIN ATOMIC
 end;
 -- SELECT * FROM primmo.regularisation_lister( 1 )
 
+DROP FUNCTION IF EXISTS regularisation_lire_infos( int ) RESTRICT;
+CREATE OR REPLACE FUNCTION regularisation_lire_infos( p_id_regularisation int ) 
+RETURNS table( Locataire text, bien_label text, actif_label text, Debut_bail date, Fin_bail date, Date_regularisation date, total_charges_provisionnees numeric, total_charges_periode numeric, total_charges_individuelles numeric ,
+	total_charges_individuelles_mensuelles numeric, reste_a_charge numeric, caution_versee numeric, Somme_a_rembourser numeric )
+SET search_path TO primmo SECURITY DEFINER IMMUTABLE STRICT
+BEGIN ATOMIC
+	select 
+		concat_ws( ' ', p.nom, p.prenom ) as "Intitulé Locataire",
+		b.label as "Bien occupé",
+		a.label as "Actif Loué",
+		lower( l.periode_occupation ) as "Début Bail",
+		upper( l.periode_occupation ) as "Fin Bail",
+		date( r.ts_date_regularisation ) as "Date Regularisation",
+		total_charges_provisionnees as "Provisions Versées",
+		total_charges_reelles_globalles as "Charges Globalles Réelles",
+		total_charges_reelles_individuelles as "Charges Individuelles Réelles",
+		( total_charges_reelles_individuelles / ( 
+			EXTRACT( YEAR FROM age( upper( l.periode_occupation ), lower( l.periode_occupation )  )) * 12
+ 		 + EXTRACT( MONTH FROM age(upper( l.periode_occupation ), lower( l.periode_occupation ) )) ) )::numeric( 10, 2 ) as "Charges Individuelles Mensuelles Réelles",
+		total_charges_reelles_individuelles - total_charges_provisionnees as "Reste à Charge",
+		montant_caution as "Caution Versée",
+		montant_caution - ( total_charges_reelles_individuelles - total_charges_provisionnees ) as "Somme à Rembourser"
+	from location l
+		inner join personas p on p.id = l.fk_personas
+		inner join regularisation r on r.fk_location = l.id
+		inner join actif a on l.fk_actif = a.id
+		inner join bien b on a.fk_bien = b.id
+	where r.id = p_id_regularisation;
+END;
+
 
 DROP FUNCTION IF EXISTS regularisation_lire_lignes( int ) RESTRICT;
-CREATE OR REPLACE FUNCTION regularisation_lire_lignes( id_regularisation int ) RETURNS table( id int, type_charge_label text, type_ligne_regul_label text, total money, total_individuel money, date_arret date, note text )
+CREATE OR REPLACE FUNCTION regularisation_lire_lignes( p_id_regularisation int ) 
+RETURNS table( id int, type_charge_label text, type_ligne_regul_label text, total money, total_individuel money, date_arret date, note text )
 SET search_path TO primmo SECURITY DEFINER IMMUTABLE STRICT
 BEGIN ATOMIC
 		select
@@ -222,12 +254,12 @@ BEGIN ATOMIC
 			l.montant_total::money,
 			l.montant_individuel::money,
 			l.ts_date_arret::date,
-			l.note
+			jsonb_pretty( details ) as Infos
 		from ligne_regularisation l 
 		inner join regularisation r on r.id = l.fk_regularisation
 		inner join type_charge tc on tc.id = l.fk_type_charge
 		inner join ligne_regularisation_type lrt on lrt.id = l.fk_ligne_regularisation_type
-		where r.id = id_regularisation;
+		where r.id = p_id_regularisation;
 END;
 -- SELECT * FROM primmo.regularisation_lire_lignes( 1 )
 
@@ -484,11 +516,14 @@ $$
   	    montant_ind_j numeric := 0;
   	    montant_ind_total numeric := 0;
 		provisions_payees numeric;
+		table_regul text;
+		table_ligne_regul text;
 		regularisation_existe boolean;
 		regularisation_est_cloturable boolean;
 	 	id_old_regularisation int;
 	 	id_new_regularisation int;
 		ligne_regularisation_type int = 1;
+		ligne_regularisation_detail jsonb;
 	 	date_regul date = now()::timestamp;
 	 	date_debut_bail date;
 	 	date_fin_bail date;
@@ -506,8 +541,6 @@ $$
 		ligne_details jsonb = null;
 	    type_charges integer[] = ARRAY[ 1, 2, 3, 8888, 9999, 7777 ]; -- appeler la table de config // ARRAY[ 1, 2, 3, 9999 ];
 		info_synthetisation text;
-		table_regul text;
-		table_ligne_regul text;
 	BEGIN
 	raise notice 'FONCTION : regularisation_moteur_de_calcul';
 
@@ -528,20 +561,26 @@ $$
 	select lower ( periode_occupation ), upper ( periode_occupation ) INTO date_debut_bail, date_fin_bail from location where id = location_id;
 
 	IF algo_type = 'calcul' THEN 
+		raise notice E'\t Type Algo = CALCUL';
+
 		provisions_payees = calcul_provisions_payees( location_id, date_appel );
 
 		-- pre insert
+		raise log E'\t table regularisation : pre inserting ...';
 		execute format( 'insert into %I ( fk_location, ts_date_regularisation, total_charges_provisionnees ) values
 		( $1, $2, $3 ) returning id', table_regul ) 
 		into id_new_regularisation
 		using location_id, current_timestamp, provisions_payees;
 	
+		raise log E'\t table regularisation : pre insert OK, id : %', id_new_regularisation;
+
 		raise notice 'Si Regularisation Cloturable ( basée sur la fonction homonyme ) :';
 		
 	   	if regularisation_est_cloturable THEN 
 			raise notice E'\t regul cloturable.';
 	    	date_fin_iteration = date_fin_bail;
 		else
+			raise notice E'\t regul non cloturable.';
 			raise notice E'\t date fin iteration à affecter par type de charge ( fin de période de facture ) ... date_fin_iteration : %', date_fin_iteration;
 		end if;			 
 
@@ -551,7 +590,7 @@ $$
 	<<types_charges>>
 	FOREACH c IN ARRAY type_charges
 	LOOP
-		raise notice '[ LOOP MAIIN ITER ] - Type Charge : %', c;
+		raise notice '[ LOOP TYPE CHARGE  ] - type : %', c;
 
 		periode_charges = ( select daterange( min( lower( periode ) ), max( upper( periode ) ) ) 
 							from charges 
@@ -560,7 +599,7 @@ $$
 		IF algo_type = 'calcul' AND NOT regularisation_est_cloturable THEN 
 				date_fin_iteration = upper( periode_charges ) - 1;
 				
-				raise notice 'date fin iteration : %, date_debut_bail : %', date_fin_iteration, date_debut_bail;
+				raise debug 'date fin iteration : %, date_debut_bail : %', date_fin_iteration, date_debut_bail;
 
 				if date_debut_bail > date_fin_iteration then
 					continue;
@@ -574,9 +613,8 @@ $$
 		
 			-- si un type de charge est absent
 			IF NOT EXISTS ( select fk_type_charge FROM ligne_regularisation WHERE fk_type_charge = c AND fk_regularisation = id_old_regularisation ) THEN
- 			
-				raise notice 'Le type charge : % : est absent de la dernière régularisation : %', c, id_old_regularisation;
-				raise notice 'Recherche dans les anciennes régularisations ...';
+ 				raise debug 'Regul Inexistante. Le type charge : % : est absent de la dernière régularisation : %', c, id_old_regularisation;
+				raise debug 'Recherche dans les anciennes régularisations ...';
 				
 				-- on cherche dans les regularisation précédentes
 
@@ -592,18 +630,20 @@ $$
 						ORDER BY reg.id DESC )
 				LOOP 
 					--RAISE NOTICE 'REGUL ID : %, Type Charge : %, Date arrêt : %, periode_charges : %', r.id_regul, r.type_charge, r.date_arret, periode_charges;
-					raise notice 'Type charge : %, trouvé dans une ancienne régularisation : %,  ligne : %', c, r.id_regul, r.id_lr;
+					raise debug 'Type charge : %, trouvé dans une ancienne régularisation : %,  ligne : %', c, r.id_regul, r.id_lr;
 				
 					row_count = row_count + 1;
 				
 					IF date_fin_bail IS NULL THEN
-						raise notice 'Bail en cours ...';
+						raise debug 'Bail en cours ...';
 						IF  r.date_arret::date + 1 <@ periode_charges THEN
-							raise notice 'La période du type charge inclus la deernière  date arret du type charge + 1  ...';
+							raise debug 'La période du type charge inclus la deernière  date arret du type charge + 1  ...';
 							CASE 
-								WHEN algo_type = 'pertinence' THEN 
+								WHEN algo_type = 'pertinence' THEN
+										raise debug 'Algo Type : pertinence'; 
 										RETURN TRUE;
-								WHEN algo_type = 'calcul' THEN 
+								WHEN algo_type = 'calcul' THEN
+										raise debug 'Algo Type : calcul'; 
 										date_debut_iteration = r.date_arret::date + 1;
 								else
 									null;
@@ -611,6 +651,7 @@ $$
 						END IF; 
 					ELSE
 						raise notice 'Bail terminé ...';
+
 						IF  r.date_arret::date + 1 <@ periode_charges AND r.date_arret::date + 1 < date_fin_bail THEN 
 							raise notice 'La dernière date d arret du type charge + 1 jour précède la fin du bail et est incluse dans la période élargie du type charge  ...';						
 							CASE 
@@ -722,24 +763,31 @@ $$
 	
 						raise notice 'Type Charge 7777 ( Facture Collective )';
 
-						execute format( 'WITH charges_col AS (
-
-				    		SELECT  
-								montant as total, 
-								montant / primmo.nb_locataires_present( %L, c.date_emission::date ) as total_ind
-							FROM charges c
-							WHERE
-								fk_bien = %L
+						-- LIP - sans clause group by un aggrégat qui renvoit nil retourne null ( SQL suppose qu'a minima un groupe global est demandé par l'utilisateur ) 
+								-- la clause group by change ce comportement et ne ( car le groupe est crée avant même le resultat ... ) 
+						execute format( '
+							WITH charges_col AS (
+					    		SELECT  
+									sum( montant ) as total, 
+									sum( montant / primmo.nb_locataires_present( %L, c.date_emission::date ) ) as total_ind,
+									jsonb_agg( jsonb_build_object( 
+										''montant individuel'', c.montant / primmo.nb_locataires_present( %L, c.date_emission::date ),
+										''info'', c.note
+									)
+								) as infos
+								FROM charges c
+								WHERE
+									fk_bien = %L
 								and fk_type_charge = 7777
-								AND daterange( %L, %L ) @> c.date_emission::date 
-
-						) merge into %I as lr
-							using charges_col as cc
-							on lr.ts_date_arret = ''infinity''
-							when not matched then
-								insert ( fk_regularisation, fk_type_charge, fk_ligne_regularisation_type, montant_total, montant_individuel ) 
-					        	values  ( $1, $2, $3, cc.total, cc.total_ind )', id_bien, id_bien, date_debut_iteration, date_fin_iteration, table_ligne_regul )
-							using id_new_regularisation, c, ligne_regularisation_type;
+								AND daterange( %L, NULL ) @> c.date_emission::date 
+								GROUP BY fk_type_charge 
+							) merge into %I as lr
+								using charges_col as cc
+								on lr.ts_date_arret = ''infinity''
+								when not matched then
+									insert ( fk_regularisation, fk_type_charge, fk_ligne_regularisation_type, montant_total, montant_individuel, details ) 
+						        	values  ( $1, $2, $3, cc.total, cc.total_ind, cc.infos )', id_bien, id_bien, id_bien, date_debut_iteration, table_ligne_regul )
+								using id_new_regularisation, c, ligne_regularisation_type;
 						-- PG 15+
 						-- returning lr.montant_total, lr.montant_individuel into total_reel, montant_ind_total; 
 
@@ -754,17 +802,27 @@ $$
 
 				-- Specifique Charges Individuelles Exceptionnelles. Absence de periode. 
 				if c = 9999 then
-					total_reel = ( SELECT sum(montant)
+
+					-- CTE pour aggréger les cas de factures individuelles multiples ... ( la clef boucle étant le type_charge, le calcul se fait par aggrégation SUM(); il faut reexpanser l'aggrégat pour obtenir le detail.
+					-- Une idée de refacto serait de reflechir à une modification de la clef de boucle. Sachant que certaine charges doivent etre unique ( eau / edf / gaz ... et que d'autres peuvent etre multiples ).
+					-- par soucis de factorisation, le meme algo gere ces 2 aspects ( un marqueur permettrait de les différencier et de leur apporter un traitement différent. Utile ? Pas sûr. ) 
+						SELECT 
+							sum(montant) as montant_total,
+							jsonb_agg( 
+								jsonb_build_object( 'montant', montant,
+                                'note', note ) ) as jsons_details
+						into total_reel, ligne_regularisation_detail
 						FROM charges c
 						WHERE
 							fk_type_charge = 9999
 							and fk_location = location_id
-							AND daterange( date_debut_iteration, date_fin_iteration ) @> c.date_emission::date );	
+							AND daterange( date_debut_iteration, NULL ) @> c.date_emission::date;
+							-- suppression de la borne superieure de recherhce. Certaines charges individuelles apparaissent entre la fin du bail et la restitution de la caution
 
 					if total_reel is not null then 
-						execute format( 'insert into %I ( fk_regularisation, fk_type_charge, fk_ligne_regularisation_type, montant_total, montant_individuel ) 
-			        	values ( $1, $2, $3, $4, $5 )', table_ligne_regul )
-						using id_new_regularisation, c, ligne_regularisation_type, total_reel, total_reel;
+						execute format( 'insert into %I ( fk_regularisation, fk_type_charge, fk_ligne_regularisation_type, montant_total, montant_individuel, details ) 
+			        	values ( $1, $2, $3, $4, $5, $6 )', table_ligne_regul )
+						using id_new_regularisation, c, ligne_regularisation_type, total_reel, total_reel, ligne_regularisation_detail;
 					end if;
 
 					exit periode;
@@ -802,7 +860,7 @@ $$
 				if regularisation_est_cloturable and montant_j is null then 
 					raise notice E'\t CALCUL ZONE AVEUGLE';
 
-					if date_debut_synthetiprimmo.quittance_statut_from_gumsation  is null then
+					if date_debut_synthetisation  is null then
 						date_debut_synthetisation = d_current;
 					end if;
 				
