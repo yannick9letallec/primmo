@@ -28,9 +28,9 @@ SET search_path TO primmo;
 
 alter database primmo_yannick set primmo.type_compte = 'Propriétaire';
 alter database primmo_yannick set primmo.type_stockage = 'Standard';
-alter database primmo_yannick set primmo.jour_consideration_impaye = '25';
+alter database primmo_yannick set primmo.paiement_defaut_jour_demarrage = '25';
 alter database primmo_yannick set primmo.jour_max_paiement_loyer to '12';
-alter database primmo_yannick set primmo.pro_rata_arrondi = 'lower'; -- upper / none
+alter database primmo_yannick set primmo.pro_rata_arrondi = 'lower';
 alter database primmo_yannick set primmo.label = 'Yannick';
 alter database primmo_yannick set search_path = primmo,document;
 
@@ -38,7 +38,7 @@ alter database primmo_yannick set search_path = primmo,document;
 -- SO : this is required for the parameters to be available in the current session
 set primmo.type_compte = 'Propriétaire';
 set primmo.type_stockage = 'Standard';
-set primmo.jour_consideration_impaye = '25'; 
+set primmo.paiement_default_jour_demarrage = '25'; 
 set primmo.jour_max_paiement_loyer = '12';
 set primmo.pro_rata_arrondi = 'lower';
 set primmo.label = 'Yannick';
@@ -207,7 +207,7 @@ INSERT INTO actif ( label, fk_bien, surface, est_louable, est_a_assurer, adresse
 
 -- début 13
 INSERT INTO actif ( label, fk_bien, surface, est_a_assurer, adresse, PDL, note ) VALUES 
-( 'Appt 1', 3, 35, TRUE, '38 rue Grande, Apt 1, 36 800 Saint Gaultier', default, 'T2 - 1er logement situé sous les combles, côté jardin. Combles ayant servies d''atelier' ),
+( 'Appt 1', 3, 35, TRUE, '38 rue Grande, Apt 1, 36 800 Saint Gaultier', '17608683040970', 'T2 - 1er logement situé sous les combles, côté jardin. Combles ayant servies d''atelier' ),
 ( 'Appt 2', 3, 43, TRUE, '38 rue Grande, Apt 2, 36 800 Saint Gaultier', '17608393605360', 'T2 - Dans la tour, au premier palier.' ),
 ( 'Appt B', 3, 29, TRUE, '38 rue Grande, Apt B, 36 800 Saint Gaultier', '17635166398007', 'T1 - Ex projet Air B''n''B. Situé au dessus de l''ancienne bouquinerie. ELEC + combles + commun + boutique' ),
 ( 'Appt 3', 3, 36, TRUE, '38 rue Grande, Apt 3, 36 800 Saint Gaultier', '17608538323128', 'DUPLEX. Dans la tour, au premier palier.' ),
@@ -626,6 +626,13 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 INSERT INTO personas( denomination, role, activite, intitule, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'SCI','proprietaire', 'Détention et exploitation de bâtiment immobilier.', 'KOLENMEN', DEFAULT, 'kolenmen.yannick@gmail.com', '06 51 34 53 31', '30 rue du Maréchal Foch, 37 270 Montlouis sur Loire', '');
 
+INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
+( 'Mr', DEFAULT, 'Apprenti Ferronier chez Sté Reignoux ( Rivarennes ).', 'Noah', 'Ovier', NULL, 'noah.ovier@gmail.com', '07 67 66 56 42', DEFAULT, 'Recommandé par Mr Guillon ( directeur du site ).'),
+( 'Mme', 'caution', 'Fonctionnaire ARS / Ingé Chef Service Sanitaire', 'Françoise', 'Moraguez', NULL, null, null, DEFAULT, '');
+INSERT INTO location ( fk_personas, fk_actif, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement_initial, loyer_charges, montant_caution_restituee, note ) VALUES
+( 73, 26, 1, '[2026-09-27,]'::daterange, 365, 350, default, 15, NULL, 'Tx réalisés en urgence pour permettre une entrée ASAP cause démarrage apprentissage qqes jours après. ( peinture totale mur et plafond. NEUF : plaque vitro 2 feux, mitigeur, hotte. Réfection des joints de cuisine. Reste les plaintes et chambranles en état d''usage.  EDLE : J. Sabau. Porte coursive endommagée le 01/10/2026.' );
+-- INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
+-- ( 61, '2026-09-12', '[2026-09-01,2027-09-01]',  NULL, NULL, 'Crédit Mutuel', 'contrat habitation n° BF8371455.' );
 
 
 ALTER TABLE charges DISABLE TRIGGER ALL;

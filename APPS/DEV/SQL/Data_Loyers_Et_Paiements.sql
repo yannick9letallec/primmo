@@ -32,7 +32,7 @@ insert into loyers_percus ( montant_percu, fk_location ) values ( 13.33, 9 );
 drop procedure if exists location_rattrapage_loyer;
 create or replace procedure location_rattrapage_loyer() as 
 $$
-#variable_conflict use_column
+#variable_conflict use_variable
 
 declare
 	id_location int;
@@ -42,21 +42,24 @@ declare
 	ts_date_fin_bail_reelle date;
 	periode domain_periode_loyer;
 	periode_fin domain_periode_loyer;
+	periode_numero int;
 	jour_max_paiement_loyer int;
 	montant_loyer_total numeric( 10,2 );
 	montant_loyer_hc numeric( 10,2 );
 	montant_charge numeric( 10,2 );	
 	montant_caution numeric( 10,2 );
+	montant_reservation numeric( 10,2 );
+	id_reservation int;
+	nb_versement_caution int;
 begin
 	raise notice 'P_location_rattrapage_loyer';
 
-	-- SET plpgsql.extra_warnings = 'all'; -- on ajoute des warnings au compilateur ( par ex shadowed variables / strict_multi_assignment / too_many_rows / all )
-	-- SET plpgsql.extra_errors = 'all';
+	SET plpgsql.extra_warnings = 'all'; -- on ajoute des warnings au compilateur ( par ex shadowed variables / strict_multi_assignment / too_many_rows / all )
 
 	jour_max_paiement_loyer = ( select current_setting( 'primmo.jour_max_paiement_loyer' ) );
 
 	<< loop_locations >>
-	for id_location, ts_date_fin_bail_reelle in select id, coalesce( date_liberation_paiement, upper( periode_occupation ) ) from location where id = 33 -- order by id asc limit 5
+	for id_location, ts_date_fin_bail_reelle in select id, coalesce( date_liberation_paiement, upper( periode_occupation ) ) from location where id = 50 -- order by id asc limit 5
 	loop
 		-- rattraper le paiement des loyers
 		-- maj loyers_periodes_references
@@ -64,32 +67,56 @@ begin
 		-- absence d'impayé
 		-- !! SAUF : id_loc ( n, n, n )
 				-- declarer periode en impaye ( array ? ] si null, 100% impayé
-	
+
+
 		if  id_location = 29 then
 			-- Adriene THOMAS - aucun paiements + frais huissiers + perte caution + periode remise en etat
 			-- impayé pur :
-			perform location_creer_ou_actualiser_impaye ( 29 );
+			perform location_gerer_impaye ( 29 );
 			continue loop_locations;
-
 		else
 			
-			montant_caution = ( select montant_caution from location where id = id_location );
-			raise notice 'id_location : %, jour_max_paiement_loyer : %, montant_caution : %', id_location, jour_max_paiement_loyer, montant_caution;
-			insert into caution_percues ( fk_location, montant_percu ) values ( id_location, montant_caution );
+			select l.montant_caution, l.caution_nb_versement_initial, r.id, r.montant_percu
+			into montant_caution, nb_versement_caution, id_reservation, montant_reservation
+			from location l inner join reservation_percues r on l.fk_reservation = r.id
+			where l.id = id_location;
+
+			raise notice '[ INFO ] id_location : %, jour_max_paiement_loyer : %, montant_caution : %, nb_versement_caution : %', id_location, jour_max_paiement_loyer, montant_caution, nb_versement_caution;
+
+			-- gestion des cautions et du nb de versement
+			montant_caution = montant_caution / nb_versement_caution;
+			
 
 			-- periode = ( select min( periode ) from loyers_periodes_reference where fk_location = id_location;
 			<< loop_periodes >>
-			for id_periode_ref, ts_date_debut, periode, montant_loyer_total, montant_loyer_hc, montant_charge in 
-				select l.id, l.ts_date_debut, l.periode, l.loyer_complet, l.loyer_hc, l.loyer_charges
+			for id_periode_ref, ts_date_debut, periode, periode_numero, montant_loyer_total, montant_loyer_hc, montant_charge in 
+				select l.id, l.ts_date_debut, l.periode, l.periode_numero, l.loyer_complet, l.loyer_hc, l.loyer_charges
 				from loyers_periodes_reference l 
 				where fk_location = id_location order by id asc 
 			loop
 				-- on definit la date_rcp ideale du loyer
 				ts_date_rcp = to_char( date_trunc( 'month', ts_date_debut ), 'YYYY-MM-DD' )::date + floor( random() * jour_max_paiement_loyer )::int; 
 
+				-- on est ds les premiers mois ( la caution est due )
+				if nb_versement_caution >= 0 then
+					raise notice '[ INFO ] Ajout de la caution au loyer ( nb_versement_caution : % )', nb_versement_caution	;
+					--insert into caution_percues ( fk_location, montant_percu ) values ( id_location, montant_caution );
+					montant_loyer_total = montant_loyer_total + montant_caution;
+					nb_versement_caution = nb_versement_caution - 1;
+				end if;
+
+
+				-- gestion de la reservatin pour eviter les avances de treso
+				if periode_numero = 1 and montant_reservation is not null then
+					raise notice '[ INFO ] premiere periode. Reservation trouvée, on déduit % du premier loyer.', montant_reservation;
+
+					montant_loyer_total = montant_loyer_total - montant_reservation;
+				end if;
+
 				-- impayés ...
 				case
 					when id_location = 33 then
+
 						if periode = '2026_07' then
 							raise notice 'IMPAYE J. DUBIEN';
 							ts_date_rcp =  '2026-07-28';
@@ -122,6 +149,7 @@ begin
 	 			periode_fin = coalesce( extraire_periode_from_date( ts_date_fin_bail_reelle ), extraire_periode_from_date( current_date ));
 	
 				if periode != periode_fin then
+					raise notice 'CAS 0 - mensualité intermédiaire';
 					insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location ) values ( ts_date_rcp, montant_loyer_total, id_location );
 
 				else
@@ -130,10 +158,13 @@ begin
 					if ts_date_fin_bail_reelle is not null then
 						raise notice 'CASE 1.1 - date fin de bail existe. MAJ loyers_periodes_reference, calcul des proratas et suppression des periodes inutiles.';
 	
-						montant_loyer_total = calculer_prorata( ts_date_fin_bail_reelle, 'S', montant_loyer_total );
-						montant_loyer_hc = calculer_prorata( ts_date_fin_bail_reelle, 'S', montant_loyer_hc );
-						montant_charge = calculer_prorata( ts_date_fin_bail_reelle, 'S', montant_charge );
-	
+						raise notice 'PRE CALCUL PRO RATA : montant_loyer_total : %, montant_loyer_hc : %, montant_charge : %', montant_loyer_total, montant_loyer_hc, montant_charge;
+
+						-- montant_loyer_total = calculer_prorata( ts_date_fin_bail_reelle, 'S', montant_loyer_total );
+						-- montant_loyer_hc = calculer_prorata( ts_date_fin_bail_reelle, 'S', montant_loyer_hc );
+						-- montant_charge = calculer_prorata( ts_date_fin_bail_reelle, 'S', montant_charge );
+						-- raise notice 'POST CALCUL PRO RATA : montant_loyer_total : %, montant_loyer_hc : %, montant_charge : %', montant_loyer_total, montant_loyer_hc, montant_charge;
+
 						insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location ) values ( ts_date_rcp, montant_loyer_total, id_location );
 	
 						update loyers_periodes_reference set
@@ -173,19 +204,23 @@ begin
 					exit loop_periodes;
 
 				end if;
+		
+				-- pour simuler le versement partiel des cautions
+				nb_versement_caution = nb_versement_caution - 1;
 
+			raise notice '[ LOOP ENND ] << loop_periodes >>';
 		end loop;		
 
 		end if;
 		
 		-- si absence d'impayé
-		call location_mettre_a_jour_periode_impaye ( id_location );
-		-- delete from impaye where fk_location = id_location;
+		-- call location_actualiser_paiement_default( id_location );
+		-- delete from paiement_default where fk_location = id_location;
 
 	END LOOP;
 end 
 $$ LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER;
-COMMENT ON FUNCTION f_trg_location_aft_insert IS E'ONE SHOT FUNCTION. Permet de rattraper les paiements de loyers. Utile à la création du compte.';
+COMMENT ON procedure location_rattrapage_loyer IS E'ONE SHOT FUNCTION. Permet de rattraper les paiements de loyers. Utile à la création du compte.';
  call location_rattrapage_loyer();
 
 /*

@@ -757,6 +757,13 @@ $$
 	 		LOOP -- temporelle : sur la période ( date debut --- date fin )
 
 				nb_loc = ( select nb_locataires_present( id_bien, d_current ) );	
+	
+				-- Specifique Remise individuelle Exceptionnelles
+				if c = 0000 then
+					-- TODO
+					-- on va reintegrer le montant de la remise ds les charges, en faveur du locataire
+					exit periode;
+				end if;
 
 				-- Specifique Charges Collectives Exceptionnelles
 				if c = 7777 then

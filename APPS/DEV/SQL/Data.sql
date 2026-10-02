@@ -18,22 +18,16 @@ SET search_path TO primmo, public;
 \i Data_Loyers_Et_Paiements.sql
 
 
-
+-- LIVE DATA
+	-- REGULARISATION
 copy primmo.regularisation FROM 'Data_Regularisation.sql';
-select max ( id ) as seq_regul from primmo.regularisation \gset
-SELECT pg_catalog.setval('primmo.regularisation_id_seq', :seq_regul, true );  
-
 copy primmo.ligne_regularisation FROM 'Data_Ligne_Regularisation.sql';
+
+	-- maj des sequences
+select max ( id ) as seq_regul from primmo.regularisation \gset
 select max ( id ) as seq_ligne_regul from primmo.ligne_regularisation \gset
+SELECT pg_catalog.setval('primmo.regularisation_id_seq', :seq_regul, true );  
 SELECT pg_catalog.setval('primmo.ligne_regularisation_id_seq', :seq_ligne_regul, true );
-
--- maj des sequences
-
-
-
--- REGULARISATIONS
--- \copy primmo.regularisation from '/home/yannickletallec/Documents/IMMO-APP/CODE/SQL/CHARGES/Scripts/TEST/Files/LIVE_DATA/regularisation_montlouis.csv' delimiter ';';
--- \copy primmo.ligne_regularisation from '/home/yannickletallec/Documents/IMMO-APP/CODE/SQL/CHARGES/Scripts/TEST/Files/LIVE_DATA/ligne_regularisation_montlouis.csv' delimiter ';';    
 
 RESET search_path;
 

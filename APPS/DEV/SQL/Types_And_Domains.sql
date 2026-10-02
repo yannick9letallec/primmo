@@ -2,6 +2,8 @@ SET search_path TO primmo;
 
 
 DROP DOMAIN IF EXISTS domain_periode_loyer CASCADE;
+DROP TYPE IF EXISTS regularisation_out_type CASCADE;
+DROP TYPE IF EXISTS prorata_mode_calcul CASCADE;
 ---
 ---
 ---
@@ -23,7 +25,6 @@ drop type IF EXISTS regularisation_type_synthetisation cascade;
 drop type IF EXISTS regularisation_mode_cloture cascade;
 drop type IF EXISTS type_locataire_info cascade;
 
-DROP TYPE IF EXISTS regularisation_out_type CASCADE;
 ---
 ---
 ---
@@ -39,6 +40,7 @@ CREATE TYPE regularisation_out_type AS (
     value text
 );
 
+CREATE TYPE prorata_mode_calcul AS enum ( 'lower', 'upper', 'natural' );
 
 CREATE TYPE type_paiement AS ENUM ( 'V', 'E', 'C', 'N' );
 comment ON TYPE type_paiement IS 'V : Virement, E : Especes, C : Chéque, N : Numérique';

@@ -1,6 +1,6 @@
 /* FUNCTIONS :
- * 		location_creer_ou_actualiser_impaye
- * 		location_impaye_est_en_cours
+ * 		location_gerer_paiement_defaut
+ * 		location_paiement_defaut_est_en_cours
  * 		calcul_nb_jours_prorata
  * 		location_mettre_a_jour_periode_dues
  * 		calculer_prorata
@@ -36,7 +36,7 @@ as $$
 		avance_disponible numeric( 10, 2 );
 	begin
 		raise notice 'T_FONCTION : f_bef_ins_caution_percues';
-		raise info E'\t [ VARS ] : montant_caution_attendu  : %, montant_caution_deja_percu : %, montant_caution_restant_du : %', montant_caution_attendu, montant_caution_deja_percu, montant_caution_restant_du;
+		raise notice E'\t [ VARS ] : montant_caution_attendu  : %, montant_caution_deja_percu : %, montant_caution_restant_du : %', montant_caution_attendu, montant_caution_deja_percu, montant_caution_restant_du;
 
 		if new.montant_percu = montant_caution_restant_du then
 			raise notice E'\t new.montant_percu = montant_caution_restant_du';
@@ -78,7 +78,7 @@ as $$
 	begin
 
 		raise notice 'T_FONCTION : f_aft_ins_caution_percues';
-		raise info '[ VARS ] : nb_versement  : %', nb_versement;
+		raise notice E'\t [ VARS ] : nb_versement  : %', nb_versement;
 
 		update location set caution_nb_versement_reel = nb_versement where id = new.fk_location;
 
@@ -197,20 +197,19 @@ as $$
 	begin
 		raise notice 'T_FONCTION : f_bef_ins_loyers_percus';
 
-		raise notice '[ ! ] Mise à jour des marquers ds loyer_periode_reference ( periode_dues, periode_impaye ).';
+		raise notice E'\t [ INFO ] Mise à jour des marquers ds loyer_periode_reference ( periode_dues, periode_paiement_defaut ).';
 		call location_mettre_a_jour_periode_dues ( new.fk_location );
-		call location_mettre_a_jour_periode_impaye ( new.fk_location );
 
 		return new;
 	end
 $$ language plpgsql set search_path to primmo security definer strict; 
 
 
-drop trigger IF EXISTS t_bef_ins_loyers_percus ON loyers_percus;
-create or replace trigger t_bef_ins_loyers_percus 
+drop trigger IF EXISTS t_10_bef_ins_loyers_percus ON loyers_percus;
+create or replace trigger t_10_bef_ins_loyers_percus 
 before insert on loyers_percus
 for each row execute function f_bef_ins_loyers_percus();
-comment on trigger t_bef_ins_loyers_percus ON loyers_percus is E'TRIGGER. 1 : maj periode dues et/ou en impayes. 2 :  : creer / actualiser impaye.';
+comment on trigger t_10_bef_ins_loyers_percus ON loyers_percus is E'TRIGGER. 1 : maj periode dues et/ou en paiement_defauts. 2 :  : creer / actualiser paiement_defaut.';
 --
 drop function IF EXISTS f_aft_ins_loyers_percus;
 create or replace function f_aft_ins_loyers_percus()
@@ -226,8 +225,8 @@ as $$
 		v_nouveau_loyer_complet_recu numeric( 10,2 );
 		v_nom_locataire text;
 		v_date_fin_bail date;
-		v_id_impaye int;
-		v_impaye_solde numeric( 10, 2 );
+		v_id_paiement_defaut int;
+		v_paiement_defaut_solde numeric( 10, 2 );
 		v_nb_jours_consommes int;
 		v_id_periode_ref int;
 		v_periode_numero int;
@@ -244,10 +243,10 @@ as $$
 		v_reservation_a_reintegrer numeric( 10, 2 );
 	begin	
 		raise notice '[ T_FONCTION ] : f_aft_ins_loyers_percus';
-		raise notice ' NEW : %', to_jsonb( NEW ); 
+		raise notice E'\t  NEW : %', to_jsonb( NEW ); 
 
 		if v_somme_disponible = 0 then
-			raise exception '[ ERROR ] MONTANT PERCU = 0. Somme non acceptée en paiement.';
+			raise exception E'\t [ ERROR ] MONTANT PERCU = 0. Somme non acceptée en paiement.';
 		end if;
 
 		-- selection des données de travail
@@ -258,19 +257,18 @@ as $$
 			l.est_caution_percue,
 			l.montant_caution,
 			l.montant_caution - ( select coalesce( sum( cp.montant_percu ), 0 ) from caution_percues cp where fk_location = l.id ) as montant_caution_restant_du
-			-- i.id as id_impaye,
-			-- i.montant_restant_du as impaye_montant_restant_du  
+			-- i.id as id_paiement_defaut,
+			-- i.montant_restant_du as paiement_defaut_montant_restant_du  
 		into v_date_fin_bail, v_nom_locataire, v_est_caution_percue, v_caution_initiale, v_caution_solde
 		from location l
 		inner join personas p on p.id = l.fk_personas
 		where l.id = new.fk_location;
-		-- , v_id_impaye, v_impaye_solde
-		-- ( i.est_impaye_cloture is false or i.est_impaye_cloture is null ) 
-		-- left outer join impaye i on i.fk_location = l.id 
+		-- , v_id_paiement_defaut, v_paiement_defaut_solde
+		-- ( i.est_defaut_cloture is false or i.est_defaut_cloture is null ) 
+		-- left outer join paiement_defaut i on i.fk_location = l.id 
 
-		raise notice 'INFO LOCATAIRE' USING
-		DETAIL = concat_ws( ' ', 'nom_locataire : ', v_nom_locataire, ', v_est_caution_percue : ', v_est_caution_percue, ', v_caution_initiale : ', v_caution_initiale, ', v_caution_solde : ', v_caution_solde, ', date_fin_bail : ', v_date_fin_bail, ', id_impaye : ', v_id_impaye ),
-		HINT = '-';
+		raise notice E'\t [ INFO ] LOCATAIRE ( nom_locataire : %, v_est_caution_percue : %, v_caution_initiale : %, v_caution_solde : %, v_date_fin_bail : %, id_paiement_defaut : %',
+		 v_nom_locataire, v_est_caution_percue, v_caution_initiale, v_caution_solde, v_date_fin_bail, v_id_paiement_defaut;
 
 		-- gestion de la reservation
 		-- info de reservation eventuelle
@@ -280,7 +278,7 @@ as $$
 		where l.id = new.fk_location and not r.est_reintegree;
 
 		if v_reservation_a_reintegrer > 0 then
-			raise notice 'RESERVATION A DEDUIRE : v_reservation_a_reintegrer : %', v_reservation_a_reintegrer;
+			raise notice E'\t [ VARS ] RESERVATION A DEDUIRE : v_reservation_a_reintegrer : %', v_reservation_a_reintegrer;
 			v_somme_disponible = v_somme_disponible + v_reservation_a_reintegrer; -- on réintègre le montant percu pour la reservation ds le disponible
 
 			update reservation_percues set est_reintegree = true where id = v_id_reservation;
@@ -288,12 +286,12 @@ as $$
 			( new.id, v_id_reservation, v_reservation_a_reintegrer );
 
 		else
-			raise notice 'PAS DE RESERVATION A DEDUIRE'; 
+			raise notice E'\t [ INFO ] PAS DE RESERVATION A DEDUIRE'; 
 		end if;
 
 		-- tant qu'une somme est disponible on essaye de l'affecter
-		raise notice '[ LOOP START ] PAIEMENT. v_somme_disponible : %', v_somme_disponible;
-		<< surpaiement_loop >>
+		raise notice E'\t [ INFO ] [ LOOP START ] PAIEMENT. v_somme_disponible : %', v_somme_disponible;
+		<< paiement_affectation_loop >>
 		while v_somme_disponible > 0 loop
 
 			-- infos sur le loyer ( colonne / temporelle )
@@ -314,18 +312,18 @@ as $$
 			order by id asc limit 1;
 
 			if not found then
-				raise notice '[ LOOP END ] Toutes les périodes dues sont réglées';
-				exit surpaiement_loop;
+				raise notice E'\t [ LOOP END ] Toutes les périodes dues sont réglées';
+				exit paiement_affectation_loop;
 			end if; 
 
 			v_periode_solde = v_loyer_complet - v_loyer_complet_recu;
 
-			raise notice '[ VARS ] : v_id_periode_ref : %, v_periode_numero : %, v_periode : %, v_periode_solde : %, v_loyer_complet : %, v_loyer_hc : %, v_loyer_charges : %, v_loyer_complet_recu : %', 
+			raise notice E'\t [ VARS ] : v_id_periode_ref : %, v_periode_numero : %, v_periode : %, v_periode_solde : %, v_loyer_complet : %, v_loyer_hc : %, v_loyer_charges : %, v_loyer_complet_recu : %', 
 			v_id_periode_ref, v_periode_numero, v_periode, v_periode_solde, v_loyer_complet, v_loyer_hc, v_loyer_charges, v_loyer_complet_recu;
 
 			-- 1 - gestion du loyer
 			if v_somme_disponible >= v_periode_solde then 
-				raise notice 'v_somme_disponible >= v_periode_solde - NOOP ( les montants recus correspondent à minima aux montants attendus )';
+				raise notice E'\t [ INFO ] v_somme_disponible >= v_periode_solde - NOOP ( les montants recus correspondent à minima aux montants attendus )';
 	
 				v_nouveau_loyer_complet_recu = v_periode_solde + v_loyer_complet_recu;
 				
@@ -334,7 +332,7 @@ as $$
 				v_est_periode_reglee = true;
 
 			else 
-				raise notice 'v_somme_disponible < v_periode_solde';
+				raise notice E'\t [ INFO ] v_somme_disponible < v_periode_solde';
 
 				v_nouveau_loyer_complet_recu = v_loyer_complet_recu + v_somme_disponible;
 
@@ -354,16 +352,13 @@ as $$
 			end if;
 
 
-			raise notice 'INFO PERIODE EN COURS' USING
-			DETAIL = concat_ws(' ', ' montant_loyer_total : ', v_loyer_complet, ', v_loyer_hc : ', v_loyer_hc, ', montant_charge : ', v_loyer_charges,', montant_loyer_total_attendu : ', v_periode_solde, ', v_somme_affecte : ', v_somme_affecte ),
-			HINT = '-';
+			raise notice E'\t [ INFO ] PERIODE EN COURS. montant_loyer_total : %, v_loyer_hc : %, montant_charge : %, montant_loyer_total_attendu : %,  v_somme_affecte  : %',   
+			v_loyer_complet, v_loyer_hc, v_loyer_charges, v_periode_solde, v_somme_affecte;
 
-			raise notice 'INFO PAIEMNT ' USING
-			DETAIL = concat_ws( ' ', 'v_somme_disponible : ', v_somme_disponible, ', v_somme_disponible : ', v_somme_disponible ),
-			HINT = '-';
+			raise notice E'\t [ INFO ] PAIEMNT -> v_somme_disponible : %, v_somme_disponible : %', v_somme_disponible, v_somme_disponible;
 
 			update loyers_periodes_reference set
-				fk_impaye = v_id_impaye,  
+				fk_paiement_defaut = v_id_paiement_defaut,  
 				loyer_complet_recu = v_nouveau_loyer_complet_recu,
 				loyer_hc_recu = v_loyer_hc,
 				loyer_charges_recu = v_loyer_charges,
@@ -371,21 +366,20 @@ as $$
 			where id = v_id_periode_ref;
 		
 			v_pourcentage_periode = ( v_somme_affecte::numeric / v_loyer_complet::numeric )::numeric( 10, 2 ) * 100; 
-			raise notice '[ !! ] insertion ds map_loyer_percu_and_periode_reference_or_avance' using 	
-					DETAIL = concat_ws( ' ', 'periode : ', v_periode, ', pourcentage_periode : ', v_pourcentage_periode ),
-					HINT = '-';
+			raise notice E'\t [ INFO ] insertion ds map_loyer_percu_and_periode_reference_or_avance';
+			raise notice E'\t [ VARS ]  periode : %, pourcentage_periode : %', v_periode, v_pourcentage_periode;
  
 			insert into map_loyer_percu_and_periode_reference_or_avance ( fk_loyers_percus, fk_loyers_periodes_reference, montant_affecte, pourcentage_periode  ) values 
 			( new.id, v_id_periode_ref, v_somme_affecte, v_pourcentage_periode );
 
-			raise notice '[ !! ] v_somme_disponible  : %', v_somme_disponible ;
+			raise notice E'\t [ INFO ] v_somme_disponible  : %', v_somme_disponible ;
 
 			-- 2 - gestion de la reservation ( a soustraire 1 fois du montant attendu )
 			-- meme si cela est géré hors SI, le montant de la reservation est bien à déduire des sommes attendues
 			-- a priori reservation et caution sont des éléments financiers pris en compte au début du bail ( sur les premiers mois ) 
 			-- avec ce mode de gestion, la reservation est considérée comme une avance de caution
 			if v_caution_solde > 0 and v_somme_disponible > 0 then
-				raise notice 'Caution a encaisse. Reste du : %', v_caution_solde; 
+				raise notice E'\t [ INFO ] Caution a encaisse. Reste du : %', v_caution_solde; 
 				
 				-- gestion de la caution
 				if v_somme_disponible >= v_caution_solde then
@@ -403,17 +397,17 @@ as $$
 			end if;
 
 			v_est_periode_reglee = false;
-			raise notice E'\n --- \n [ ! ] v_somme_disponible  : %. \n ---' , v_somme_disponible;
+			raise notice E'\t [ VARS ] v_somme_disponible  : %. \n ---' , v_somme_disponible;
 
 		end loop;
-		raise notice '[ LOOP END ] PAIEMENT';
-		raise notice '[ ! ] v_somme_disponible  : %' , v_somme_disponible;
+		raise notice E'\t [ LOOP END ] PAIEMENT';
+		raise notice E'\t[ VARS ] v_somme_disponible  : %' , v_somme_disponible;
 
 
-		raise notice '[ ! ] Recherche si trop percu pour alimenter l''avance de trésorerie';
+		raise notice E'[ INFO ] Recherche si trop percu pour alimenter l''avance de trésorerie';
 		if v_somme_disponible > 0 OR v_id_periode_ref is null then
-			raise notice 'SURPAIEMENT détecté. Reste v_somme_disponible : %.', v_somme_disponible;
-			raise notice 'Imputation du reste du paiement sur la réserve disponible ( locataire : %, montant : % ).', v_nom_locataire, v_somme_disponible;
+			raise notice E'\t [ INFO ] SURPAIEMENT détecté. Reste v_somme_disponible : %.', v_somme_disponible;
+			raise notice E'\t [ INFO ] Imputation du reste du paiement sur la réserve disponible ( locataire : %, montant : % ).', v_nom_locataire, v_somme_disponible;
 
 			update location set avance_tresorerie_disponible = avance_tresorerie_disponible + v_somme_disponible   
 			where id = new.fk_location;
@@ -421,12 +415,11 @@ as $$
 			insert into map_loyer_percu_and_periode_reference_or_avance ( fk_loyers_percus, avance_tresorerie_rendue_disponible ) values 
 			( new.id, v_somme_disponible );			
 		else
-			raise notice '[ ! ] NOOP - Pas d''avance de trésorerie';
+			raise notice E'\t [ INFO ] NOOP - Pas d''avance de trésorerie';
 		end if;
 	
-		raise notice '[ ! ] Mise à jour des impayés ( maj ou creation )';
-		perform location_creer_ou_actualiser_impaye(  new.fk_location );		
-
+		raise notice E'\t [ INFO ]  Mise à jour des impayés ( maj ou creation )';
+				
 		return new;
 	end
 $$ language plpgsql set search_path to primmo set plpgsql.extra_warnings to 'all' SET plpgsql.extra_errors = 'all' security definer strict;
@@ -437,42 +430,189 @@ drop trigger IF EXISTS t_10_aft_ins_loyers_percus ON loyers_percus;
 create or replace trigger t_10_aft_ins_loyers_percus 
 after insert on loyers_percus
 for each row execute function f_aft_ins_loyers_percus();
-comment on trigger t_10_aft_ins_loyers_percus ON loyers_percus is E'TRIGGER. PLusieurs objectifs : 
+comment on trigger t_10_aft_ins_loyers_percus ON loyers_percus is E'TRIGGER. 1er sur loyers percus. PLusieurs objectifs : 
 	0 - maj des periodes dues dans la table loyers_periodes_reference. \n
 	1 - si loyer partiel création d''un impayé. \n';
 
 
-DROP function IF EXISTS f_aft_ins_loyers_percus_mettre_a_jour_periode_impaye CASCADE;
-CREATE OR REPLACE function f_aft_ins_loyers_percus_mettre_a_jour_periode_impaye ()
-returns trigger AS $$
+drop function IF EXISTS f_ins_loyers_percus_gerer_paiement_defaut cascade;
+create or replace function f_ins_loyers_percus_gerer_paiement_defaut()
+returns trigger
+as $$
 	declare
-		v_jour_impaye int = ( select current_setting( 'primmo.jour_consideration_impaye', true ) );
-		v_date_pour_impaye date = ( select to_date( to_char(  new.ts_date_rcp, 'YYYY-MM' ) || '-' || v_jour_impaye , 'YYYY-MM-DD' ) );
-		-- v_periode domain_periode_loyer = ( select extraire_periode_from_date( current_date )  );
-	BEGIN
-		raise notice 'PROCEDURE : location_mettre_a_jour_periode_impaye';
+		v_periode_rcp domain_periode_loyer = extraire_periode_from_date( NEW.ts_date_rcp );
+		v_date_debut_bail date = ( select lower( periode_occupation ) from location where id = NEW.fk_location );
+		v_periode_debut_bail domain_periode_loyer =  extraire_periode_from_date( v_date_debut_bail );
+		v_paiement_defaut_jour_demarrage int = current_setting( 'primmo.paiement_defaut_jour_demarrage' );
+		v_range_paiement_defaut daterange = NULL; --make_date ( extract ( year from p_date_rcp )::int, extract ( month from p_date_rcp )::int, v_paiement_defaut_jour_demarrage );
+		v_defaut_actif_existe boolean = false;
+		v_id_paiement_defaut_en_cours int;
+		v_paiement_defaut_encours_max numeric( 10, 2 );
+		v_debut_periode_a_solder domain_periode_loyer;
+		v_fin_periode_a_solder domain_periode_loyer;
+		v_delta_before numeric( 10, 2 );
+		v_somme_loyers_attendus numeric( 10, 2 );
+		v_somme_loyers_recus  numeric( 10, 2 );
+	begin
+		raise notice 'T_FONCTION : f_ins_loyers_percus_gerer_paiement_defaut'; 
+		raise notice E'\t NEW : %', to_jsonb( new );
 
-		if new.ts_date_rcp >= v_date_pour_impaye then
-			raise notice 'date courante > jour impaye. Ttes les periodes dues st considérées en impayée si loyer est absent'; 
-			update loyers_periodes_reference set est_periode_en_impaye = not est_periode_reglee
-				where fk_location = p_id_location and periode <= v_periode; 
-					
-		else
-			raise notice 'date courante < jour impaye. Ttes les periodes dues a partir du mois précédent st considérées en impayée si loyer est absent';
-			update loyers_periodes_reference set est_periode_en_impaye = not est_periode_reglee
-				where fk_location = p_id_location and periode < v_periode;
-		end if;
-	END
-$$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER;
-COMMENT ON function f_aft_ins_loyers_percus_mettre_a_jour_periode_impaye  IS E'HELPER FUNCTION. Meca 1 : Mets à  jour les periodes en impayé ds la table loyers_periodes_reference ). \n
-	A terme, un autre MECA doit exister via pg_durable ( cron schedule )';
+		v_range_paiement_defaut = daterange( make_date ( extract ( year from NEW.ts_date_rcp )::int, extract ( month from NEW.ts_date_rcp )::int, v_paiement_defaut_jour_demarrage ),
+			make_date ( extract ( year from NEW.ts_date_rcp )::int, extract ( month from NEW.ts_date_rcp )::int, lire_dernier_jour_du_mois( NEW.ts_date_rcp ) ), '[]' );
+		raise notice E'\t\t [ VARS ] v_range_paiement_defaut : %', v_range_paiement_defaut;
+
+		case TG_WHEN
+			when 'BEFORE' then
+				raise notice E'\t WHEN = BEFORE'; -- les defaut sans restant_du seront traité ds le trigger AFTER
+
+				-- definition de parametre GUC personnalisés , accessible via le trigger after qui repassera ds la meme fonction 
+				PERFORM set_config( 'primmo.debut_periode_a_solder', v_debut_periode_a_solder, true );
+				PERFORM set_config( 'primmo.fin_periode_a_solder', v_fin_periode_a_solder, true );
+				PERFORM set_config( 'primmo.defaut_existe', '?', true );
+
+				if NEW.ts_date_rcp <@ v_range_paiement_defaut then
+					raise notice E'\t [ INFO ] RCP paiement IN PERIODE DEFAUT';
+					v_fin_periode_a_solder = v_periode_rcp;
+				elsif NEW.ts_date_rcp < lower( v_range_paiement_defaut ) then
+					raise notice E'\t [ INFO ] RCP paiement HORS PERIODE DEFAUT';
+			
+					if v_periode_rcp = v_periode_debut_bail then 
+						v_fin_periode_a_solder = v_periode_rcp;
+					elsif v_periode_rcp > v_periode_debut_bail then
+						v_fin_periode_a_solder = extraire_periode_from_date( ( new.ts_date_rcp - interval '1 month' ):: date );
+					else
+						raise exception  E'\t [ LOGICAL ERROR ] la v_periode_rcp ne peut etre anatérieure a v_periode_debut_bail';
+					end if;
+				else
+					raise exception  E'\t [ LOGICAL ERROR ] la v_periode_rcp ne peut etre ulterieure a v_range_paiement_defaut';
+				end if;
+				raise notice E'\t\t [ VARS ] v_fin_periode_a_solder : %', v_fin_periode_a_solder;
+
+				raise notice E'\t [ SELECT ] Recherche de defaut de paiement et informations liées';
+				select id, montant_cumule_maximal  
+				into v_id_paiement_defaut_en_cours, v_paiement_defaut_encours_max 
+				from paiement_defaut 
+				where 
+					not est_cloture
+				and
+					fk_location = NEW.fk_location;
+
+				if found then	
+					v_defaut_actif_existe = true;
+				end if;
+				raise notice E'\\tt [ VARS ] v_defaut_actif_existe : %, v_id_paiement_defaut_en_cours : %, v_paiement_defaut_encours_max : %', v_defaut_actif_existe, v_id_paiement_defaut_en_cours, v_paiement_defaut_encours_max;
+
+				raise notice E'\t [ SELECT ] Recherche de debut_periode_a_solder';
+				select periode into v_debut_periode_a_solder
+				from loyers_periodes_reference
+				where 
+					(
+						( loyer_complet_recu is not null and loyer_complet_recu <> loyer_complet ) 
+						OR
+						 loyer_complet_recu is null
+					)
+				and
+					periode <= v_fin_periode_a_solder
+				and
+					fk_location = NEW.fk_location
+				order by id asc limit 1;
+				raise notice E'\t\t [ VARS ] v_debut_periode_a_solder : %', v_debut_periode_a_solder;
+
+				-- calcul du delta avant insertion ( en réintegrant le montant percu, sinon le delta est tjs > 0 )
+				raise notice E'\t [ SELECT ] delta loyers attendus - ( loyers recu + new.montant_percu )';
+				select 
+					sum( loyer_complet ) as somme_loyers_attendus, 
+					coalesce( sum( loyer_complet_recu ), 0.00 ) as somme_loyers_recu,
+					sum( loyer_complet ) - ( coalesce( sum( loyer_complet_recu ), 0.00 ) + NEW.montant_percu ) as encours_paiement_defaut
+				into v_somme_loyers_attendus, v_somme_loyers_recus, v_delta_before
+				from loyers_periodes_reference  
+				where 
+					periode BETWEEN v_debut_periode_a_solder AND v_fin_periode_a_solder 
+				and
+					fk_location = NEW.fk_location
+				group by fk_location;
+				raise notice E'\t\t [ VARS ] v_delta_before : %', v_delta_before;
+
+				raise notice E'\t [ CASE ] sur v_periode_rcp ( % )', v_periode_rcp;
+
+				case v_periode_rcp
+					when v_periode_debut_bail then
+
+						raise notice E'\t\t [ INFO ] IN periode debut bail ( % )', v_periode_debut_bail;
+						
+						<< gestion_defaut >>
+						begin
+							if ( NEW.ts_date_rcp <@ v_range_paiement_defaut ) or ( v_date_debut_bail <@ v_range_paiement_defaut ) then
+	
+								if  ( v_date_debut_bail <@ v_range_paiement_defaut ) AND ( v_delta_before = 0 ) then
+									exit gestion_defaut;
+								end if;
+
+-- GESTION DEFAUT
+							if not v_defaut_actif_existe then
+
+								raise notice E'\t\t [ INSERT ] Defaut paiement ...';
+								insert into paiement_defaut  ( fk_location, montant_cumule_maximal, montant_restant_du, ts_periode_debut ) values 
+								( NEW.fk_location, v_somme_loyers_attendus, v_delta_before, v_debut_periode_a_solder ) 
+								returning id into v_id_paiement_defaut_en_cours;
+								raise notice E'\t\t [ VARS ] v_id_paiement_defaut_en_cours : %', v_id_paiement_defaut_en_cours;
+
+							else
+
+								raise notice E'\t\t [ UPDATE ] Defaut paiement ( % )', v_id_paiement_defaut_en_cours;
+								update paiement_defaut  set montant_cumule_maximal = greatest( montant_cumule_maximal, v_delta_before ), 
+									montant_restant_du = montant_restant_du - NEW.montant_percu
+								where id = v_id_paiement_defaut_en_cours;
+								raise notice E'\t\t [ VARS ] v_id_paiement_defaut_en_cours : %', v_id_paiement_defaut_en_cours;
+
+							end if;
+
+							raise notice E'\t [ UPDATE ] Defaut loyers_periodes_reference ...';
+							update loyers_periodes_reference set est_periode_en_paiement_defaut = true 
+							where 
+								periode BETWEEN v_debut_periode_a_solder AND v_fin_periode_a_solder
+							and
+								fk_location = NEW.fk_location;
+							raise notice E'\t\t [ OK ]'; 
+-- FIN GESTION
+						end if;
+					end;
+
+					when v_debut_periode_a_solder then
+						raise notice E'\t\t [ INFO ] IN debut_periode_a_solder ( % )', v_debut_periode_a_solder;
+					else
+						raise notice E'\t\t [ INFO ] IN v_periode_rcp ( % ) > debut_periode_a_solder ( % )', v_periode_rcp, v_debut_periode_a_solder; 
+				end case;	
 
 
-drop trigger IF EXISTS t_20_aft_ins_loyers_percus_mettre_a_jour_periode_impaye ON loyers_percus;
-create or replace trigger t_20_aft_ins_loyers_percus_mettre_a_jour_periode_impaye 
+			when 'AFTER' then
+				raise notice E'\t WHEN = AFTER';
+				-- call location_gerer_paiement_defaut(  new.fk_location, new.ts_date_rcp );
+				null;
+
+
+			when 'INSTEAD OF' then
+				raise exception E'\t WHEN = INSTEAD OF';
+				null;
+		end case;
+	
+		return new;	
+	end
+$$ language plpgsql set search_path to primmo set plpgsql.extra_warnings to 'all' SET plpgsql.extra_errors = 'all' security definer strict;
+comment on function f_ins_loyers_percus_gerer_paiement_defaut is 'T_FUNCTION. Gere les defaut de paiement. Appelée BEFORE & AFTER insert sur loyer_percus.';
+
+
+drop trigger IF EXISTS t_20_bef_ins_loyers_percus ON loyers_percus;
+create or replace trigger t_20_bef_ins_loyers_percus 
+before insert on loyers_percus
+for each row execute function f_ins_loyers_percus_gerer_paiement_defaut();
+comment on trigger t_20_bef_ins_loyers_percus ON loyers_percus is E'TRIGGER. 2nd sur loyers_percu : objectif gerer le concept d''impayé';
+
+drop trigger IF EXISTS t_20_aft_ins_loyers_percus ON loyers_percus;
+create or replace trigger t_20_aft_ins_loyers_percus 
 after insert on loyers_percus
-for each row execute function f_aft_ins_loyers_percus_mettre_a_jour_periode_impaye();
-comment on trigger t_20_aft_ins_loyers_percus_mettre_a_jour_periode_impaye ON loyers_percus is E'TRIGGER. maj des periodes dues periodes d''impayé.';
+for each row execute function f_ins_loyers_percus_gerer_paiement_defaut();
+comment on trigger t_20_aft_ins_loyers_percus ON loyers_percus is E'TRIGGER. 2nd sur loyers_percu : objectif gerer le concept d''impayé';
 
 
 --
@@ -545,9 +685,9 @@ $$ language plpgsql set search_path to primmo security definer strict;
 
 drop trigger IF EXISTS t_bef_upd_loyers_periodes_reference ON loyers_periodes_reference;
 create or replace trigger t_bef_upd_loyers_periodes_reference
-before update of est_periode_due, est_periode_en_impaye on loyers_periodes_reference
+before update of est_periode_due, est_periode_en_paiement_defaut on loyers_periodes_reference
 for each row 
-	when ( new.est_periode_due is distinct from old.est_periode_due or new.est_periode_en_impaye is distinct from old.est_periode_en_impaye )
+	when ( new.est_periode_due is distinct from old.est_periode_due or new.est_periode_en_paiement_defaut is distinct from old.est_periode_en_paiement_defaut )
 execute function f_bef_upd_loyers_periodes_reference();
 comment on trigger t_bef_upd_loyers_periodes_reference ON loyers_periodes_reference is E'TRIGGER. Lorsqqu''une période de reference est maj, on cherche à savoir si de la trésorerie est disponible. \n
 	SI OUI : On essaye de régler le loyer avec. \n
@@ -558,47 +698,61 @@ comment on trigger t_bef_upd_loyers_periodes_reference ON loyers_periodes_refere
 --- FUNCIONS
 ---
 DROP FUNCTION IF EXISTS calcul_nb_jours_prorata( date, text ) CASCADE;
-CREATE OR REPLACE FUNCTION calcul_nb_jours_prorata( d date, type_prorata text, out nb_jours int )
+CREATE OR REPLACE FUNCTION calcul_nb_jours_prorata( p_d date, p_type_prorata text, out p_nb_jours int )
 AS $$ 
 	BEGIN
-		raise notice 'FUNCTION : calcul_nb_jours_prorata';
-
-		case
-			when type_prorata = 'E' then
-				nb_jours = lire_dernier_jour_du_mois( d ) - extract( day from d ) + 1; 
-			when type_prorata = 'S' then
-				nb_jours = extract( day from d );
+		raise debug 'FUNCTION : calcul_nb_jours_prorata';
+		raise debug '[ PARAMS ] type_prorata : %', p_type_prorata;
+		case p_type_prorata 
+			when 'E' then
+				p_nb_jours = lire_dernier_jour_du_mois( p_d ) - extract( day from p_d ) + 1; 
+			when 'S' then
+				p_nb_jours = extract( day from p_d );
+			else
+				raise debug '[ STRANGE ] Ne devrait jamais arriver'; 	
+				null;
 		end case;
 	END
 $$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER strict IMMUTABLE;
 COMMENT ON FUNCTION calcul_nb_jours_prorata IS E'HELPER FUNCTION. Renvoi le nombre de jours ''consommés'' dans le mois. \n
 	Utile pour les mois d''arrivée et de sortie. \n 
 	Gère les cas spécifiques : Entrée le 01, sortie le 30 ou 31 ( dernier jour du mois ).';
-select calcul_nb_jours_prorata( '2026-09-01', 'S' );
+select calcul_nb_jours_prorata( '2026-09-01', 'E' );
 
 
 DROP FUNCTION IF EXISTS calculer_prorata( date, text, numeric ) CASCADE;
-CREATE OR REPLACE FUNCTION calculer_prorata( p_date date, p_type_prorata text, p_montat_initial numeric )
+CREATE OR REPLACE FUNCTION calculer_prorata( p_date date, p_type_prorata text, p_montant_initial numeric )
 returns numeric( 10, 2 ) AS 
 $$
 	declare 
-		nb_jours_mois int = ( select lire_dernier_jour_du_mois( p_date ) );
-		nb_jours int;
-		p_montat_prorata numeric( 10, 2 );
+		v_nb_jours_mois int = ( select lire_dernier_jour_du_mois( p_date ) );
+		v_nb_jours int;
+		v_montant_prorata numeric( 10, 2 );
+		v_mode_prorata text = ( select current_setting( 'primmo.pro_rata_arrondi' )::prorata_mode_calcul );
 	BEGIN
 		raise notice 'FONCTION : calculer_prorata';
 
-		nb_jours = calcul_nb_jours_prorata( p_date, p_type_prorata );
+		v_nb_jours = calcul_nb_jours_prorata( p_date, p_type_prorata );
 
-		raise notice 'p_date : %, p_type_prorata : %, p_montat_initial : %, nb_jours : %', p_date date, p_type_prorata text, p_montat_initial, nb_jours;
+		raise notice 'v_date : %, v_mode_prorata : %, v_type_prorata : %, p_montant_initial : %, nb_jours : %', p_date date, v_mode_prorata, p_type_prorata text, p_montant_initial, v_nb_jours;
 
-		p_montat_prorata = ( p_montat_initial / nb_jours_mois ) * nb_jours ;
+		case v_mode_prorata
+			when 'lower' then
+				v_montant_prorata = floor( ( p_montant_initial / v_nb_jours_mois ) * v_nb_jours );
+			when 'upper' then
+				v_montant_prorata = ceil( ( p_montant_initial / v_nb_jours_mois ) * v_nb_jours );
+			when 'none' then
+				v_montant_prorata = ( p_montant_initial / v_nb_jours_mois ) * v_nb_jours;
+			else
+				raise exception 'NE DEVRAIT JAMAIS ARRIVER';
+				null;
+		end case;
 		
-		return p_montat_prorata ;
+		return v_montant_prorata ;
 	END
 $$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER strict IMMUTABLE;
 COMMENT ON FUNCTION calculer_prorata IS 'HELPER FUNCTION. Calcule le prorata à appliquer au loyer Utile à l''arrivée et à la sortie du locataire.';
-select calculer_prorata( '2026-09-1','S', 385.00 );
+select calculer_prorata( '2026-08-27','S', 15.00 );
 
 
 DROP procedure IF EXISTS location_mettre_a_jour_periode_dues ( int ) CASCADE;
@@ -623,156 +777,280 @@ COMMENT ON procedure location_mettre_a_jour_periode_dues  IS E'HELPER FUNCTION. 
 call location_mettre_a_jour_periode_dues ( 26 );
 
 
-DROP function IF EXISTS location_impaye_est_en_cours ( int, boolean ) CASCADE;
-CREATE OR REPLACE function location_impaye_est_en_cours ( p_id_location int )
-returns boolean
+DROP procedure IF EXISTS location_actualiser_paiement_defaut ( int, date ) CASCADE;
+CREATE OR REPLACE procedure location_actualiser_paiement_defaut ( p_id_location int, p_date_reference date default current_date )
 AS $$
-	declare 
-		v_loyer_recus numeric( 10, 2 );
-		v_loyer_attendus numeric( 10, 2 );
-		v_nb_impaye int = 0;
+	declare
+		v_jour_paiement_defaut int = ( select current_setting( 'primmo.paiement_defaut_jour_demarrage', true ) );
+		v_date_pour_paiement_defaut date = ( select to_date( to_char( p_date_reference, 'YYYY-MM' ) || '-' || v_jour_paiement_defaut , 'YYYY-MM-DD' ) );
+		v_periode domain_periode_loyer = ( select extraire_periode_from_date( p_date_reference )  );
 	BEGIN
-		raise notice 'FONCTION : location_rechercher_impaye';
+		raise notice 'PROCEDURE : location_actualiser_paiement_defaut';
 
-		raise notice 'MAJ DES PERIODES DUES ...';
-
-		v_nb_impaye = ( select count( id ) from impaye where fk_location = p_id_location and est_impaye_cloture = false );
-		raise notice 'v_nb_impaye  : %', v_nb_impaye ;
-
-		if v_nb_impaye = 1 then
-			return true;
-		elsif v_nb_impaye = 0 then
-			return false;
-		elsif v_nb_impaye > 1 then
-			raise exception E'[ ERROR ] : % impayés en cours pour la location : %. \n
-				A tout moment, un seul impaye actif est possible par location \n
-				Action Administrateur Requise.', v_nb_impaye, p_id_location;
+		if p_date_reference >= v_date_pour_paiement_defaut then
+			raise notice 'date courante > jour paiement_defaut. Ttes les periodes dues st considérées en impayée si loyer est absent'; 
+			update loyers_periodes_reference lpr set est_periode_en_paiement_defaut = not est_periode_reglee
+				where lpr.fk_location = p_id_location and periode <= v_periode; 
+					
+		else
+			raise notice 'date courante < jour paiement_defaut. Ttes les periodes dues a partir du mois précédent st considérées en impayée si loyer est absent';
+			update loyers_periodes_reference lpr set est_periode_en_paiement_defaut = not est_periode_reglee
+				where lpr.fk_location = p_id_location and periode < v_periode;
 		end if;
 	END
 $$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER;
-COMMENT ON function location_impaye_est_en_cours IS E'HELPER FUNCTION. Recherche si un impayé est en cours.';
-select location_impaye_est_en_cours ( 9 );
+COMMENT ON procedure location_actualiser_paiement_defaut  IS E'HELPER FUNCTION. Meca 1 : Mets à  jour les periodes dues, et les periodes en impayé ds la table loyers_periodes_reference ). \n
+	A terme, un autre MECA doit exister via pg_durable ( cron schedule )';
+call location_actualiser_paiement_defaut ( 9 );
 
 
-DROP function IF EXISTS location_date_debut_impaye( int ) CASCADE;
-CREATE OR REPLACE function location_date_debut_impaye( p_id_location int )
+DROP procedure IF EXISTS location_gerer_paiement_defaut( int, date ) CASCADE;
+CREATE OR REPLACE procedure location_gerer_paiement_defaut ( p_id_location int, p_date_rcp date default current_date )
+AS $$
+	#variable_conflict use_variable
+
+	declare 
+		v_paiement_defaut_existe boolean = false;
+		v_id_paiement_defaut_en_cours int = null;
+		v_id_paiement_defaut_creation int = null;
+		v_paiement_defaut_encours_max numeric( 10, 2 );
+		v_paiement_defaut_encours numeric( 10, 2 );
+		v_paiement_defaut_jour_demarrage int = current_setting( 'primmo.paiement_defaut_jour_demarrage' );
+		v_date_paiement_defaut date = make_date ( extract ( year from p_date_rcp )::int, extract ( month from p_date_rcp )::int, v_paiement_defaut_jour_demarrage );
+		v_periode_debut_paiement_defaut domain_periode_loyer;
+		v_periode_max_paiement_defaut domain_periode_loyer;
+		v_periode_rcp domain_periode_loyer = extraire_periode_from_date( p_date_rcp );
+		v_loyer_recus numeric( 10, 2 );
+		v_loyer_attendus numeric( 10, 2 );
+		v_date_debut_bail date = ( select lower( periode_occupation ) from location where id = p_id_location );
+		v_periode_debut_bail domain_periode_loyer =  extraire_periode_from_date( v_date_debut_bail );
+	BEGIN
+		raise notice 'FONCTION : location_gerer_paiement_defaut';
+		-- TODO cas si entrée ds la periode impayée ?
+
+		raise notice E'\t [ INFO ] Détermination de la période max en impayé ...';
+		v_periode_max_paiement_defaut = v_periode_rcp; -- defaut ( considère que la periode de rcp est en impayé )
+ 
+
+		-- mise à jour de la borne superieure de l'impayé, en fonction du jour ou l'on considère une période en paiement_defaut
+		-- raise debug E'\t\t>> La période de rcp est en impayé. La borne supérieure des périodes en impayé est la periode de rcp.';
+		if p_date_rcp < v_date_paiement_defaut then
+			raise debug E'\t\t >> La période de rcp n''est pas en impayé. La borne supérieure des périodes en impayé sera la période précédente à la periode de rcp.';
+			-- TODO créer un opérateur ?
+			-- Gestion de la borne inferieure ultime ( debut bail )
+			if v_periode_rcp > v_periode_debut_bail then
+				v_periode_max_paiement_defaut = extraire_periode_from_date( ( p_date_rcp - interval '1 month' ):: date );
+			end if;
+		end if;
+
+		raise notice '\t [ VARS ] v_periode_max_paiement_defaut : %', v_periode_max_paiement_defaut;
+
+
+		-- My 1st Nested Block !
+		raise debug '[ INFO ] Recherche d''impayé ...';
+		begin
+			-- données eventuelles sur l'impayé en cours
+			select id, montant_cumule_maximal  
+			into strict v_id_paiement_defaut_en_cours, v_paiement_defaut_encours_max 
+			from paiement_defaut 
+			where fk_location = p_id_location and not est_cloture;
+	 
+			if found then
+				RAISE debug E'\t [ INFO ] Impayé existe pour cette location ( id : % ).', p_id_location;
+				v_paiement_defaut_existe  = true;
+			end if;
+
+		-- My 1st Exception !
+		exception 
+				when NO_DATA_FOUND then -- continue
+					RAISE debug E'\t [ INFO ] Aucun impayé n''existe pour cette location ( id : % ).', p_id_location;
+				when TOO_MANY_ROWS then -- exit
+					RAISE debug E'\t [ LOGICAL ERROR ] Plusieurs impayés ouverts pour cette location ( id : % ).', p_id_location;
+					RAISE;
+		end;				
+		raise debug '[ INFO ] Calcul des loyers attendus / recu / delta ...';
+		-- recherche du delta de paiement sur la table des loyers periodes de reference
+		-- un moyen de realiser / optimiser les 2 requetes suivantes ( CTE ? )
+		select 
+			sum( loyer_complet ) as somme_loyers_theoriques_attendus, 
+			coalesce( sum( loyer_complet_recu ), 0.00 ) as somme_loyers_reels_recu,
+			sum( loyer_complet ) - coalesce( sum( loyer_complet_recu ), 0.00 ) as encours_paiement_defaut
+		into v_loyer_attendus, v_loyer_recus, v_paiement_defaut_encours
+		from loyers_periodes_reference  
+		where 
+			periode <= v_periode_max_paiement_defaut 
+		and
+			fk_location = p_id_location
+		group by fk_location;
+	
+		--est_periode_en_paiement_defaut = true
+		raise debug E'\t [ VARS ] v_id_paiement_defaut_en_cours : %, v_paiement_defaut_encours_max : %, v_paiement_defaut_encours  : %, v_loyer_recus : %, v_loyer_attendus  : %, v_periode_rcp : %, v_periode_debut_paiement_defaut : %', v_id_paiement_defaut_en_cours, v_paiement_defaut_encours_max, v_paiement_defaut_encours, v_loyer_recus, v_loyer_attendus, v_periode_rcp, v_periode_debut_paiement_defaut;
+
+
+
+		-- cas initial = pas impayé
+		if not v_paiement_defaut_est_en_cours then
+			raise debug '[ CAS 1 ] Absence d''impayé en cours';
+			if v_loyer_recus = v_loyer_attendus then
+
+				raise debug E'\t [ CAS 1.1 ] loyer attendus = loyers recus';
+				raise debug E'\t >> NOOP';
+				return;
+
+			else
+				raise debug E'\t [ CAS 1.2 ] loyer attendus <> loyers recus';
+				raise debug E'\t >> Impayé à créer ?';
+
+				raise debug E'\t [ VARS ] v_periode_debut_paiement_defaut : %, v_periode_max_paiement_defaut : %', v_periode_debut_paiement_defaut, v_periode_max_paiement_defaut;
+
+				raise debug E'\t [ INFO ] Cas spécifique ou la periode de rcp = periode debut bail';
+
+				raise debug E'\t [ INFO ] Recherche de la dernière période en impayé ( paiement null ou partiel ) anterieur a v_periode_max_paiement_defaut'; 
+				select periode into v_periode_debut_paiement_defaut
+				from loyers_periodes_reference
+				where 
+					(
+						( loyer_complet_recu is not null and loyer_complet_recu <> loyer_complet ) 
+						OR
+						 loyer_complet_recu is null
+					)
+				and
+					periode <= v_periode_max_paiement_defaut
+				and
+					fk_location = p_id_location
+				order by id asc limit 1;
+
+				raise notice '\t [ VARS ] v_periode_debut_paiement_defaut : %', v_periode_debut_paiement_defaut;
+
+				if found then
+					insert into paiement_defaut  ( fk_location, montant_cumule_maximal, montant_restant_du, ts_periode_debut ) values 
+										( p_id_location, v_paiement_defaut_encours, v_paiement_defaut_encours, v_periode_debut_paiement_defaut ) 
+					returning id into v_id_paiement_defaut_creation;
+	
+					update loyers_periodes_reference set est_periode_en_paiement_defaut = true 
+					where 
+						periode BETWEEN v_periode_debut_paiement_defaut AND v_periode_max_paiement_defaut
+					and
+						fk_location = p_id_location;
+	
+					raise debug E'\t [ INFO ] Impayé crée ( id : % )', v_id_paiement_defaut_creation;
+				end if;
+
+			end if;
+
+		else
+
+			-- MAJ des montants
+			raise debug '[ CAS 0 ] Impayé en cours ( id : % )', v_id_paiement_defaut_en_cours;
+
+			-- selection de la periode de debut d'impayé ( utile pour la maj des periodes )
+			select periode into v_periode_debut_paiement_defaut
+			from loyers_periodes_reference
+			where 
+				est_periode_en_paiement_defaut = true
+			and
+				fk_location = p_id_location
+			order by id desc limit 1;
+
+
+			if v_loyer_recus = v_loyer_attendus then
+				raise debug E'\t [ CAS 0.1 ]  loyer attendus = loyers recus';
+				raise debug E'\t >> Cloture Impayé';
+
+				update paiement_defaut set
+					montant_restant_du = 0, 
+					ts_periode_fin = v_periode_rcp,
+					est_cloture = true
+				where id = v_id_paiement_defaut_en_cours;
+
+			else
+				raise debug E'\t [ CAS 0.2 ]  loyers totals attendus <> loyers recus ( l''impayé évolue mais n''est tjs pas cloturé ).';
+				raise debug E'\t >> MAJ Impayé';
+
+				update paiement_defaut set 
+					-- montant_cumule_maximal = , 
+					montant_restant_du = v_paiement_defaut_encours
+				where id = v_id_paiement_defaut_en_cours;
+
+			end if;
+
+			-- update commun aux 2 cas précédents
+			raise debug E'\t >> MAJ périodes en impayé ( v_periode_debut_paiement_defaut : %, v_periode_max_paiement_defaut : %', v_periode_debut_paiement_defaut, v_periode_max_paiement_defaut;
+			update loyers_periodes_reference set est_periode_en_paiement_defaut = true 
+			where periode BETWEEN v_periode_debut_paiement_defaut AND v_periode_max_paiement_defaut;
+
+		end if;
+
+	END
+$$ LANGUAGE plpgsql SET search_path TO primmo security definer ;
+COMMENT ON procedure location_gerer_paiement_defaut IS E'HELPER FUNCTION. Creéation ou maj d''un impayé, en comparant la somme des periodes dues et le monatnt total des loyers recus à la date du paimeent.';
+-- call location_gerer_paiement_defaut ( 9 );
+SET client_min_messages = debug;
+
+DROP function IF EXISTS location_date_debut_paiement_defaut( int ) CASCADE;
+CREATE OR REPLACE function location_date_debut_paiement_defaut( p_id_location int )
 returns date
 AS $$
 	declare 
-		v_date_dernier_impaye date  = ( select ts_date_fin from impaye where fk_location = p_id_location and not est_impaye_cloture );
+		v_date_dernier_paiement_defaut date  = ( select ts_periode_fin from paiement_defaut where fk_location = p_id_location and not est_cloture );
 	BEGIN
-		raise notice 'FONCTION : location_date_debut_impaye';
+		raise notice 'FONCTION : location_date_debut_paiement_defaut';
 
-		if found and v_date_dernier_impaye is not null then
-			raise notice 'impaye trouvé pour la location : %', p_id_location;
+		if found and v_date_dernier_paiement_defaut is not null then
+			raise notice 'paiement_defaut trouvé pour la location : %', p_id_location;
 
 			return ( 
 				select min( ts_date_debut ) from loyers_periodes_reference 
 				where
 					fk_location = p_id_location 
 				and 
-					periode > to_char( v_date_dernier_impaye, 'YYYY_MM' )
+					periode > to_char( v_date_dernier_paiement_defaut, 'YYYY_MM' )
 				and
-					est_periode_en_impaye = true
+					est_periode_en_paiement_defaut = true
 			);
 		else
-			raise notice 'aucun impaye trouvé pour la location : %', p_id_location;
+			raise notice 'aucun paiement_defaut trouvé pour la location : %', p_id_location;
 
 			return ( 
 				select min( ts_date_debut ) from loyers_periodes_reference 
 				where 
 					fk_location = p_id_location 
 				and 
-					est_periode_en_impaye = true 
+					est_periode_en_paiement_defaut = true 
 			);   
 		end if;
 	END
 $$ LANGUAGE plpgsql SET search_path TO primmo security definer strict volatile;
-COMMENT ON function location_date_debut_impaye IS E'HELPER FUNCTION. Recherche la date du dernier impaye.';
-select location_date_debut_impaye ( 33 );
+COMMENT ON function location_date_debut_paiement_defaut IS E'HELPER FUNCTION. Recherche la date du dernier paiement_defaut.';
+select location_date_debut_paiement_defaut ( 33 );
 
 
-DROP function IF EXISTS location_creer_ou_actualiser_impaye( int ) CASCADE;
-CREATE OR REPLACE function location_creer_ou_actualiser_impaye ( p_id_location int )
-returns int
+DROP function IF EXISTS location_paiement_defaut_est_en_cours ( int, boolean ) CASCADE;
+CREATE OR REPLACE function location_paiement_defaut_est_en_cours ( p_id_location int )
+returns boolean
 AS $$
-	#variable_conflict use_variable
-
 	declare 
-		loyer_recus numeric( 10, 2 );
-		loyer_attendus numeric( 10, 2 );
-		en_cours_impaye numeric( 10, 2 );
-		impaye_en_cours_max numeric( 10, 2 );
-		id_impaye_en_cours int = null;
-		date_debut_impaye date = ( select location_date_debut_impaye( p_id_location ) );
+		v_loyer_recus numeric( 10, 2 );
+		v_loyer_attendus numeric( 10, 2 );
+		v_nb_paiement_defaut int = 0;
 	BEGIN
-		raise notice 'FONCTION : location_creer_ou_actualiser_impaye';
+		raise notice 'FONCTION : location_rechercher_paiement_defaut';
 
-		-- données eventuelles sur l'impayé en cours
-		select id, montant_cumule_maximal  
-		into id_impaye_en_cours, impaye_en_cours_max 
-		from impaye 
-		where fk_location = p_id_location and not est_impaye_cloture;
- 
-		-- recherche du delta de paiement sur la table des loyers periodes de reference
-		select 
-			sum( loyer_complet ) as somme_loyers_theoriques_attendus, 
-			coalesce( sum( loyer_complet_recu ), 0.00 ) as somme_loyers_reels_recu,
-			sum( loyer_complet ) - coalesce( sum( loyer_complet_recu ), 0.00 ) as encours_impaye
-			into loyer_attendus, loyer_recus, en_cours_impaye
-		from loyers_periodes_reference 
-		where est_periode_en_impaye = true and fk_location = p_id_location
-		group by fk_location;
-	
-		raise notice 'id_impaye_en_cours : %, impaye_en_cours_max : %, en_cours_impaye  : %, loyer_recus : %, loyer_attendus  : %', id_impaye_en_cours, impaye_en_cours_max, en_cours_impaye , loyer_recus, loyer_attendus ;
+		raise notice 'MAJ DES PERIODES DUES ...';
 
-		if loyer_recus != loyer_attendus then
-			raise notice 'loyer_recus != loyer_attendus';
+		v_nb_paiement_defaut = ( select count( id ) from paiement_defaut where fk_location = p_id_location and est_cloture = false );
+		raise notice 'v_nb_paiement_defaut  : %', v_nb_paiement_defaut ;
 
-			if id_impaye_en_cours is not null then
-				raise notice 'impayé existe';
-
-				if loyer_attendus >= impaye_en_cours_max then
-					raise notice 'loyer_attendus >= impaye_en_cours_max : maj montant_cumule_maximal';
-					update impaye set montant_cumule_maximal = loyer_attendus,
-						montant_restant_du = en_cours_impaye 
-						where id = id_impaye_en_cours;
-				else
-					raise notice 'loyer_attendus < impaye_en_cours_max : maj montant_restant_du ';
-					update impaye set montant_restant_du = en_cours_impaye where id = id_impaye_en_cours;
-				end if;
-
-			else
-				raise notice 'impayé inexistant. creation impayé';
-
-				insert into impaye ( fk_location, montant_cumule_maximal, montant_restant_du, ts_date_debut ) values 
-				( p_id_location, en_cours_impaye, en_cours_impaye, date_debut_impaye ) 
-				returning id into id_impaye_en_cours;
-			end if;
-	
-		else 
-			raise notice 'v_loyer_attendus = 0 : maj montant_restant_du ( à 0 ) et cloture impaye';
-
-			if id_impaye_en_cours is not null then
-				raise notice 'impayé existe ... maj ...';
-	
-				update impaye set 
-					montant_restant_du = 0, 
-					est_impaye_cloture = true,
-					ts_date_fin = current_date
-				where id = id_impaye_en_cours;
-
-			else
-				raise notice 'impayé inexistant. NOOP';
-
-				id_impaye_en_cours = null;
-			end if;
-
+		if v_nb_paiement_defaut = 1 then
+			return true;
+		elsif v_nb_paiement_defaut = 0 then
+			return false;
+		elsif v_nb_paiement_defaut > 1 then
+			raise exception E'[ ERROR ] : % impayés en cours pour la location : %. \n
+				A tout moment, un seul paiement_defaut actif est possible par location \n
+				Action Administrateur Requise.', v_nb_paiement_defaut, p_id_location;
 		end if;
-
-	return id_impaye_en_cours;
 	END
-$$ LANGUAGE plpgsql SET search_path TO primmo security definer strict volatile;
-COMMENT ON function location_creer_ou_actualiser_impaye IS E'HELPER FUNCTION. Creéation ou maj d''un impayé, en comparant la somme des periodes dues et le monatnt total des loyers recus.';
-select location_creer_ou_actualiser_impaye ( 9 );
-
+$$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER;
+COMMENT ON function location_paiement_defaut_est_en_cours IS E'HELPER FUNCTION. Recherche si un impayé est en cours.';
+select location_paiement_defaut_est_en_cours ( 9 );
