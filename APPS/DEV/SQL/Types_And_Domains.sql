@@ -3,6 +3,7 @@ SET search_path TO primmo;
 
 DROP DOMAIN IF EXISTS domain_periode_loyer CASCADE;
 DROP TYPE IF EXISTS regularisation_out_type CASCADE;
+DROP TYPE IF EXISTS type_paiement_terme CASCADE;
 DROP TYPE IF EXISTS prorata_mode_calcul CASCADE;
 ---
 ---
@@ -29,8 +30,95 @@ drop type IF EXISTS type_locataire_info cascade;
 ---
 ---
 
-
 CREATE DOMAIN domain_periode_loyer AS text CHECK ( VALUE ~ '^[0-9]{4}_(0[1-9]|1[0-2])$' ); -- 'YYYY_MM'
+DROP FUNCTION IF EXISTS f_domain_periode_loyer_add( domain_periode_loyer , int );
+CREATE OR replace FUNCTION f_domain_periode_loyer_add( p_periode domain_periode_loyer, n int )
+RETURNS domain_periode_loyer AS 
+$$
+DECLARE 
+	v_periode domain_periode_loyer;
+	v_stack text;
+BEGIN
+	raise notice E'\[ FUNCTION ] f_domain_periode_loyer_add';
+
+GET DIAGNOSTICS v_stack = PG_CONTEXT;
+RAISE NOTICE E'Call stack:\n%', v_stack;
+
+	v_periode = to_char(
+    	to_date( p_periode, 'YYYY_MM') + format('%s months', n)::interval, 'YYYY_MM'
+	);
+
+	raise notice E'\t [ WORK END ] % ', v_periode ; 
+	RETURN v_periode ;
+END
+$$ LANGUAGE plpgsql SET search_path TO primmo immutable security DEFINER;
+comment ON FUNCTION f_domain_periode_loyer_add IS '[ OPERATEUR FUNCTION ] Permet d''ajouter des mois ( int ) à un periode ( domain_periode_loyer )';
+
+DROP FUNCTION IF EXISTS f_domain_periode_loyer_minus( domain_periode_loyer , int );
+CREATE OR replace FUNCTION f_domain_periode_loyer_minus ( p_periode domain_periode_loyer, n int )
+RETURNS domain_periode_loyer AS 
+$$
+DECLARE 
+	v_periode domain_periode_loyer;
+BEGIN
+	raise notice E'\[ FUNCTION ] f_domain_periode_loyer_minus';
+
+	v_periode = to_char(
+    	to_date( p_periode, 'YYYY_MM') - format('%s months', n)::interval, 'YYYY_MM'
+	);
+
+	raise notice E'\t [ WORK END ] % ', v_periode ; 
+	RETURN v_periode ;
+END
+$$ LANGUAGE plpgsql SET search_path TO primmo immutable security DEFINER;
+comment ON FUNCTION f_domain_periode_loyer_minus IS '[ OPERATEUR FUNCTION ] Permet d''ajouter des mois ( int ) à un periode ( domain_periode_loyer )';
+
+DROP FUNCTION IF EXISTS f_domain_periode_loyer_diff( domain_periode_loyer , domain_periode_loyer ) cascade;
+CREATE OR replace FUNCTION f_domain_periode_loyer_diff ( p_1 domain_periode_loyer, p_2 domain_periode_loyer )
+RETURNS int AS 
+$$
+DECLARE 
+	v_delta int;
+BEGIN
+	raise notice E'\[ FUNCTION ] f_domain_periode_loyer_diff';
+
+	v_delta = (
+        split_part(p_1, '_', 1)::int * 12
+        + split_part(p_1, '_', 2)::int
+    )
+    -
+    (
+        split_part(p_2, '_', 1)::int * 12
+        + split_part(p_2, '_', 2)::int
+    ); 
+
+	raise notice E'\t [ WORK END ] % ', v_delta ; 
+	RETURN abs( v_delta );
+END
+$$ LANGUAGE plpgsql SET search_path TO primmo immutable security DEFINER;
+comment ON FUNCTION f_domain_periode_loyer_diff IS '[ OPERATEUR FUNCTION ] Permet de soustraire 2 periode pour obtenir le nb de mois';
+
+
+
+CREATE OPERATOR + (
+    FUNCTION = f_domain_periode_loyer_add,
+    LEFTARG = domain_periode_loyer, 
+    RIGHTARG = int
+);
+
+CREATE OPERATOR - (
+    FUNCTION = f_domain_periode_loyer_minus,
+    LEFTARG = domain_periode_loyer, 
+    RIGHTARG = int
+);
+
+CREATE OPERATOR - (
+    FUNCTION = f_domain_periode_loyer_diff,
+    LEFTARG = domain_periode_loyer, 
+    RIGHTARG = domain_periode_loyer,
+    COMMUTATOR = -
+);
+
 
 ---
 ---
@@ -40,10 +128,11 @@ CREATE TYPE regularisation_out_type AS (
     value text
 );
 
+CREATE TYPE type_paiement_terme AS enum ( 'ECHOIR', 'ECHU' );
 CREATE TYPE prorata_mode_calcul AS enum ( 'lower', 'upper', 'natural' );
 
-CREATE TYPE type_paiement AS ENUM ( 'V', 'E', 'C', 'N' );
-comment ON TYPE type_paiement IS 'V : Virement, E : Especes, C : Chéque, N : Numérique';
+CREATE TYPE type_paiement AS ENUM ( 'V', 'E', 'C', 'N', 'S' );
+comment ON TYPE type_paiement IS 'V : Virement, E : Especes, C : Chéque, N : Numérique, S : SEPA';
 
 CREATE TYPE type_compte AS ENUM ( 'Propriétaire', 'Gestionnaire' );
 CREATE TYPE type_stockage AS ENUM ( 'Economique', 'Standard', 'Performant', 'Premium' );

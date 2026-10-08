@@ -1,0 +1,67 @@
+GERER EVENT CALENDRIER :
+
+
+
+AJOUTER / MODIFIER VISITE
+
+NEXT :
+	- pg_durable
+	- documents
+	- cloture bail & defaut ....
+	- paiement à echoir ( developpé par defaut en echu )
+	- paiement_defaut_actualiser ( maj hors paiement ) - utile ds le rattrapage des loyeres et pour la maj des periodes via pg_durable
+	- remise sur charge
+	- regul charge partielle ( temporelle, ou par charge )
+
+CREER JOB CALENDAR :
+	- calendar_ rappel paiement caution ( n fois )
+	- calendar_ rappel paiement provisionnement
+	- calendar_ Date Limite Fin Bail
+	- calendar_ Date Limite RBST Caution
+
+CREER JOB EMAIL :
+	- mail_ ENTREE : Bienvenue + PDL + code wifi si existant + dde attestation assurance
+	- mail_ rappel attestation assurance
+ 	- mail_ PERIODIQUE  rappel usages ( wc / lessive / entretient plomberie )  > responsabilité locataire
+ 	- mail_ AR demande congé
+	- mail_ SORTIE- Rappel Ménage
+    - demander recommandation / avis
+ 
+ ENEDIS - API
+      - demander si un PRM est actif ou pas ( savoir s'il a été résilié ) // SGE (Système de Gestion des Échanges),
+       
+ > MAJ IRL auprès de l'insee ( périodicité ? ) FDW
+ > tous les 31 mise a jour des périodes dues
+ > tous les 'date impaye', mise à jour des impayés
+ 
+ 
+ POSTGRES :
+      - Extension de suivi des triggers
+
+CIC /
+	- ICS ( identifiant collecteur sepa )
+	- reconciliation bancaire
+	
+	
+ERP / SOFT Gestion Locative :
+	- BAILLEUR SOCIAUX :
+		- Activinnov :
+			- MROD
+			- DEMATIMMO
+			- RILOC
+			- ENTREELOC
+			- SOLLEE
+			- COCKPIT GEF
+		- Dunforce
+		- Aareon ( Prem'Habitat / PortalImmo Habitat, )
+		-  Sopra / Steria ) Real Estate Software 
+			- ULIS
+			- IKOS
+	- BAILLEUR PRIVE
+		- Septeo
+		- Orisha
+		- Yardi
+		- RealPage
+		- MRI
+
+

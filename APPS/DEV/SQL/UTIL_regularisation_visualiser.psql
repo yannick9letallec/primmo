@@ -1,12 +1,34 @@
 \x
 \pset pager off
 
+\set table_regul regularisation
+\set table_ligne_regul ligne_regularisation
+
 \if :{?id_locataire}
 \else
 
 	\prompt 'Quel est l''ID de la location concernée ?' id_location 
 	
 \endif
+
+\if :{?est_estimation}
+\else
+
+	\prompt 'S''agit t''il d''une estimation ?' est_estimation 
+	
+\endif
+
+\echo :est_estimation
+
+\if :est_estimation
+	\echo 'MAJ des tables pour  l''estimation'
+	\set table_regul regularisation_estimation
+	\set table_ligne_regul ligne_regularisation_estimation
+\endif
+
+\echo :table_regul
+\echo :table_ligne_regul
+\echo \n
 
 
 	-- VUE REGULARISATION
@@ -28,7 +50,7 @@
 		montant_caution - ( total_charges_reelles_individuelles - total_charges_provisionnees ) as "Somme à Rembourser"
 	from location l
 		inner join personas p on p.id = l.fk_personas
-		inner join regularisation r on r.fk_location = l.id
+		inner join :"table_regul" r on r.fk_location = l.id
 		inner join actif a on l.fk_actif = a.id
 		inner join bien b on a.fk_bien = b.id
 	where l.id = :id_location
@@ -42,11 +64,12 @@
 		lr.montant_total as "Montant Global sur Période Locative",
 		lr.montant_individuel as "Montant Individuel sur Période Locative",
 		jsonb_pretty( lr.details ) as Commentaire
-	from ligne_regularisation lr
-		inner join regularisation r on r.id = lr.fk_regularisation
+	from :"table_ligne_regul" lr
+		inner join :"table_regul" r on r.id = lr.fk_regularisation
 		inner join type_charge tc on lr.fk_type_charge = tc.id
 		left outer join charges c on c.fk_type_charge = tc.id and c.fk_location = r.fk_location 
-	where r.fk_location = :id_location and r.id = ( select max(id) from regularisation where fk_location = :id_location );
+	where r.fk_location = :id_location and r.id = ( select max(id) from :"table_regul"
+	 where fk_location = :id_location );
 	
 
 \pset pager on

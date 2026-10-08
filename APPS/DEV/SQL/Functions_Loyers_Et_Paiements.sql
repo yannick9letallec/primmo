@@ -187,6 +187,8 @@ before insert or update on provisionnements_percus
 for each row execute function f_bef_ins_upd_provisionnements_percus();
 
 comment on trigger t_bef_ins_upd_provisionnements_percus ON provisionnements_percus is 'TRIGGER. Trigger qui sert à actualiser, suite à paiement, la table provisionnement / montant_restat_a_percevoir.';
+
+
 --
 -- LOYER_PERCUS
 --
@@ -241,6 +243,7 @@ as $$
 		v_id_caution_percue numeric( 10, 2 );
 		v_id_reservation int;
 		v_reservation_a_reintegrer numeric( 10, 2 );
+		v_paiement_terme type_paiement_terme = ( select paiement_terme from location where id = p_id_location );
 	begin	
 		raise notice '[ T_FONCTION ] : f_aft_ins_loyers_percus';
 		raise notice E'\t  NEW : %', to_jsonb( NEW ); 
@@ -256,10 +259,11 @@ as $$
 			concat_ws( ' ', p.nom, p.prenom ),
 			l.est_caution_percue,
 			l.montant_caution,
-			l.montant_caution - ( select coalesce( sum( cp.montant_percu ), 0 ) from caution_percues cp where fk_location = l.id ) as montant_caution_restant_du
+			l.montant_caution - ( select coalesce( sum( cp.montant_percu ), 0 ) from caution_percues cp where fk_location = l.id ) as montant_caution_restant_du,
+			l.paiement_terme 
 			-- i.id as id_paiement_defaut,
 			-- i.montant_restant_du as paiement_defaut_montant_restant_du  
-		into v_date_fin_bail, v_nom_locataire, v_est_caution_percue, v_caution_initiale, v_caution_solde
+		into v_date_fin_bail, v_nom_locataire, v_est_caution_percue, v_caution_initiale, v_caution_solde, v_paiement_terme 
 		from location l
 		inner join personas p on p.id = l.fk_personas
 		where l.id = new.fk_location;
@@ -267,8 +271,14 @@ as $$
 		-- ( i.est_defaut_cloture is false or i.est_defaut_cloture is null ) 
 		-- left outer join paiement_defaut i on i.fk_location = l.id 
 
-		raise notice E'\t [ INFO ] LOCATAIRE ( nom_locataire : %, v_est_caution_percue : %, v_caution_initiale : %, v_caution_solde : %, v_date_fin_bail : %, id_paiement_defaut : %',
-		 v_nom_locataire, v_est_caution_percue, v_caution_initiale, v_caution_solde, v_date_fin_bail, v_id_paiement_defaut;
+		raise notice E'\t [ INFO ] LOCATAIRE : \n
+			nom_locataire : % \n
+			v_est_caution_percue : % \n
+			v_caution_initiale : % \n
+			v_caution_solde : % \n
+			v_date_fin_bail : % \n
+			id_paiement_defaut : % \n
+			 v_paiement_terme : %', v_nom_locataire, v_est_caution_percue, v_caution_initiale, v_caution_solde, v_date_fin_bail, v_id_paiement_defaut, v_paiement_terme;
 
 		-- gestion de la reservation
 		-- info de reservation eventuelle
@@ -290,8 +300,8 @@ as $$
 		end if;
 
 		-- tant qu'une somme est disponible on essaye de l'affecter
-		raise notice E'\t [ INFO ] [ LOOP START ] PAIEMENT. v_somme_disponible : %', v_somme_disponible;
-		<< paiement_affectation_loop >>
+		raise notice E'\t [ LOOP START ] PAIEMENT. v_somme_disponible : %', v_somme_disponible;
+		<< paiement_affectation >>
 		while v_somme_disponible > 0 loop
 
 			-- infos sur le loyer ( colonne / temporelle )
@@ -313,7 +323,7 @@ as $$
 
 			if not found then
 				raise notice E'\t [ LOOP END ] Toutes les périodes dues sont réglées';
-				exit paiement_affectation_loop;
+				exit paiement_affectation;
 			end if; 
 
 			v_periode_solde = v_loyer_complet - v_loyer_complet_recu;
@@ -400,7 +410,7 @@ as $$
 			raise notice E'\t [ VARS ] v_somme_disponible  : %. \n ---' , v_somme_disponible;
 
 		end loop;
-		raise notice E'\t [ LOOP END ] PAIEMENT';
+		raise notice E'\t [ LOOP END ] << paiement_affectation >>';
 		raise notice E'\t[ VARS ] v_somme_disponible  : %' , v_somme_disponible;
 
 
@@ -441,179 +451,222 @@ returns trigger
 as $$
 	declare
 		v_periode_rcp domain_periode_loyer = extraire_periode_from_date( NEW.ts_date_rcp );
-		v_date_debut_bail date = ( select lower( periode_occupation ) from location where id = NEW.fk_location );
-		v_periode_debut_bail domain_periode_loyer =  extraire_periode_from_date( v_date_debut_bail );
+		v_date_debut_bail date; 
+		v_date_fin_bail date;
+		v_periode_debut_bail domain_periode_loyer;
+		v_periode_fin_bail domain_periode_loyer;
 		v_paiement_defaut_jour_demarrage int = current_setting( 'primmo.paiement_defaut_jour_demarrage' );
-		v_range_paiement_defaut daterange = NULL; --make_date ( extract ( year from p_date_rcp )::int, extract ( month from p_date_rcp )::int, v_paiement_defaut_jour_demarrage );
+		v_type_terme_paiement text = current_setting( 'primmo.type_terme_paiement' );
 		v_defaut_actif_existe boolean = false;
+		v_defaut_est_cloturable boolean = false;
+		v_range_paiement_defaut daterange; --make_date ( extract ( year from p_date_rcp )::int, extract ( month from p_date_rcp )::int, v_paiement_defaut_jour_demarrage );
+		v_defaut_periode_cloture domain_periode_loyer;
+		v_defaut_reste_a_solder numeric( 10, 2 );
 		v_id_paiement_defaut_en_cours int;
 		v_paiement_defaut_encours_max numeric( 10, 2 );
+		v_paiement_defaut_encours_actuel numeric( 10, 2 );
+		v_paiement_defaut_encours_actualise numeric( 10, 2 );
 		v_debut_periode_a_solder domain_periode_loyer;
 		v_fin_periode_a_solder domain_periode_loyer;
 		v_delta_before numeric( 10, 2 );
+		v_delta_max numeric( 10, 2 );
 		v_somme_loyers_attendus numeric( 10, 2 );
 		v_somme_loyers_recus  numeric( 10, 2 );
+		v_paiement_terme type_paiement_terme = ( select paiement_terme from location where id = p_id_location );
 	begin
+		-- [ TODO ] PAiement ECHUY / A ECHOIR
 		raise notice 'T_FONCTION : f_ins_loyers_percus_gerer_paiement_defaut'; 
-		raise notice E'\t NEW : %', to_jsonb( new );
+		raise notice E'\t [ NEW ] : %', to_jsonb( new );
 
-		v_range_paiement_defaut = daterange( make_date ( extract ( year from NEW.ts_date_rcp )::int, extract ( month from NEW.ts_date_rcp )::int, v_paiement_defaut_jour_demarrage ),
-			make_date ( extract ( year from NEW.ts_date_rcp )::int, extract ( month from NEW.ts_date_rcp )::int, lire_dernier_jour_du_mois( NEW.ts_date_rcp ) ), '[]' );
-		raise notice E'\t\t [ VARS ] v_range_paiement_defaut : %', v_range_paiement_defaut;
+		select lower( periode_occupation ), upper( periode_occupation )
+		into v_date_debut_bail, v_date_fin_bail 
+		from location 
+		where id = NEW.fk_location;
 
-		case TG_WHEN
-			when 'BEFORE' then
-				raise notice E'\t WHEN = BEFORE'; -- les defaut sans restant_du seront traité ds le trigger AFTER
+		v_periode_debut_bail = extraire_periode_from_date( v_date_debut_bail );
+		v_periode_fin_bail = extraire_periode_from_date( v_date_fin_bail );
 
-				-- definition de parametre GUC personnalisés , accessible via le trigger after qui repassera ds la meme fonction 
-				PERFORM set_config( 'primmo.debut_periode_a_solder', v_debut_periode_a_solder, true );
-				PERFORM set_config( 'primmo.fin_periode_a_solder', v_fin_periode_a_solder, true );
-				PERFORM set_config( 'primmo.defaut_existe', '?', true );
+		v_range_paiement_defaut = daterange( 
+			make_date( concat( to_char( NEW.ts_date_rcp, 'YYYY-MM-' ), v_paiement_defaut_jour_demarrage ) ) ),
+			make_date ( concat( to_char( NEW.ts_date_rcp, 'YYYY-MM-' ), lire_dernier_jour_du_mois( NEW.ts_date_rcp ) ), 
+			'[]' 
+		);
+		raise notice E'\t [ VARS ] v_range_paiement_defaut : %', v_range_paiement_defaut;
 
-				if NEW.ts_date_rcp <@ v_range_paiement_defaut then
-					raise notice E'\t [ INFO ] RCP paiement IN PERIODE DEFAUT';
-					v_fin_periode_a_solder = v_periode_rcp;
-				elsif NEW.ts_date_rcp < lower( v_range_paiement_defaut ) then
-					raise notice E'\t [ INFO ] RCP paiement HORS PERIODE DEFAUT';
-			
-					if v_periode_rcp = v_periode_debut_bail then 
-						v_fin_periode_a_solder = v_periode_rcp;
-					elsif v_periode_rcp > v_periode_debut_bail then
-						v_fin_periode_a_solder = extraire_periode_from_date( ( new.ts_date_rcp - interval '1 month' ):: date );
-					else
-						raise exception  E'\t [ LOGICAL ERROR ] la v_periode_rcp ne peut etre anatérieure a v_periode_debut_bail';
-					end if;
-				else
-					raise exception  E'\t [ LOGICAL ERROR ] la v_periode_rcp ne peut etre ulterieure a v_range_paiement_defaut';
-				end if;
-				raise notice E'\t\t [ VARS ] v_fin_periode_a_solder : %', v_fin_periode_a_solder;
+		raise notice E'\t [ SELECT ] Recherche de defaut de paiement et informations liées';
+		select id, montant_cumule_maximal, montant_restant_du
+		into v_id_paiement_defaut_en_cours, v_paiement_defaut_encours_max, v_paiement_defaut_encours_actuel
+		from paiement_defaut 
+		where 
+			not est_cloture
+		and
+			fk_location = NEW.fk_location;
 
-				raise notice E'\t [ SELECT ] Recherche de defaut de paiement et informations liées';
-				select id, montant_cumule_maximal  
-				into v_id_paiement_defaut_en_cours, v_paiement_defaut_encours_max 
-				from paiement_defaut 
-				where 
-					not est_cloture
-				and
-					fk_location = NEW.fk_location;
+		if found then	
+			v_defaut_actif_existe = true;
+		end if;
+		raise notice E'\t [ VARS ] v_defaut_actif_existe : %, v_id_paiement_defaut_en_cours : %, v_paiement_defaut_encours_max : %, v_paiement_defaut_encours_actuel : %', v_defaut_actif_existe, v_id_paiement_defaut_en_cours, v_paiement_defaut_encours_max, v_paiement_defaut_encours_actuel; 
 
-				if found then	
-					v_defaut_actif_existe = true;
-				end if;
-				raise notice E'\\tt [ VARS ] v_defaut_actif_existe : %, v_id_paiement_defaut_en_cours : %, v_paiement_defaut_encours_max : %', v_defaut_actif_existe, v_id_paiement_defaut_en_cours, v_paiement_defaut_encours_max;
 
-				raise notice E'\t [ SELECT ] Recherche de debut_periode_a_solder';
-				select periode into v_debut_periode_a_solder
-				from loyers_periodes_reference
-				where 
-					(
-						( loyer_complet_recu is not null and loyer_complet_recu <> loyer_complet ) 
-						OR
-						 loyer_complet_recu is null
-					)
-				and
-					periode <= v_fin_periode_a_solder
-				and
-					fk_location = NEW.fk_location
-				order by id asc limit 1;
-				raise notice E'\t\t [ VARS ] v_debut_periode_a_solder : %', v_debut_periode_a_solder;
-
-				-- calcul du delta avant insertion ( en réintegrant le montant percu, sinon le delta est tjs > 0 )
-				raise notice E'\t [ SELECT ] delta loyers attendus - ( loyers recu + new.montant_percu )';
-				select 
-					sum( loyer_complet ) as somme_loyers_attendus, 
-					coalesce( sum( loyer_complet_recu ), 0.00 ) as somme_loyers_recu,
-					sum( loyer_complet ) - ( coalesce( sum( loyer_complet_recu ), 0.00 ) + NEW.montant_percu ) as encours_paiement_defaut
-				into v_somme_loyers_attendus, v_somme_loyers_recus, v_delta_before
-				from loyers_periodes_reference  
-				where 
-					periode BETWEEN v_debut_periode_a_solder AND v_fin_periode_a_solder 
-				and
-					fk_location = NEW.fk_location
-				group by fk_location;
-				raise notice E'\t\t [ VARS ] v_delta_before : %', v_delta_before;
-
-				raise notice E'\t [ CASE ] sur v_periode_rcp ( % )', v_periode_rcp;
-
-				case v_periode_rcp
-					when v_periode_debut_bail then
-
-						raise notice E'\t\t [ INFO ] IN periode debut bail ( % )', v_periode_debut_bail;
-						
-						<< gestion_defaut >>
-						begin
-							if ( NEW.ts_date_rcp <@ v_range_paiement_defaut ) or ( v_date_debut_bail <@ v_range_paiement_defaut ) then
+		if NEW.ts_date_rcp <@ v_range_paiement_defaut then
+			raise notice E'\t [ INFO ] RCP paiement IN PERIODE DEFAUT';
+			v_fin_periode_a_solder = v_periode_rcp;
+		elsif NEW.ts_date_rcp < lower( v_range_paiement_defaut ) then
+			raise notice E'\t [ INFO ] RCP paiement HORS PERIODE DEFAUT';
 	
-								if  ( v_date_debut_bail <@ v_range_paiement_defaut ) AND ( v_delta_before = 0 ) then
-									exit gestion_defaut;
-								end if;
+			if v_periode_rcp = v_periode_debut_bail OR v_periode_rcp = v_periode_fin_bail then 
+				v_fin_periode_a_solder = v_periode_rcp;
+			elsif v_periode_rcp > v_periode_debut_bail then
+				-- si a terme échu
+				v_fin_periode_a_solder = extraire_periode_from_date( ( new.ts_date_rcp - interval '1 month' ):: date );
+				-- sinon 
+			else
+				raise notice 'v_periode_rcp : %, v_periode_debut_bail : %', v_periode_rcp, v_periode_debut_bail;
+				raise exception  E'\t [ LOGICAL ERROR ] la v_periode_rcp ne peut etre anatérieure a v_periode_debut_bail';
+			end if;
+		else
+			raise exception  E'\t [ LOGICAL ERROR ] la v_periode_rcp ne peut etre ulterieure a v_range_paiement_defaut';
+		end if;
+		raise notice E'\t [ VARS ] v_fin_periode_a_solder : %', v_fin_periode_a_solder;
 
--- GESTION DEFAUT
-							if not v_defaut_actif_existe then
+		raise notice E'\t [ VARS ] v_defaut_actif_existe : %, v_id_paiement_defaut_en_cours : %, v_paiement_defaut_encours_max : %', v_defaut_actif_existe, v_id_paiement_defaut_en_cours, v_paiement_defaut_encours_max;
 
-								raise notice E'\t\t [ INSERT ] Defaut paiement ...';
-								insert into paiement_defaut  ( fk_location, montant_cumule_maximal, montant_restant_du, ts_periode_debut ) values 
-								( NEW.fk_location, v_somme_loyers_attendus, v_delta_before, v_debut_periode_a_solder ) 
-								returning id into v_id_paiement_defaut_en_cours;
-								raise notice E'\t\t [ VARS ] v_id_paiement_defaut_en_cours : %', v_id_paiement_defaut_en_cours;
+		raise notice E'\t [ SELECT ] Recherche de debut_periode_a_solder';
+		raise notice E'\t [ VARS ] v_fin_periode_a_solder : %, fk_location : %', v_fin_periode_a_solder, NEW.fk_location;
+		select periode into v_debut_periode_a_solder
+		from loyers_periodes_reference
+		where 
+			(
+				( loyer_complet_recu is not null and loyer_complet_recu <> loyer_complet ) 
+				OR
+				 loyer_complet_recu is null
+			)
+		and
+			periode <= v_fin_periode_a_solder
+		and
+			fk_location = NEW.fk_location
+		order by id asc limit 1;
+		raise notice E'\t [ VARS ] v_debut_periode_a_solder : %, FOUND : %', v_debut_periode_a_solder, FOUND;
 
-							else
+		-- calcul du delta avant insertion ( en réintegrant le montant percu, sinon le delta est tjs > 0 )
+		raise notice E'\t [ SELECT ] delta loyers attendus - ( loyers recu + new.montant_percu )';
+		if not v_defaut_actif_existe then
 
-								raise notice E'\t\t [ UPDATE ] Defaut paiement ( % )', v_id_paiement_defaut_en_cours;
-								update paiement_defaut  set montant_cumule_maximal = greatest( montant_cumule_maximal, v_delta_before ), 
-									montant_restant_du = montant_restant_du - NEW.montant_percu
-								where id = v_id_paiement_defaut_en_cours;
-								raise notice E'\t\t [ VARS ] v_id_paiement_defaut_en_cours : %', v_id_paiement_defaut_en_cours;
+			select 
+				sum( loyer_complet ) as somme_loyers_attendus, 
+				coalesce( sum( loyer_complet_recu ), 0.00 ) as somme_loyers_recu,
+				sum( loyer_complet ) - ( coalesce( sum( loyer_complet_recu ), 0.00 ) + NEW.montant_percu ) as encours_paiement_defaut
+			into v_somme_loyers_attendus, v_somme_loyers_recus, v_delta_before
+			from loyers_periodes_reference  
+			where 
+				periode BETWEEN v_debut_periode_a_solder AND v_fin_periode_a_solder 
+			and
+				fk_location = NEW.fk_location
+			group by fk_location;
 
-							end if;
+		else 
 
-							raise notice E'\t [ UPDATE ] Defaut loyers_periodes_reference ...';
-							update loyers_periodes_reference set est_periode_en_paiement_defaut = true 
-							where 
-								periode BETWEEN v_debut_periode_a_solder AND v_fin_periode_a_solder
-							and
-								fk_location = NEW.fk_location;
-							raise notice E'\t\t [ OK ]'; 
--- FIN GESTION
+			select 
+				sum( loyer_complet ) as somme_loyers_attendus, 
+				coalesce( sum( loyer_complet_recu ), 0.00 ) as somme_loyers_recu,
+				( sum( loyer_complet ) - ( coalesce( sum( loyer_complet_recu ), 0.00 ) ) )  as encours_paiement_defaut
+			into v_somme_loyers_attendus, v_somme_loyers_recus, v_delta_before
+			from loyers_periodes_reference  
+			where 
+				periode BETWEEN v_debut_periode_a_solder AND v_fin_periode_a_solder 
+			and
+				fk_location = NEW.fk_location
+			group by fk_location;
+
+		end if;
+		raise notice E'\t [ VARS ]  v_somme_loyers_attendus : %, v_somme_loyers_recus : %, v_delta_before : %',  v_somme_loyers_attendus, v_somme_loyers_recus, v_delta_before;
+
+		if ( NEW.ts_date_rcp > v_date_fin_bail ) AND ( v_somme_loyers_attendus IS NOT DISTINCT FROM v_somme_loyers_recus ) then
+			raise exception E'\t [ LOGICAL ERROR ] Le paiement des loyers est à jour. Aucun paiement attendu'; 
+		end if;
+
+			-- [ !! ] block crée pour isoler le snipppet a suivre et surtout pouvoir en sortir
+			<< gestion_defaut >>
+			begin
+				IF ( NEW.ts_date_rcp <@ v_range_paiement_defaut )
+					OR ( v_date_debut_bail <@ v_range_paiement_defaut ) 
+					OR ( v_debut_periode_a_solder <> v_periode_rcp )
+				then
+					raise notice E'\t [ CODE BLOCK 	<< gestion_defaut >>';
+
+					if  ( v_date_debut_bail <@ v_range_paiement_defaut ) AND NOT v_defaut_actif_existe AND ( v_delta_before = 0 ) then
+						raise notice E'\t [ EDGE CASE ] date_debut_bail IN defaut, pas de defaut en cours et delta = 0 ( pas de defaut si le defaut est de nature temporelle.'; 
+						exit gestion_defaut;
+					end if;
+
+					-- GESTION DEFAUT
+					if not v_defaut_actif_existe then
+
+						raise notice E'\t [ INSERT ] Defaut paiement ...';
+						insert into paiement_defaut  ( fk_location, montant_cumule_maximal, montant_restant_du, ts_periode_debut ) values 
+						( NEW.fk_location, v_somme_loyers_attendus, v_delta_before, v_debut_periode_a_solder ) 
+						returning id into v_id_paiement_defaut_en_cours;
+						raise notice E'\t [ VARS ] v_id_paiement_defaut_en_cours : %', v_id_paiement_defaut_en_cours;
+
+						raise notice E'\t [ INFO ] MAJ immédiate du defaut si cloturable ?';
+						if v_delta_before = 0 then
+							raise notice E'\t [ INFO ] OK. Defaut cloturable.';
+
+							update paiement_defaut set 
+								ts_periode_fin = v_fin_periode_a_solder,
+								est_cloture = true
+							where id = v_id_paiement_defaut_en_cours;
+
+						else
+							raise notice E'\t [ INFO ] KO. Defaut non cloturable';
 						end if;
-					end;
 
-					when v_debut_periode_a_solder then
-						raise notice E'\t\t [ INFO ] IN debut_periode_a_solder ( % )', v_debut_periode_a_solder;
 					else
-						raise notice E'\t\t [ INFO ] IN v_periode_rcp ( % ) > debut_periode_a_solder ( % )', v_periode_rcp, v_debut_periode_a_solder; 
-				end case;	
 
+						v_delta_max = greatest( v_paiement_defaut_encours_max, ( v_somme_loyers_attendus - v_somme_loyers_recus ) );
+						v_defaut_reste_a_solder = ( v_somme_loyers_attendus - v_somme_loyers_recus ); 
+						v_paiement_defaut_encours_actualise = v_defaut_reste_a_solder - NEW.montant_percu; 
+						raise notice E'\t [ VARS ] v_delta_max : %, v_defaut_reste_a_solder  : %, v_delta_before : %, v_paiement_defaut_encours_actuel : %, v_paiement_defaut_encours_actualise : %', v_delta_max, v_defaut_reste_a_solder, v_delta_before, v_paiement_defaut_encours_actuel, v_paiement_defaut_encours_actualise;
 
-			when 'AFTER' then
-				raise notice E'\t WHEN = AFTER';
-				-- call location_gerer_paiement_defaut(  new.fk_location, new.ts_date_rcp );
-				null;
+						if v_paiement_defaut_encours_actualise = 0 then
+							raise notice E'\t [ INFO ] v_defaut_reste_a_solder = 0';  
+							v_defaut_est_cloturable = true;
+							v_defaut_periode_cloture = v_periode_rcp;
+							raise notice E'\t [ VARS ] v_defaut_est_cloturable : %, v_defaut_periode_cloture : %', v_defaut_est_cloturable, v_defaut_periode_cloture;
+						end if; 
 
+						raise notice E'\t [ UPDATE ] Defaut paiement ( % )', v_id_paiement_defaut_en_cours;
+						update paiement_defaut set 
+							montant_cumule_maximal = v_delta_max, 
+							montant_restant_du = v_paiement_defaut_encours_actualise,
+							ts_periode_fin = v_defaut_periode_cloture,
+							est_cloture = v_defaut_est_cloturable 
+						where id = v_id_paiement_defaut_en_cours;
+						raise notice E'\t [ VARS ] v_id_paiement_defaut_en_cours : %', v_id_paiement_defaut_en_cours;
 
-			when 'INSTEAD OF' then
-				raise exception E'\t WHEN = INSTEAD OF';
-				null;
-		end case;
+					end if;
+
+					raise notice E'\t [ UPDATE ] Defaut loyers_periodes_reference ...';
+					update loyers_periodes_reference set est_periode_en_paiement_defaut = true 
+					where 
+						periode BETWEEN v_debut_periode_a_solder AND v_fin_periode_a_solder
+					and
+						fk_location = NEW.fk_location;
+					raise notice E'\t [ OK ]'; 
+				-- FIN GESTION
+				end if;
+			end gestion_defaut;
 	
 		return new;	
 	end
 $$ language plpgsql set search_path to primmo set plpgsql.extra_warnings to 'all' SET plpgsql.extra_errors = 'all' security definer strict;
 comment on function f_ins_loyers_percus_gerer_paiement_defaut is 'T_FUNCTION. Gere les defaut de paiement. Appelée BEFORE & AFTER insert sur loyer_percus.';
 
-
 drop trigger IF EXISTS t_20_bef_ins_loyers_percus ON loyers_percus;
 create or replace trigger t_20_bef_ins_loyers_percus 
 before insert on loyers_percus
 for each row execute function f_ins_loyers_percus_gerer_paiement_defaut();
-comment on trigger t_20_bef_ins_loyers_percus ON loyers_percus is E'TRIGGER. 2nd sur loyers_percu : objectif gerer le concept d''impayé';
-
-drop trigger IF EXISTS t_20_aft_ins_loyers_percus ON loyers_percus;
-create or replace trigger t_20_aft_ins_loyers_percus 
-after insert on loyers_percus
-for each row execute function f_ins_loyers_percus_gerer_paiement_defaut();
-comment on trigger t_20_aft_ins_loyers_percus ON loyers_percus is E'TRIGGER. 2nd sur loyers_percu : objectif gerer le concept d''impayé';
-
+comment on trigger t_20_bef_ins_loyers_percus ON loyers_percus is E'BEF_TRIGGER. 2nd sur loyers_percu : Gère la création des defaut et la maj initiale des defaut';
 
 --
 -- LOYERS PERIODES REFERENCE
@@ -709,7 +762,7 @@ AS $$
 			when 'S' then
 				p_nb_jours = extract( day from p_d );
 			else
-				raise debug '[ STRANGE ] Ne devrait jamais arriver'; 	
+				raise exception '[ STRANGE ] Type prorata inconnu ( % ). Ne devrait jamais arriver', p_type_prorata 	; 	
 				null;
 		end case;
 	END
@@ -734,25 +787,39 @@ $$
 
 		v_nb_jours = calcul_nb_jours_prorata( p_date, p_type_prorata );
 
-		raise notice 'v_date : %, v_mode_prorata : %, v_type_prorata : %, p_montant_initial : %, nb_jours : %', p_date date, v_mode_prorata, p_type_prorata text, p_montant_initial, v_nb_jours;
-
-		case v_mode_prorata
-			when 'lower' then
-				v_montant_prorata = floor( ( p_montant_initial / v_nb_jours_mois ) * v_nb_jours );
-			when 'upper' then
-				v_montant_prorata = ceil( ( p_montant_initial / v_nb_jours_mois ) * v_nb_jours );
-			when 'none' then
-				v_montant_prorata = ( p_montant_initial / v_nb_jours_mois ) * v_nb_jours;
-			else
-				raise exception 'NE DEVRAIT JAMAIS ARRIVER';
-				null;
-		end case;
+		raise notice E'\t [ VARS ] v_date : %, v_mode_prorata : %, v_type_prorata : %, p_montant_initial : %, nb_jours : %', p_date date, v_mode_prorata, p_type_prorata text, p_montant_initial, v_nb_jours;
+		RAISE NOTICE E'\t [ INTROSPECT ] calcul = % ; montant = % ; jours_mois = % ; jours = %',
+			(p_montant_initial / v_nb_jours_mois) * v_nb_jours,
+			pg_typeof(p_montant_initial),
+			pg_typeof(v_nb_jours_mois),
+			pg_typeof(v_nb_jours);
 		
+		if lire_dernier_jour_du_mois( p_date ) = extract( day from p_date ) then
+			v_montant_prorata = ( p_montant_initial / v_nb_jours_mois ) * v_nb_jours;
+		else 
+			case v_mode_prorata
+				when 'lower' then
+					raise notice E'\t [ INFO ] LOWER ...';
+					v_montant_prorata =  floor( (  p_montant_initial / v_nb_jours_mois ) * v_nb_jours );
+				when 'upper' then
+					raise notice E'\t [ INFO ] UPPER ...';
+					v_montant_prorata = ceil( ( p_montant_initial / v_nb_jours_mois ) * v_nb_jours );
+				when 'none' then
+					raise notice E'\t [ INFO ] NONE ...';
+					v_montant_prorata = ( p_montant_initial / v_nb_jours_mois ) * v_nb_jours;
+				else
+					raise notice E'\t [ INFO ] INCONNU / ERREUR ...';
+					raise exception 'NE DEVRAIT JAMAIS ARRIVER';
+					null;
+			end case;
+		end if;
+
 		return v_montant_prorata ;
 	END
 $$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER strict IMMUTABLE;
 COMMENT ON FUNCTION calculer_prorata IS 'HELPER FUNCTION. Calcule le prorata à appliquer au loyer Utile à l''arrivée et à la sortie du locataire.';
-select calculer_prorata( '2026-08-27','S', 15.00 );
+select calculer_prorata( '2025-11-29','S', 470.00 );
+select calculer_prorata( '2024-02-29', 'S', 350.00 );
 
 
 DROP procedure IF EXISTS location_mettre_a_jour_periode_dues ( int ) CASCADE;
@@ -778,30 +845,164 @@ call location_mettre_a_jour_periode_dues ( 26 );
 
 
 DROP procedure IF EXISTS location_actualiser_paiement_defaut ( int, date ) CASCADE;
-CREATE OR REPLACE procedure location_actualiser_paiement_defaut ( p_id_location int, p_date_reference date default current_date )
+CREATE OR REPLACE procedure location_actualiser_paiement_defaut ( p_id_location int, p_date_arret date default current_date )
 AS $$
 	declare
-		v_jour_paiement_defaut int = ( select current_setting( 'primmo.paiement_defaut_jour_demarrage', true ) );
-		v_date_pour_paiement_defaut date = ( select to_date( to_char( p_date_reference, 'YYYY-MM' ) || '-' || v_jour_paiement_defaut , 'YYYY-MM-DD' ) );
-		v_periode domain_periode_loyer = ( select extraire_periode_from_date( p_date_reference )  );
+		v_jour_paiement_defaut int = current_setting( 'primmo.paiement_defaut_jour_demarrage', true );
+		v_date_pour_paiement_defaut date = ( select to_date( to_char( p_date_arret, 'YYYY-MM' ) || '-' || v_jour_paiement_defaut , 'YYYY-MM-DD' ) );
+		v_paiement_defaut_range daterange = daterange( v_date_pour_paiement_defaut, make_date ( extract ( year from p_date_arret )::int, extract ( month from p_date_arret )::int, lire_dernier_jour_du_mois( p_date_arret ) ) );
+		v_periode domain_periode_loyer = extraire_periode_from_date( p_date_arret );
+		v_somme_loyers_attendus numeric( 10, 2 );
+		v_somme_loyers_recus  numeric( 10, 2 );
+		v_delta  numeric( 10, 2 );
+		v_defaut_actif_existe boolean = false;
+		v_id_paiement_defaut_en_cours int;
+		v_ts_periode_debut_defaut domain_periode_loyer; 
+		v_paiement_defaut_encours_max numeric( 10, 2 );
+		v_paiement_defaut_encours_actuel numeric( 10, 2 );
+		v_paiement_terme type_paiement_terme = ( select paiement_terme from location where id = p_id_location );
+		v_periode_debut_bail domain_periode_loyer = extraire_periode_from_date( ( select lower( periode_occupation ) from location where id = p_id_location ) ); 
+		v_row_count int;
+		v_ts_periode_debut_ultime domain_periode_loyer; 
 	BEGIN
 		raise notice 'PROCEDURE : location_actualiser_paiement_defaut';
 
-		if p_date_reference >= v_date_pour_paiement_defaut then
-			raise notice 'date courante > jour paiement_defaut. Ttes les periodes dues st considérées en impayée si loyer est absent'; 
-			update loyers_periodes_reference lpr set est_periode_en_paiement_defaut = not est_periode_reglee
-				where lpr.fk_location = p_id_location and periode <= v_periode; 
-					
+		raise notice E'\t [ CASE ] Gestion du terme paiement ECHOIR / ECHU';
+		raise notice E'\t [ VAR ] v_paiement_terme : %, v_paiement_defaut_range : %', v_paiement_terme, v_paiement_defaut_range;
+		case
+			when v_paiement_terme = 'ECHOIR' then
+					if p_date_arret <@ v_paiement_defaut_range then
+						null;
+					else
+						v_periode = v_periode - 1;
+					end if;
+			when v_paiement_terme = 'ECHU' then
+					if p_date_arret <@ v_paiement_defaut_range then
+						v_periode = v_periode - 1;
+					else
+						v_periode = v_periode - 2;
+					end if;
+		end case;
+
+		raise notice E'\t [ SELECT ] Recherche de defaut de paiement et informations liées';
+		select id, ts_periode_debut, montant_cumule_maximal, montant_restant_du
+		into v_id_paiement_defaut_en_cours, v_ts_periode_debut_defaut, v_paiement_defaut_encours_max, v_paiement_defaut_encours_actuel
+		from paiement_defaut 
+		where 
+			not est_cloture
+		and
+			fk_location = p_id_location;
+
+		if found then	
+			v_defaut_actif_existe = true;
 		else
-			raise notice 'date courante < jour paiement_defaut. Ttes les periodes dues a partir du mois précédent st considérées en impayée si loyer est absent';
-			update loyers_periodes_reference lpr set est_periode_en_paiement_defaut = not est_periode_reglee
-				where lpr.fk_location = p_id_location and periode < v_periode;
+			raise notice E'\t [ INFO ] Recherche dernier defaut cloturé';
+			select ts_periode_fin
+			into v_ts_periode_debut_defaut
+			from paiement_defaut 
+			where 
+				est_cloture
+			and
+				fk_location = p_id_location 
+			order by id desc limit 1;
 		end if;
+
+		v_ts_periode_debut_ultime = coalesce( v_ts_periode_debut_defaut, v_periode_debut_bail );
+
+		raise notice E'\t [ VARS PAIEMENT DEFAUT ] \n
+			\t\t v_defaut_actif_existe : % \n
+			\t\t v_id_paiement_defaut_en_cours : % \n
+			\t\t v_paiement_defaut_encours_max : % \n
+			\t\t v_paiement_defaut_encours_actuel : % \n
+			\t\t v_ts_periode_debut_defaut : % \n
+			\t\t v_ts_periode_debut_ultime : %', v_defaut_actif_existe, v_id_paiement_defaut_en_cours, v_paiement_defaut_encours_max, v_paiement_defaut_encours_actuel, v_ts_periode_debut_defaut, v_ts_periode_debut_ultime; 
+
+		raise notice E'\t [ SELECT ] Recherche des données de paiement. Notamment un delta entre loyer attendus et recus';
+		select 
+			sum( loyer_complet ) as somme_loyers_attendus, 
+			coalesce( sum( loyer_complet_recu ), 0.00 ) as somme_loyers_recu,
+			( sum( loyer_complet ) - ( coalesce( sum( loyer_complet_recu ), 0.00 ) ) )  as encours_paiement_defaut
+		into v_somme_loyers_attendus, v_somme_loyers_recus, v_delta
+		from loyers_periodes_reference  
+		where 
+			periode BETWEEN v_ts_periode_debut_ultime AND v_periode 
+		and
+			fk_location = p_id_location
+		group by fk_location;
+		raise notice E'\t [ VARS FINANCE ]  \n
+		\t\t v_somme_loyers_attendus : % \n
+		\t\t v_somme_loyers_recus : % \n
+		\t\t v_delta : %', v_somme_loyers_attendus, v_somme_loyers_recus, v_delta;
+
+
+
+		if v_defaut_actif_existe then	
+			raise notice E'\t [ IF ] DEFAUT EXISTE';
+
+			if v_delta = 0 then 
+				raise notice E'\t [ IF ] DELTA = 0 // ';
+				raise exception E'\t [ LOGICAL ERROR ] Un delta = 0 impossible ds l''actualisation, un paiement a forcémment généré une mise à zéro, donc cloture du defaut et maj au moment du paiement. ';
+
+			else
+				raise notice E'\t [ ELSE ] DELTA != 0';
+				raise notice E'\t [ UPDATE ] paiement_defaut';
+				update paiement_defaut set
+					montant_cumule_maximal = greatest( montant_cumule_maximal, v_delta ),
+					montant_restant_du = v_delta
+				where id = v_id_paiement_defaut_en_cours;
+
+			end if;
+
+		else 	
+			raise notice E'\t [ ELSE ] DEFAUT NOT EXISTE';
+
+			if v_delta = 0 then 
+				raise notice E'\t [ IF ] DELTA = 0';
+				raise notice E'\t [ NOOP ] Returning ...';
+				return;
+
+			else	
+				raise notice E'\t [ ELSE ] DELTA != 0';
+
+				raise notice E'\t [ SELECT ] premiere periode en defaut ds loyers_periodes_reference';
+				select periode into v_ts_periode_debut_ultime
+				from loyers_periodes_reference
+				where 
+					(
+						( loyer_complet_recu is not null and loyer_complet_recu <> loyer_complet ) 
+						OR
+						 loyer_complet_recu is null
+					)
+				and
+					periode <= v_periode
+				and
+					fk_location = p_id_location
+				order by id asc limit 1;
+	
+				raise notice E'\t [ VARS ] v_ts_periode_debut_ultime : %, FOUND : %', v_ts_periode_debut_ultime, FOUND;
+	
+				raise notice E'\t [ INSERT ] CREATION DEFAUT ...';
+				insert into paiement_defaut ( fk_location, ts_periode_debut, montant_cumule_maximal, montant_restant_du ) values
+				( p_id_location, v_ts_periode_debut_ultime, v_delta, v_delta ) returning id into v_id_paiement_defaut_en_cours;
+				raise notice E'\t [ INFO ] DEFAUT CREEE : %', v_id_paiement_defaut_en_cours;
+
+			end if;
+
+		end if;
+
+		raise notice E'\t [ UPDATE ] loyers_periodes_reference ( v_ts_periode_debut_defaut : %, v_periode : % )', v_ts_periode_debut_defaut, v_periode; 
+		update loyers_periodes_reference set
+			est_periode_en_paiement_defaut = true
+		where 
+			periode BETWEEN v_ts_periode_debut_ultime AND v_periode
+		and
+			fk_location = p_id_location;
+
 	END
 $$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER;
-COMMENT ON procedure location_actualiser_paiement_defaut  IS E'HELPER FUNCTION. Meca 1 : Mets à  jour les periodes dues, et les periodes en impayé ds la table loyers_periodes_reference ). \n
-	A terme, un autre MECA doit exister via pg_durable ( cron schedule )';
-call location_actualiser_paiement_defaut ( 9 );
+COMMENT ON procedure location_actualiser_paiement_defaut  IS E'HELPER FUNCTION. Meca 1 : Mets à  jour les defaut de pai ement et les periodes en impayé ( table loyers_periodes_reference ). \n
+	Appelable dircetement ou via pg_durable ( cron schedule )';
+-- call location_actualiser_paiement_defaut ( 9 );
 
 
 DROP procedure IF EXISTS location_gerer_paiement_defaut( int, date ) CASCADE;

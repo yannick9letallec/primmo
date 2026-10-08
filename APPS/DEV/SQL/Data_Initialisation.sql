@@ -364,7 +364,7 @@ INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, peri
 
 -- Chicheri -- Caution versée en plusieurs fois
 INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, date_depart_reelle, loyer_hc, montant_caution, caution_nb_versement_initial, loyer_charges, montant_caution_restituee, note ) VALUES 
-( 27, 7, 3, 2, '[2025-07-18,2026-09-01]'::daterange, '2026-08-31', 340, 680, 2, 50, NULL, 'Locataire exemplaire.' ); 
+( 27, 7, 3, 2, '[2025-07-18,2026-09-01]'::daterange, '2026-08-31', 340, 680, 2, 50, 0, 'Locataire exemplaire.' ); 
 
 -- Séverin
 INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, note ) VALUES
@@ -631,8 +631,8 @@ INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance,
 ( 'Mme', 'caution', 'Fonctionnaire ARS / Ingé Chef Service Sanitaire', 'Françoise', 'Moraguez', NULL, null, null, DEFAULT, '');
 INSERT INTO location ( fk_personas, fk_actif, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement_initial, loyer_charges, montant_caution_restituee, note ) VALUES
 ( 73, 26, 1, '[2026-09-27,]'::daterange, 365, 350, default, 15, NULL, 'Tx réalisés en urgence pour permettre une entrée ASAP cause démarrage apprentissage qqes jours après. ( peinture totale mur et plafond. NEUF : plaque vitro 2 feux, mitigeur, hotte. Réfection des joints de cuisine. Reste les plaintes et chambranles en état d''usage.  EDLE : J. Sabau. Porte coursive endommagée le 01/10/2026.' );
--- INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
--- ( 61, '2026-09-12', '[2026-09-01,2027-09-01]',  NULL, NULL, 'Crédit Mutuel', 'contrat habitation n° BF8371455.' );
+INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
+( 61, '2026-10-02', '[2026-09-01,2027-08-31]',  NULL, NULL, 'Matmut', 'No Souscripteur : 980 0035 93529 S 8F. Contrat Habitation Matmut Etudiants no 8F' );
 
 
 ALTER TABLE charges DISABLE TRIGGER ALL;
