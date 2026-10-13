@@ -4,7 +4,7 @@
  * 	
  * LISTE :
  * 		lire_dernier_jour_du_mois( date )
- * 		lire_dernier_jour_du_mois( domain_periode_loyer  )
+ * 		lire_dernier_jour_du_mois( periode_locative  )
  * 		num_to_words_lang
  * 		assurance_attestation_email_remplir
  * 		date_to_cron
@@ -29,8 +29,8 @@ return extract( day from
  SELECT lire_dernier_jour_du_mois( DATE'2026-02-15' );
 
 
-DROP FUNCTION IF EXISTS lire_dernier_jour_du_mois( domain_periode_loyer ) CASCADE;
-CREATE OR REPLACE FUNCTION lire_dernier_jour_du_mois( d domain_periode_loyer ) 
+DROP FUNCTION IF EXISTS lire_dernier_jour_du_mois( periode_locative ) CASCADE;
+CREATE OR REPLACE FUNCTION lire_dernier_jour_du_mois( d periode_locative ) 
 RETURNS int 
 language sql 
 SET search_path TO primmo 
@@ -39,7 +39,7 @@ strict
 return extract( day from 
 		to_date( d, 'YYYY-MM-DD' ) + interval '1 month' - interval '1 day' 
 	)::int;
- SELECT lire_dernier_jour_du_mois( '2026_07'::domain_periode_loyer );
+ SELECT lire_dernier_jour_du_mois( '2026_07'::periode_locative );
 
 
 DROP FUNCTION IF EXISTS num_to_words_lang( numeric, TEXT, text ) CASCADE;
@@ -211,7 +211,7 @@ COMMENT ON FUNCTION get_infos_bailleur IS 'FUNCTION. A partir de l''id de l''act
 
 DROP FUNCTION IF EXISTS extraire_periode_from_date( date ) CASCADE;
 CREATE OR REPLACE FUNCTION extraire_periode_from_date( p_date date )
-RETURNS domain_periode_loyer AS $$
+RETURNS periode_locative AS $$
 	BEGIN
 		raise notice 'FONCTION : extraire_periode_from_date';
 

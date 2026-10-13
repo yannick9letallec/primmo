@@ -182,7 +182,7 @@ RETURNS TRIGGER as $$
  #variable_conflict use_variable
  
  DECLARE
-	v_periode domain_periode_loyer;
+	v_periode periode_locative;
 	v_periode_numero int = 1;
 	est_periode_due boolean; -- true for the 1st loop run / only var to be resolved by the compiler directive
 	v_est_prorata boolean = false; -- true for the 1st loop run
@@ -204,8 +204,8 @@ RETURNS TRIGGER as $$
 	while v_start_date <= v_end_date loop
 		raise notice 'START LOOP'; 
 
-		v_periode = ( select to_char( v_start_date, 'YYYY_MM' ) )::domain_periode_loyer;
-		v_date_fin_periode = ( select to_date( v_periode || '_' || lire_dernier_jour_du_mois( v_periode::domain_periode_loyer ), 'YYYY-MM-DD' ) );
+		v_periode = ( select to_char( v_start_date, 'YYYY_MM' ) )::periode_locative;
+		v_date_fin_periode = ( select to_date( v_periode || '_' || lire_dernier_jour_du_mois( v_periode::periode_locative ), 'YYYY-MM-DD' ) );
 
 		-- pour le premier mois ( prorata ? )
 		if ( v_start_date = v_date_debut_bail ) OR ( v_start_date = ts_date_mise_en_service ) then
@@ -300,7 +300,7 @@ RETURNS TRIGGER as $$
  DECLARE
 	date_fin_bail date = ( select upper( new.periode_occupation ) );
 	date_fin_bail_reelle date = ( select coalesce( new.date_liberation_paiement, upper( new.periode_occupation ) ) );
-	p_periode domain_periode_loyer = ( select extraire_periode_from_date( date_fin_bail_reelle ) );
+	p_periode periode_locative = ( select extraire_periode_from_date( date_fin_bail_reelle ) );
 	p_loyer_complet numeric( 10, 2 ); 
 	p_loyer_hc numeric( 10, 2 ); 
 	p_loyer_charges numeric( 10, 2 );

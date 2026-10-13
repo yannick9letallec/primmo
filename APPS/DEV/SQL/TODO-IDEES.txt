@@ -5,6 +5,7 @@ GERER EVENT CALENDRIER :
 AJOUTER / MODIFIER VISITE
 
 NEXT :
+	- location - en point_de_vigilance ( n )
 	- pg_durable
 	- documents
 	- cloture bail & defaut ....
