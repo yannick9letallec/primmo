@@ -139,7 +139,7 @@ CREATE TYPE type_stockage AS ENUM ( 'Economique', 'Standard', 'Performant', 'Pre
 CREATE TYPE type_provisionnement AS ENUM ( 'a_priori', 'a_posteriori', 'arriere' );
 CREATE TYPE denomination AS ENUM ( 'Mr', 'Melle', 'Mme', 'Org', 'Sté', 'SAS', 'SASU', 'SARL', 'EURL', 'SCI' );
 -- ENUM Limit : note ?
-CREATE TYPE app_role AS ENUM ( 'locataire', 'proprietaire', 'caution', 'gestionnaire', 'tutorat', 'curatorat', 'prestataire', 'commercial' );
+CREATE TYPE app_role AS ENUM ( 'locataire', 'proprietaire', 'caution', 'gestionnaire', 'tutorat', 'curatorat', 'prestataire', 'commercial', 'autre', 'UDAF', 'CAF', 'VISALE', 'FSI', 'GLI' );
 
 CREATE TYPE personas_small AS (
 	denomination denomination, 

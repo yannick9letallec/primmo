@@ -211,10 +211,10 @@ INSERT INTO actif ( label, fk_bien, surface, est_a_assurer, adresse, PDL, note )
 ( 'Appt 2', 3, 43, TRUE, '38 rue Grande, Apt 2, 36 800 Saint Gaultier', '17608393605360', 'T2 - Dans la tour, au premier palier.' ),
 ( 'Appt B', 3, 29, TRUE, '38 rue Grande, Apt B, 36 800 Saint Gaultier', '17635166398007', 'T1 - Ex projet Air B''n''B. Situé au dessus de l''ancienne bouquinerie. ELEC + combles + commun + boutique' ),
 ( 'Appt 3', 3, 36, TRUE, '38 rue Grande, Apt 3, 36 800 Saint Gaultier', '17608538323128', 'DUPLEX. Dans la tour, au premier palier.' ),
-( 'Appt 4', 3, 36, TRUE, '38 rue Grande, Apt 4, 36 800 Saint Gaultier', default, 'Au RDC, dans le bâtiment côté jardin.' ),
+( 'Appt 4', 3, 36, TRUE, '38 rue Grande, Apt 4, 36 800 Saint Gaultier', '17608827758701', 'Au RDC, dans le bâtiment côté jardin.' ),
 ( 'Appt 6', 3, 40, TRUE, '38 rue Grande, Apt 6, 36 800 Saint Gaultier', '17608972476568', 'T3 - 1er logement situé sous les combles, côté jardin. Combles ayant servies d''atelier' ),
 ( 'Commerce 1', 3, 36, TRUE, '38 rue Grande, MMA, 36 800 Saint Gaultier', default, 'MMA ...' ),
-( 'Commerce 2', 3, 30, TRUE, '36 rue Grande 36 800 Saint Gaultier', default, 'Ex bouquinerie. Située au 36 rue Grande ... ELEC à individualiser ( actuellement prise sur l''appt B. LINKY et ligne à créer.' );
+( 'Commerce 2', 3, 30, TRUE, '36 rue Grande 36 800 Saint Gaultier', '17635166398007', 'Ex bouquinerie. Située au 36 rue Grande ... ELEC à individualiser ( actuellement prise sur l''appt B. LINKY et ligne à créer.' );
 
 INSERT INTO actif ( label, fk_bien, surface, est_a_assurer, adresse, note ) VALUES 
 ( 'Garage 1', 3, 20, FALSE, 'rue du centre, Garage 1, 36 800 Saint Gaultier', '' ),
@@ -263,7 +263,8 @@ INSERT INTO reservation_percues ( id, fk_actif, denomination_reservataire, ts_da
 (7, 34, 'Guellaff Laurent', '2025-12-17', DEFAULT,  50.00, true, 'Mari de Mme Gaillard ( locataire Garage 2 / St. G ).'),
 (8, 47, 'Attoumane Abdallah', '2025-12-15', DEFAULT,  100.00, true, 'Ancien gardien / surveillant pénitenciaire. Reconvertino chauffeur PL ( eventuellement international ) 5 ans ds la même société, exclusivité" en contrepartie du financement du permis.'),
 (9, 1, 'Naimi Chaima', '2026-07-05', DEFAULT,  100.00, true, 'Equipière Mc Do La Ville Aus Dames.'),
-(10, 1, 'Perroux David', '2026-08-06', DEFAULT,  100.00, true, 'Militaire détaché à Rosnay.');
+(10, 27, 'Perroux David', '2026-08-06', DEFAULT,  100.00, true, 'Militaire détaché à Rosnay.'),
+(11, 7, 'DURAND Tony', '2026-10-17', DEFAULT,  100.00, true, 'Apprenti tourneur / fraiseur. Maman caution ( nourrice ).');
 
 
 -- PERSONAS ( locataire ) :: REAL DATA
@@ -464,6 +465,8 @@ INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, peri
 ( 19, 9, DEFAULT, DEFAULT, '[2025-09-01,]'::daterange, 435, 435, 15, NULL, '' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 45, '2025-08-26', '[2025-08-31,]', '2026-01-01', '', 'MAIF', '' );
+INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
+( 45, '2026-10-13', '[2026-01-01,]', '2026-12-31', '', 'MAIF', '' );
 
 -- Sandrine Tremblay
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
@@ -607,7 +610,7 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 -- ML / S3 / Y. Voisin
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mr', DEFAULT, 'Employé Marie Blachère/ Grand Frais.', 'Yliess', 'Voisin', NULL, 'yliessvoisin@gmail.com', '07 69 79 25 30', DEFAULT, ''),
-( 'Mr', DEFAULT, 'Electricien.', '', 'Voisin', NULL, '', '', DEFAULT, '');
+( 'Mr', 'caution', 'Electricien.', '', 'Voisin', NULL, '', '', DEFAULT, '');
 INSERT INTO location ( fk_personas, fk_actif, fk_type_bail, fk_caution, periode_occupation, loyer_hc, montant_caution, caution_nb_versement_initial, loyer_charges, montant_caution_restituee, note ) VALUES
 ( 69, 10, 1, 70, '[2026-08-09,]'::daterange, 360, 360, default, 20, NULL, 'Attente importante pour obtenir l''atestation d''assurance.' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
@@ -626,6 +629,7 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 INSERT INTO personas( denomination, role, activite, intitule, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'SCI','proprietaire', 'Détention et exploitation de bâtiment immobilier.', 'KOLENMEN', DEFAULT, 'kolenmen.yannick@gmail.com', '06 51 34 53 31', '30 rue du Maréchal Foch, 37 270 Montlouis sur Loire', '');
 
+-- SAINT GAULTIER / NOAH OLIVER
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mr', DEFAULT, 'Apprenti Ferronier chez Sté Reignoux ( Rivarennes ).', 'Noah', 'Ovier', NULL, 'noah.ovier@gmail.com', '07 67 66 56 42', DEFAULT, 'Recommandé par Mr Guillon ( directeur du site ).'),
 ( 'Mme', 'caution', 'Fonctionnaire ARS / Ingé Chef Service Sanitaire', 'Françoise', 'Moraguez', NULL, null, null, DEFAULT, '');
@@ -635,6 +639,16 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 ( 61, '2026-10-02', '[2026-09-28,2026-12-31]',  NULL, '2026-09-28', 'Matmut', 'No Souscripteur : 980 0035 93529 S 8F. Contrat Habitation Matmut Etudiants no 8F. Agence Blois : 02 54 58 85 40.' );
 
 
+-- TONY DURANT
+/*
+INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
+( 'Mr', DEFAULT, 'Apprenti Tourneur / Fraiseur.', 'Tony', 'Durand', NULL, 'yliessvoisin@gmail.com', '07 86 18 38 21', DEFAULT, ''),
+( 'Mme', 'caution', 'Nourrice.', 'Jessica', 'Blaise', NULL, '', '', DEFAULT, '');
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement_initial, loyer_charges, montant_caution_restituee, note ) VALUES
+( 77, 7, 11, 2, '[2026-11-01,]'::daterange, 340, 340, default, 50, NULL, 'Recommandé par Chaîma.' );
+INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
+( 61, '2026-10-02', '[2026-09-28,2026-12-31]',  NULL, '2026-09-28', 'Matmut', 'No Souscripteur : 980 0035 93529 S 8F. Contrat Habitation Matmut Etudiants no 8F. Agence Blois : 02 54 58 85 40.' );
+*/
 ALTER TABLE charges DISABLE TRIGGER ALL;
 
 
@@ -729,14 +743,20 @@ INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, 
     
 -- EXCEPTION / SPECIFIC LOCATAIRE. Aucune saisonnalité. Décorrélée du nombre d''occupant. Non Fractionnable. A considérer telle quelle.'
 INSERT INTO charges ( fk_type_charge, fk_bien, fk_location, date_emission, montant, file_name, note  ) VALUES
+-- LORADA
 ( 9999, 1, 14, '2024-03-05', 200, NULL, 'Parquet CH2 : reprises rayures' ),
+-- NALLET
 ( 9999, 1, 21, '2025-03-10', 246, NULL, 'LRF : Ménage : couverture poussières / particules sur les murs et plafond. Parquet rayé' ),
+-- NOEMIE
 ( 9999, 1, 26, '2025-08-31', 200, NULL, 'Parquet ML CH4 : reprises rayures' ),
+-- ANDY
 ( 9999, 1, 47, '2026-09-30', 75.92, NULL, 'Aucun ménage effectué sur la période.' ),
--- ( 9999, 1, 27, '2026-09-25', 100, NULL, 'Tâche de sang sur matelas. Matelas retourné...' ),
+-- CHICHERI
+( 9999, 1, 27, '2026-09-25', 200, NULL, 'Tâche de sang sur matelas. Matelas retourné...' ),
 ( 9999, 1, 27, '2026-09-25', 15, NULL, 'Nettoyage Alèse.' ),
-( 9999, 1, 27, '2026-09-25', 13.15, NULL, 'Remplacement taie oreiller ( achat ...)' );
-
+( 9999, 1, 27, '2026-09-25', 13.15, NULL, 'Remplacement taie oreiller ( achat ...)' ),
+-- CHAIMA
+( 0000, 1, 58, '2026-09-25', 150, NULL, 'Ménage et Entretient' );
 -- FAKE / TEST ...
 /*
 INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, montant, file_name, note  ) VALUES

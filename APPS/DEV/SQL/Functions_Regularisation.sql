@@ -59,7 +59,7 @@ begin
 end
 $$ 
 LANGUAGE plpgsql PARALLEL SAFE SET search_path TO primmo SECURITY DEFINER STRICT;
---SELECT regularisation_calcluer_TEOM( 32 );
+-- SELECT regularisation_calcluer_TEOM( 25 );
 
 
 DROP FUNCTION IF EXISTS regularisation_est_presente;
@@ -68,7 +68,6 @@ LANGUAGE SQL PARALLEL SAFE SET search_path TO primmo SECURITY DEFINER STRICT
 BEGIN ATOMIC 
 	SELECT EXISTS( SELECT count(*) FROM regularisation WHERE fk_location = location_id HAVING count(*) > 0 );
 END;
-
 
 /*
  * Pertinentes si : 
@@ -449,7 +448,7 @@ LANGUAGE plpgsql VOLATILE SET search_path TO primmo,public SECURITY DEFINER;
 
 
 DROP FUNCTION IF EXISTS primmo.regularisation_estimer_encours ( int, int ) RESTRICT;
-CREATE OR REPLACE FUNCTION primmo.regularisation_estimer_encours( id_location int default null, id_bien int default null )
+CREATE OR REPLACE FUNCTION primmo.regularisation_estimer_encours( id_location int default null, id_bien int default null, date_arret date default current_date )
 RETURNS numeric( 10, 2 ) as -- table( id int, type_charge_label text, type_ligne_regul_label text, total money, total_individuel money, date_arret date, note text )
 $$
 declare 
@@ -467,7 +466,7 @@ BEGIN
 		raise notice E'\t RUN for id_location = %', id_location;
 
 		raise notice E'\t 1st : CALLING : F :  regularisation_moteur_de_calcul ...';
-		perform regularisation_moteur_de_calcul( id_location, 'calcul', est_simulation => true );
+		perform regularisation_moteur_de_calcul( id_location, 'calcul', date_appel => date_arret, est_simulation => true );
 
 	elsif id_bien is not null then
 		raise notice E'\t RUN for id_bien = %', id_bien;
@@ -476,7 +475,7 @@ BEGIN
 			raise notice E'\t\t id_location en cours = %', l;
 			raise notice E'\t 1st : CALLING : F :  regularisation_moteur_de_calcul ...';
 
-			perform regularisation_moteur_de_calcul( l, 'calcul', est_simulation => true );
+			perform regularisation_moteur_de_calcul( l, 'calcul', date_appel => date_arret, est_simulation => true );
 		end loop; 
 
 	else
@@ -488,7 +487,7 @@ BEGIN
 	return ( select sum( credit_bailleur_sur_provision ) from regularisation_estimation );
 END
 $$ language plpgsql volatile SET search_path TO primmo SECURITY DEFINER called on null input;
-comment on function regularisation_estimer_encours( int, int ) is 'Point d''entrée pour l''estimation de la situation au vu des charges / provisions. Gère 3 Granularitées : locataire, 1 bien, n biens ( patrimoine éligible = prop = charges_recuperables )';
+comment on function regularisation_estimer_encours is 'Point d''entrée pour l''estimation de la situation au vu des charges / provisions. Gère 3 Granularitées : locataire, 1 bien, n biens ( patrimoine éligible = prop = charges_recuperables )';
 -- SELECT primmo.regularisation_estimer_encours( id_location => 46 ) as "credit bailleur sur provision";
 -- SELECT primmo.regularisation_estimer_encours( id_bien => 2 ) as "credit bailleur sur provision";
 
@@ -539,8 +538,9 @@ $$
 	    total_global numeric := 0;
 	    total_global_ind numeric:= 0;
 		ligne_details jsonb = null;
-	    type_charges integer[] = ARRAY[ 1, 2, 3, 8888, 9999, 7777 ]; -- appeler la table de config // ARRAY[ 1, 2, 3, 9999 ];
+	    type_charges integer[] = ARRAY[ 0, 1, 2, 3, 8888, 9999, 7777 ]; -- appeler la table de config // ARRAY[ 1, 2, 3, 9999 ];
 		info_synthetisation text;
+		record_debug record;
 	BEGIN
 	raise notice 'FONCTION : regularisation_moteur_de_calcul';
 
@@ -759,9 +759,32 @@ $$
 				nb_loc = ( select nb_locataires_present( id_bien, d_current ) );	
 	
 				-- Specifique Remise individuelle Exceptionnelles
-				if c = 0000 then
+				if c = 0 then
 					-- TODO
 					-- on va reintegrer le montant de la remise ds les charges, en faveur du locataire
+						SELECT 
+							sum(montant) as montant_total,
+							jsonb_agg( 
+								jsonb_build_object( 'montant', montant,
+                                'note', note ) ) as jsons_details
+						into total_reel, ligne_regularisation_detail
+						FROM charges c
+						WHERE
+							fk_type_charge = 0
+							and fk_location = location_id
+							AND daterange( date_debut_iteration, NULL ) @> c.date_emission::date;
+
+					if total_reel is not null then 
+						execute format( 'insert into %I as t ( fk_regularisation, fk_type_charge, fk_ligne_regularisation_type, montant_total, montant_individuel, details ) 
+			        		values ( $1, $2, $3, $4, $5, $6 ) returning t::text', table_ligne_regul )
+						into record_debug
+						using id_new_regularisation, c, ligne_regularisation_type, - ( total_reel ), - ( total_reel ), ligne_regularisation_detail;
+	
+						-- raise notice '%', total_reel;
+						-- raise exception '%', record_debug;
+					end if;
+
+
 					exit periode;
 				end if;
 
@@ -984,7 +1007,7 @@ $$
 			date_debut_synthetisation = null;
    
 			raise notice '/////////////////////////////////////////////////////////////';
-			raise notice '                   LOOP : Type Charge                        ';
+			raise notice '                   LOOP ITER : Type Charge                        ';
 			raise notice '/////////////////////////////////////////////////////////////';
 	       	
  		END IF; 

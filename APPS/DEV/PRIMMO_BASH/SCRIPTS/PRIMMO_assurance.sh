@@ -13,7 +13,7 @@ assurance () {
 				# | gum choose --header="Rappel attestation d'Assurance :" --label-delimiter=":" )
 				# 1 - affichage des infos
 				# where_clause="upper( l.periode_occupation ) is null or current_date < upper( l.periode_occupation )"
-				psql -U ${PG_USER} -d $DB --csv -t -c "select concat( denomination, ' ', nom ), concat( E'\t\t', statut ), statut_relance, info_location from ${SCHEMA}.assurance_habitation_situation()" | gum table  --print --columns='LOCATAIRE,STATUT,RELANCE STATUT, INFO LOCATAIRE'
+				psql -U ${PG_USER} -d $DB --csv -t -c "select concat_ws( ' ', denomination, nom, prenom ), concat( E'\t\t', statut ), statut_relance, type_relance, info_location from ${SCHEMA}.assurance_habitation_situation()" | gum table  --print --columns='LOCATAIRE,STATUT,RELANCE STATUT,TYPE RELANCE,INFO LOCATAIRE'
 				nb_relances=$( psql -U ${PG_USER} -d $DB --csv -t -c "select count( statut ) from ${SCHEMA}.assurance_habitation_situation() where statut ~ 'KO';" )
 				nb_loc_presents=$( psql -U ${PG_USER} -d $DB -t --csv -c "select ${SCHEMA}.nb_locataires_present();" )
 

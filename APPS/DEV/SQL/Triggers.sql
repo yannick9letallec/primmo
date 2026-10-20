@@ -105,6 +105,8 @@ RETURNS TRIGGER as $$
 		raise notice 'File Name : %', NEW.file_name;
 
 		case 
+			when new.fk_type_charge = 0 then
+				type_path := 'REMISE/';
 			when new.fk_type_charge = 1 then
 				type_path := 'EAU/';
 			when new.fk_type_charge = 2 then
