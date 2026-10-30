@@ -170,6 +170,10 @@ RETURNS TRIGGER as $$
 	 	raise exception 'Le rôle du personas enregistré dans la table location doit être de type ''locataire'' . ';
 	 END IF;
 
+	if NEW.montant_caution_restituee is not null then
+		NEW.est_caution_restituee = true;
+	end if;
+
 	return new;
 END
 $$ 
@@ -330,13 +334,16 @@ RETURNS TRIGGER as $$
 	raise notice 'date_fin_bail : %, date_fin_bail_reelle : %, p_periode : %', date_fin_bail, date_fin_bail_reelle, p_periode;
 	raise notice 'p_loyer_complet : %, p_loyer_hc : %, p_loyer_charges : %', p_loyer_complet, p_loyer_hc, p_loyer_charges; 
 
+	raise notice E'\t [ IF ] FIN DE BAIL REELLE TROUVEE ';
 	if date_fin_bail_reelle is not null then
+		raise notice E'\t [ DELETE ] des periodes inutiles ds loyers_periodes_reference ...';
 		delete from loyers_periodes_reference 
 			where fk_location = new.id 
 			and 
 				periode > p_periode;
 
 		-- a chaque upd / ins on met à jour si periode_occupation ou date_libearation change ... on est sur d'avoir la bonne mise a jour du loyer / charges attendus...
+		raise notice E'\t [ UPDATE ] loyers_periodes_reference ( set dernieres periode due )';
 		update loyers_periodes_reference set
 			ts_date_fin = date_fin_bail_reelle,
 			loyer_complet = p_loyer_complet,
@@ -346,6 +353,8 @@ RETURNS TRIGGER as $$
 		and	
 			periode = p_periode; 
 
+		-- raise notice E'\t [ CALL ] location_actualiser_paiement_defaut ';
+		-- call location_actualiser_paiement_defaut ( NEW.id );
 	end if;
 
 	if new.montant_caution_restituee is not null then
@@ -358,6 +367,43 @@ END
 $$ 
 LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER;
 COMMENT ON FUNCTION f_trg_location_aft_update IS 'TRIGGER. Le but est de supprimer les périodes de références de loyer inutiles de la table ''loyers_periodes_reference''.';
+
+DROP FUNCTION IF EXISTS f_location_aft_update_montant_caution_restituee;
+CREATE OR REPLACE FUNCTION f_location_aft_update_montant_caution_restituee()
+RETURNS TRIGGER as $$
+ DECLARE
+	v_old numeric( 10, 2 ) = OLD.montant_caution_restituee;
+	v_new numeric( 10, 2 ) = NEW.montant_caution_restituee;
+	v_id_caution_percue numeric( 10, 2 );
+ begin
+	
+		raise notice 'T_FUNCTION : f_location_aft_update_montant_caution_restituee';
+		raise notice '[ NEW ] : %', jsonb_pretty( to_jsonb( NEW ) );
+		raise notice '[ OLD ] : %', jsonb_pretty( to_jsonb( OLD ) );
+
+		-- enregistrement du flux sortant
+		if v_old is null AND v_new is not null then
+			-- if v_new is null OR v_new is not distinct from v_old then
+			insert into caution_percues ( direction, montant_percu, fk_location ) values ( 'OUT', v_new, NEW.id ) returning id into v_id_caution_percue;
+
+			NEW.est_caution_restituee = true;
+			raise notice 'CAUTION REPUTEE RESTITUEE. ID PAIEMENT : %', v_id_caution_percue;
+		end if;
+	
+		-- le moment est le bon pour solder le provisionnement
+		if OLD.reserve_disponible > 0 then
+			raise notice '[ INFO ] reserve disponible trouvée ( % € )', OLD.reserve_disponible;
+			insert into avances_reserve_percues ( direction , fk_location, montant_percu ) values ( 'OUT', NEW.id, OLD.reserve_disponible );
+
+			NEW.est_reserve_restituee = true;
+			NEW.reserve_disponible = 0;
+		end if;
+
+	return new;
+END
+$$ 
+LANGUAGE plpgsql SET search_path TO primmo SECURITY DEFINER;
+COMMENT ON FUNCTION f_location_aft_update_montant_caution_restituee IS 'TRIGGER. Pour la mise a jour du ''montant_caution_restituee'' on crée les enregistrement pour la restitution de la caution et de la reserve si elle existe.';
 
 
 DROP FUNCTION IF EXISTS f_trg_personas_map_primmo_hub_account;
@@ -452,31 +498,36 @@ FOR EACH ROW EXECUTE FUNCTION f_trg_charges_map_lo();
 
 
 --	TABLE : location
-DROP TRIGGER IF EXISTS trg_location_bef_insert ON location;
-CREATE OR REPLACE TRIGGER trg_location_bef_insert 
+DROP TRIGGER IF EXISTS t_10_location_bef_insert ON location;
+CREATE OR REPLACE TRIGGER t_01_location_bef_insert 
 BEFORE INSERT ON location
 FOR EACH ROW EXECUTE FUNCTION f_trg_location_bef_insert();
 
-DROP TRIGGER IF EXISTS trg_location_aft_insert_creer_periodes_de_references ON location;
-CREATE OR REPLACE TRIGGER trg_location_aft_insert_creer_periodes_de_references 
+DROP TRIGGER IF EXISTS t_20_location_aft_insert_creer_periodes_de_references ON location;
+CREATE OR REPLACE TRIGGER t_20_location_aft_insert_creer_periodes_de_references 
 AFTER INSERT ON location
 FOR EACH ROW EXECUTE FUNCTION f_trg_location_aft_insert_creer_periodes_de_references();
 
-DROP TRIGGER IF EXISTS trg_location_aft_insert_maj_liberation_paiement_location_precedente ON location;
-CREATE OR REPLACE TRIGGER trg_location_aft_insert_maj_liberation_paiement_location_precedente
+DROP TRIGGER IF EXISTS t_30_location_aft_insert_maj_liberation_paiement_location_precedente ON location;
+CREATE OR REPLACE TRIGGER t_30_location_aft_insert_maj_liberation_paiement_location_precedente
 AFTER INSERT ON location
 FOR EACH ROW EXECUTE FUNCTION f_trg_location_aft_insert_maj_liberation_paiement_location_precedente();
 
-DROP TRIGGER IF EXISTS trg_location_aft_insert_confirmer_reservation ON location;
-CREATE OR REPLACE TRIGGER trg_location_aft_insert_confirmer_reservation
+DROP TRIGGER IF EXISTS t_40_location_aft_insert_confirmer_reservation ON location;
+CREATE OR REPLACE TRIGGER t_40_location_aft_insert_confirmer_reservation
 AFTER INSERT ON location
 FOR EACH ROW EXECUTE FUNCTION f_trg_location_aft_insert_confirmer_reservation();
 
 
-DROP TRIGGER IF EXISTS trg_location_aft_update ON location;
-CREATE OR REPLACE TRIGGER trg_location_aft_update
+DROP TRIGGER IF EXISTS t_50_location_aft_update ON location;
+CREATE OR REPLACE TRIGGER t_50_location_aft_update
 AFTER insert or update of periode_occupation, date_liberation_paiement ON location -- of periode_occupation, date_liberation_paiement 
 FOR EACH ROW EXECUTE FUNCTION f_trg_location_aft_update();
+
+DROP TRIGGER IF EXISTS t_60_location_aft_update_montant_caution_restituee ON location;
+CREATE OR REPLACE TRIGGER t_60_location_aft_update
+AFTER insert or update of montant_caution_restituee ON location -- of periode_occupation, date_liberation_paiement 
+FOR EACH ROW EXECUTE FUNCTION f_location_aft_update_montant_caution_restituee();
 
 
 DROP TRIGGER IF EXISTS trg_location_tiers_insert ON location_tiers;

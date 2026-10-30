@@ -33,34 +33,78 @@ create or replace function f_bef_ins_caution_percues()
 returns trigger
 as $$
 	declare
-		montant_caution_deja_percu numeric( 10, 2 ) = ( select coalesce( sum( montant_percu ), 0 ) from caution_percues where fk_location = new.fk_location );
-		montant_caution_attendu numeric( 10, 2 ) = ( select montant_caution from location where id = new.fk_location );
-		montant_caution_restant_du numeric( 10, 2 ) = ( select montant_caution_attendu - montant_caution_deja_percu );
-		avance_disponible numeric( 10, 2 );
+		v_montant_caution_deja_percu numeric( 10, 2 ) = ( select coalesce( sum( montant_percu ), 0 ) from caution_percues where fk_location = new.fk_location and direction = 'IN' );
+		v_montant_caution numeric( 10, 2 ) = ( select montant_caution from location where id = new.fk_location );
+		v_montant_caution_restant_du numeric( 10, 2 ) = ( select v_montant_caution - v_montant_caution_deja_percu );
+		v_est_caution_percue boolean;
+		v_avance_disponible numeric( 10, 2 );
+		v_id_reservation int;
+		v_montant_reservation numeric( 10,2 );
+		v_montant_reel_percu numeric( 10,2 ) = null;
+		v_est_reintegree boolean;
+		v_note text;
 	begin
 		raise notice 'T_FONCTION : f_bef_ins_caution_percues';
-		raise notice E'\t [ VARS ] : montant_caution_attendu  : %, montant_caution_deja_percu : %, montant_caution_restant_du : %', montant_caution_attendu, montant_caution_deja_percu, montant_caution_restant_du;
+		raise notice '[ NEW ] : %', jsonb_pretty( to_jsonb( NEW ) );
 
-		if new.montant_percu = montant_caution_restant_du then
-			raise notice E'\t new.montant_percu = montant_caution_restant_du';
+		if NEW.direction = 'IN' then
 
-			update location set est_caution_percue = true where id = new.fk_location;
-		elsif new.montant_percu > montant_caution_restant_du then
-			SET CONSTRAINTS c_fk_caution_percue DEFERRED;
+			raise notice E'\t [ VARS ] : montant_caution_attendu  : % \n
+				montant_caution_deja_percu : % \n
+				montant_caution_restant_du : %', v_montant_caution, v_montant_caution_deja_percu, v_montant_caution_restant_du;
+	
+			raise notice E'\t [ SELECT ] d, montant_percu, est_reintegree from reservation_percues ...';
+			select id, montant_percu, est_reintegree from reservation_percues 
+			into v_id_reservation, v_montant_reservation, v_est_reintegree
+			where id = ( 
+				select fk_reservation from location where id = NEW.fk_location 
+			);
 
-			avance_disponible  = new.montant_percu - montant_caution_restant_du;
-
-			raise notice E'\t [ VAR ] avance_disponible  : %', avance_disponible;
-			raise notice E'\t new.montant_percu > montant_caution_restant_du';
-			raise notice E'\t MAJ location : est_caution_percue = true, avance_reserve_disponible = avance_reserve_disponible + avance_disponible';
- 			raise notice E'\t MAJ map_loyer_percu_and_affectation : avance_tresorerie_rendue_disponible = avance_disponible';
+			v_est_caution_percue = ( select est_caution_percue from location where id = NEW.fk_location );
+			raise notice E'\t [ VARS ] ... v_id_reservation : % \n
+				v_montant_reservation : % \n
+				v_est_reintegree : % \n
+				v_est_caution_percue : %', v_id_reservation, v_montant_reservation, v_est_reintegree, v_est_caution_percue;
+	
+			raise notice '[ IF ] reservation existe et est à reintegrer';
+			if v_id_reservation is not null and not v_est_reintegree then
+				raise notice E'\t [ INFO ] premiere periode. Reservation trouvée...';
+	
+				raise notice E'\t [ UPDATE ] reservation_percues ...';
+				update reservation_percues set est_reintegree = true where id = v_id_reservation;
+	
+				raise notice E'\t [ UPDATE ] NEW ...';
+				NEW.fk_reservation = v_id_reservation;
+				NEW.montant_reel_percu = NEW.montant_percu - v_montant_reservation;
+				NEW.note = v_montant_reservation || ' € déduit du 1er versement de caution ( montant initial : ' || v_montant_caution || ' € )';
+			end if;
+	
+			if not v_est_caution_percue then 
+				if new.montant_percu = v_montant_caution_restant_du then
+					raise notice E'\t new.montant_percu = montant_caution_restant_du';
 		
-			update location set est_caution_percue = true,
-				avance_reserve_disponible = avance_reserve_disponible + avance_disponible 
-			where id = new.fk_location;
-
-			insert into map_loyer_percu_and_affectation ( fk_caution_percue, avance_tresorerie_rendue_disponible ) values ( new.id, avance_disponible );  
-		end if; 
+					update location set est_caution_percue = true where id = new.fk_location;
+				elsif new.montant_percu > v_montant_caution_restant_du then
+					raise notice E'\t new.montant_percu > montant_caution_restant_du';
+					SET CONSTRAINTS c_fk_caution_percue DEFERRED;
+		
+					v_avance_disponible  = new.montant_percu - v_montant_caution_restant_du;
+		
+					raise notice E'\t [ VAR ] avance_disponible  : %', v_avance_disponible;
+					raise notice E'\t new.montant_percu > montant_caution_restant_du';
+					raise notice E'\t MAJ location : est_caution_percue = true, reserve_disponible = reserve_disponible + avance_disponible';
+		 			raise notice E'\t MAJ map_paiement_percu_and_affectation : avance_tresorerie_rendue_disponible = avance_disponible';
+				
+					update location set est_caution_percue = true,
+						reserve_disponible = reserve_disponible + v_avance_disponible 
+					where id = new.fk_location;
+		
+					insert into map_paiement_percu_and_affectation ( fk_caution_percue, avance_tresorerie_rendue_disponible ) values ( new.id, v_avance_disponible );  
+				else
+					raise notice E'\t [ NOOP ] new.montant_percu < montant_caution_restant_du. En attente du solde de la caution';
+				end if; 
+			end if; 
+		end if;
 
 		return new;
 	end
@@ -83,7 +127,9 @@ as $$
 		raise notice 'T_FONCTION : f_aft_ins_caution_percues';
 		raise notice E'\t [ VARS ] : nb_versement  : %', nb_versement;
 
-		update location set caution_nb_versement_reel = nb_versement where id = new.fk_location;
+		if NEW.direction = 'IN' then
+			update location set caution_nb_versement_reel = nb_versement where id = new.fk_location;
+		end if;
 
 		return new;
 	end
@@ -202,7 +248,7 @@ as $$
 	begin
 		raise notice 'T_FONCTION : f_bef_ins_loyers_percus';
 
-		raise notice E'\t [ INFO ] Mise à jour des marquers ds loyer_periode_reference ( periode_dues, periode_paiement_defaut ).';
+		raise notice E'\t [ INFO ] Mise à jour des marquers ds loyer_periode_reference ( periode_dues ).'; -- , periode_paiement_defaut
 		call location_mettre_a_jour_periode_dues ( new.fk_location, new.ts_date_rcp );
 
 		return new;
@@ -221,6 +267,7 @@ create or replace function f_aft_ins_loyers_percus()
 returns trigger
 as $$
 	declare
+		v_periode_rcp periode_locative = extraire_periode_from_date( NEW.ts_date_rcp );
 		v_somme_disponible numeric( 10, 2 ) = new.montant_percu;
 		v_loyer_complet numeric( 10,2 );
 		v_loyer_hc numeric( 10,2 ) = 0;
@@ -244,8 +291,10 @@ as $$
 		v_caution_initiale numeric( 10, 2 );
 		v_caution_solde numeric( 10, 2 );
 		v_id_caution_percue numeric( 10, 2 );
+		v_caution_nb_paiements int;
 		v_id_reservation int;
-		v_reservation_a_reintegrer numeric( 10, 2 );
+		v_reservation_est_a_reintegrer numeric( 10, 2 );
+		v_reservation_montant numeric( 10, 2 );
 		v_paiement_terme type_paiement_terme = ( select paiement_terme from location where id = new.fk_location );
 	begin	
 		SET  CONSTRAINTS ALL DEFERRED;
@@ -264,11 +313,13 @@ as $$
 			concat_ws( ' ', p.nom, p.prenom ),
 			l.est_caution_percue,
 			l.montant_caution,
-			l.montant_caution - ( select coalesce( sum( cp.montant_percu ), 0 ) from caution_percues cp where fk_location = l.id ) as montant_caution_restant_du,
+			l.montant_caution - 
+				( select coalesce( sum( cp.montant_percu ), 0 ) from caution_percues cp where direction = 'IN' and fk_location = l.id ) as montant_caution_restant_du,
+			l.caution_nb_versement_initial,
 			l.paiement_terme 
 			-- i.id as id_paiement_defaut,
 			-- i.montant_restant_du as paiement_defaut_montant_restant_du  
-		into v_date_fin_bail, v_nom_locataire, v_est_caution_percue, v_caution_initiale, v_caution_solde, v_paiement_terme 
+		into v_date_fin_bail, v_nom_locataire, v_est_caution_percue, v_caution_initiale, v_caution_solde, v_caution_nb_paiements, v_paiement_terme 
 		from location l
 		inner join personas p on p.id = l.fk_personas
 		where l.id = new.fk_location;
@@ -288,21 +339,22 @@ as $$
 		-- gestion de la reservation
 		-- info de reservation eventuelle
 		select r.id, coalesce( r.montant_percu, 0 ) as montant_reservation
-			into v_id_reservation, v_reservation_a_reintegrer
+			into v_id_reservation, v_reservation_est_a_reintegrer
 		from location l inner join reservation_percues r on l.fk_reservation = r.id 
 		where l.id = new.fk_location and not r.est_reintegree;
 
-		if v_reservation_a_reintegrer > 0 then
-			raise notice E'\t [ VARS ] RESERVATION A DEDUIRE : v_reservation_a_reintegrer : %', v_reservation_a_reintegrer;
-			v_somme_disponible = v_somme_disponible + v_reservation_a_reintegrer; -- on réintègre le montant percu pour la reservation ds le disponible
+		if v_reservation_est_a_reintegrer then
+			raise notice E'\t [ VARS ] RESERVATION A DEDUIRE : v_reservation_est_a_reintegrer : %', v_reservation_est_a_reintegrer;
+			v_somme_disponible = v_somme_disponible + v_reservation_montant; -- on réintègre le montant percu pour la reservation ds le disponible
 
 			update reservation_percues set est_reintegree = true where id = v_id_reservation;
-			insert into map_loyer_percu_and_affectation ( fk_loyers_percus, fk_reservation_reintegree, montant_affecte ) values 
-			( new.id, v_id_reservation, v_reservation_a_reintegrer );
+			insert into map_paiement_percu_and_affectation ( fk_loyers_percus, fk_reservation_reintegree, montant_affecte ) values 
+			( new.id, v_id_reservation, v_reservation_montant );
 
 		else
 			raise notice E'\t [ INFO ] PAS DE RESERVATION A DEDUIRE'; 
 		end if;
+
 
 		-- tant qu'une somme est disponible on essaye de l'affecter
 		raise notice E'\t [ LOOP START ] PAIEMENT. v_somme_disponible : %', v_somme_disponible;
@@ -330,6 +382,11 @@ as $$
 				raise notice E'\t [ LOOP END ] Toutes les périodes dues sont réglées';
 				exit paiement_affectation;
 			end if; 
+
+			-- permet de gerer les paiements hors periode et d'eviter un defaut fantôme du à la politique 'stack first' de reception des paiements de loyer
+			if v_periode <> v_periode_rcp then
+				call location_gerer_paiement_defaut( NEW.fk_location, NEW.ts_date_rcp );
+			end if;
 
 			v_periode_solde = v_loyer_complet - v_loyer_complet_recu;
 
@@ -381,10 +438,10 @@ as $$
 			where id = v_id_periode_ref;
 		
 			v_pourcentage_periode = ( v_somme_affecte::numeric / v_loyer_complet::numeric )::numeric( 10, 2 ) * 100; 
-			raise notice E'\t [ INFO ] insertion ds map_loyer_percu_and_affectation';
+			raise notice E'\t [ INFO ] insertion ds map_paiement_percu_and_affectation';
 			raise notice E'\t [ VARS ]  periode : %, pourcentage_periode : %', v_periode, v_pourcentage_periode;
  
-			insert into map_loyer_percu_and_affectation ( fk_loyers_percus, fk_loyers_periodes_reference, montant_affecte, pourcentage_periode  ) values 
+			insert into map_paiement_percu_and_affectation ( fk_loyers_percus, fk_loyers_periodes_reference, montant_affecte, pourcentage_periode  ) values 
 			( new.id, v_id_periode_ref, v_somme_affecte, v_pourcentage_periode );
 
 			raise notice E'\t [ INFO ] v_somme_disponible  : %', v_somme_disponible ;
@@ -393,7 +450,7 @@ as $$
 			-- meme si cela est géré hors SI, le montant de la reservation est bien à déduire des sommes attendues
 			-- a priori reservation et caution sont des éléments financiers pris en compte au début du bail ( sur les premiers mois ) 
 			-- avec ce mode de gestion, la reservation est considérée comme une avance de caution
-			if v_caution_solde > 0 and v_somme_disponible > 0 then
+			if v_somme_disponible > 0 AND v_caution_solde > 0 then
 				raise notice E'\t [ INFO ] Caution a encaisse. Reste du : %', v_caution_solde; 
 				
 				-- gestion de la caution
@@ -404,14 +461,14 @@ as $$
 					v_somme_affecte = v_somme_disponible; 
 					 v_somme_disponible = 0;
 				end if;
-
+	
 				insert into caution_percues ( montant_percu, fk_location ) values ( v_somme_affecte, new.fk_location ) returning id into v_id_caution_percue;
-				insert into map_loyer_percu_and_affectation ( fk_caution_percue, fk_loyers_percus, montant_affecte ) values 
+				insert into map_paiement_percu_and_affectation ( fk_caution_percue, fk_loyers_percus, montant_affecte ) values 
 					( v_id_caution_percue, new.id, v_somme_affecte );
-
+	
 			end if;
 
-			v_est_periode_reglee = false;
+			v_est_periode_reglee = false; -- reinit !
 			raise notice E'\t [ VARS ] v_somme_disponible  : %. \n ---' , v_somme_disponible;
 
 		end loop;
@@ -419,15 +476,16 @@ as $$
 		raise notice E'\t[ VARS ] v_somme_disponible  : %' , v_somme_disponible;
 
 
+
 		raise notice E'[ INFO ] Recherche si trop percu pour alimenter l''avance de trésorerie';
 		if v_somme_disponible > 0 OR v_id_periode_ref is null then
 			raise notice E'\t [ INFO ] SURPAIEMENT détecté. Reste v_somme_disponible : %.', v_somme_disponible;
 			raise notice E'\t [ INFO ] Imputation du reste du paiement sur la réserve disponible ( locataire : %, montant : % ).', v_nom_locataire, v_somme_disponible;
 
-			update location set avance_reserve_disponible = avance_reserve_disponible + v_somme_disponible   
+			update location set reserve_disponible = reserve_disponible + v_somme_disponible   
 			where id = new.fk_location;
 
-			insert into map_loyer_percu_and_affectation ( fk_loyers_percus, avance_tresorerie_rendue_disponible ) values 
+			insert into map_paiement_percu_and_affectation ( fk_loyers_percus, avance_tresorerie_rendue_disponible ) values 
 			( new.id, v_somme_disponible );			
 		else
 			raise notice E'\t [ INFO ] NOOP - Pas d''avance de trésorerie';
@@ -482,11 +540,15 @@ as $$
 		v_date_fin_bail date;
 		v_periode_debut_bail periode_locative;
 		v_periode_fin_bail periode_locative;
-		v_paiement_defaut_jour_demarrage int = current_setting( 'primmo.paiement_defaut_jour_demarrage' );
-		v_type_terme_paiement text = current_setting( 'primmo.type_terme_paiement' );
+		v_paiement_defaut_jour_demarrage text = ( select value from compte_parametres where label = 'paiement_defaut_jour_demarrage' );
+		v_type_terme_paiement text = ( select value from compte_parametres where label = 'type_terme_paiement' );
 		v_defaut_actif_existe boolean = false;
 		v_defaut_est_cloturable boolean = false;
-		v_range_paiement_defaut daterange; --make_date ( extract ( year from p_date_rcp )::int, extract ( month from p_date_rcp )::int, v_paiement_defaut_jour_demarrage );
+		v_range_paiement_defaut daterange = daterange( 
+			to_date( concat( to_char( NEW.ts_date_rcp, 'YYYY-MM-' ), v_paiement_defaut_jour_demarrage ), 'YYYY-MM-DD' ),
+			to_date( concat( to_char( NEW.ts_date_rcp, 'YYYY-MM-' ), lire_dernier_jour_du_mois( NEW.ts_date_rcp ) ), 'YYYY-MM-DD' ), 
+			'[]'
+		);
 		v_defaut_periode_cloture periode_locative = null;
 		v_defaut_periode_debut periode_locative;
 		v_id_paiement_defaut_en_cours int;
@@ -517,11 +579,6 @@ as $$
 		v_periode_debut_bail = extraire_periode_from_date( v_date_debut_bail );
 		v_periode_fin_bail = extraire_periode_from_date( v_date_fin_bail );
 
-		v_range_paiement_defaut = daterange( 
-			to_date( concat( to_char( NEW.ts_date_rcp, 'YYYY-MM-' ), v_paiement_defaut_jour_demarrage ), 'YYYY-MM-DD' ),
-			to_date( concat( to_char( NEW.ts_date_rcp, 'YYYY-MM-' ), lire_dernier_jour_du_mois( NEW.ts_date_rcp ) ), 'YYYY-MM-DD' ), 
-			'[]'
-		);
 		raise notice E'\t [ VARS ] v_range_paiement_defaut : %', v_range_paiement_defaut;
 
 		raise notice E'\t [ SELECT ] Recherche de defaut de paiement et informations liées';
@@ -679,7 +736,7 @@ CREATE OR REPLACE FUNCTION f_aft_upd_loyers_periodes_reference( )
 returns trigger 
 AS $$ 
 	declare
-		v_montant_reserve_tresorerie numeric( 10, 2 ) = ( select avance_reserve_disponible from location where id = new.fk_location );
+		v_montant_reserve_tresorerie numeric( 10, 2 ) = ( select reserve_disponible from location where id = new.fk_location );
 		v_tresorerie_imputee numeric( 10, 2 );
 		v_pourcentage_periode numeric( 10, 2 );
 	BEGIN
@@ -755,7 +812,7 @@ $$
 		v_nb_jours_mois int = ( select lire_dernier_jour_du_mois( p_date ) );
 		v_nb_jours int;
 		v_montant_prorata numeric( 10, 2 );
-		v_mode_prorata text = ( select current_setting( 'primmo.pro_rata_arrondi' )::prorata_mode_calcul );
+		v_mode_prorata text = ( select value from compte_parametres where label = 'pro_rata_arrondi' )::prorata_mode_calcul;
 	BEGIN
 		raise notice 'FONCTION : calculer_prorata';
 
@@ -792,8 +849,8 @@ $$
 	END
 $$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER strict IMMUTABLE;
 COMMENT ON FUNCTION calculer_prorata IS 'HELPER FUNCTION. Calcule le prorata à appliquer au loyer Utile à l''arrivée et à la sortie du locataire.';
-select calculer_prorata( '2025-11-29','S', 470.00 );
-select calculer_prorata( '2024-02-29', 'S', 350.00 );
+-- select calculer_prorata( '2025-11-29','S', 470.00 );
+-- select calculer_prorata( '2024-02-29', 'S', 350.00 );
 
 
 DROP procedure IF EXISTS location_mettre_a_jour_periode_dues ( int ) CASCADE;
@@ -853,7 +910,7 @@ DROP procedure IF EXISTS location_actualiser_paiement_defaut ( int, date ) CASCA
 CREATE OR REPLACE procedure location_actualiser_paiement_defaut ( p_id_location int, p_date_arret date default current_date )
 AS $$
 	declare
-		v_jour_paiement_defaut int = current_setting( 'primmo.paiement_defaut_jour_demarrage', true );
+		v_jour_paiement_defaut text = ( select value from compte_parametres where label = 'paiement_defaut_jour_demarrage' );
 		v_date_pour_paiement_defaut date = ( select to_date( to_char( p_date_arret, 'YYYY-MM-' ) || v_jour_paiement_defaut , 'YYYY-MM-DD' ) );
 		v_paiement_defaut_range daterange = daterange( v_date_pour_paiement_defaut, 
 			to_date( concat( to_char( p_date_arret, 'YYYY-MM-' ), lire_dernier_jour_du_mois( p_date_arret ) ), 'YYYY-MM-DD' ) 
@@ -1017,12 +1074,12 @@ AS $$
 	#variable_conflict use_variable
 
 	declare 
-		v_paiement_defaut_existe boolean = false;
+		v_paiement_defaut_est_en_cours boolean = false;
 		v_id_paiement_defaut_en_cours int = null;
 		v_id_paiement_defaut_creation int = null;
 		v_paiement_defaut_encours_max numeric( 10, 2 );
 		v_paiement_defaut_encours numeric( 10, 2 );
-		v_paiement_defaut_jour_demarrage int = current_setting( 'primmo.paiement_defaut_jour_demarrage' );
+		v_paiement_defaut_jour_demarrage int = ( select value::int from compte_parametres where label = 'paiement_defaut_jour_demarrage' );
 		v_date_paiement_defaut date = make_date ( extract ( year from p_date_rcp )::int, extract ( month from p_date_rcp )::int, v_paiement_defaut_jour_demarrage );
 		v_periode_debut_paiement_defaut periode_locative;
 		v_periode_max_paiement_defaut periode_locative;
@@ -1032,7 +1089,7 @@ AS $$
 		v_date_debut_bail date = ( select lower( periode_occupation ) from location where id = p_id_location );
 		v_periode_debut_bail periode_locative =  extraire_periode_from_date( v_date_debut_bail );
 	BEGIN
-		raise notice 'FONCTION : location_gerer_paiement_defaut';
+		raise notice '[ FONCTION ] : location_gerer_paiement_defaut';
 		-- TODO cas si entrée ds la periode impayée ?
 
 		raise notice E'\t [ INFO ] Détermination de la période max en impayé ...';
@@ -1064,7 +1121,7 @@ AS $$
 	 
 			if found then
 				RAISE debug E'\t [ INFO ] Impayé existe pour cette location ( id : % ).', p_id_location;
-				v_paiement_defaut_existe  = true;
+				v_paiement_defaut_est_en_cours = true;
 			end if;
 
 		-- My 1st Exception !
@@ -1268,7 +1325,7 @@ CREATE OR REPLACE function location_consommer_reserve_disponible( p_id_location 
 returns void
 AS $$
 	declare 
-		v_reserve_disponible numeric( 10, 2 ) = ( select avance_reserve_disponible from location where id = p_id_location for update );
+		v_reserve_disponible numeric( 10, 2 ) = ( select reserve_disponible from location where id = p_id_location for update );
 		v_paiement_defaut_encours numeric( 10, 2 );
 		v_montant_affecte numeric( 10, 2 );
 		v_id_loyer_cree int;
@@ -1314,7 +1371,7 @@ AS $$
 
 				raise notice E'\t\t [ LOOP START ] << loyers_periodes_dues >>';
 				<< loyers_periodes_dues >>
-				for v_id_periode_ref, v_loyer_periode, v_loyer_attendu, v_loyer_hc, v_loyer_charges, v_loyer_recu in
+				for v_id_periode_ref, v_loyer_periode, v_loyer_attendu, v_loyer_hc, v_loyer_charges, v_loyer_recu IN
 					select l.id, l.periode, l.loyer_complet, l.loyer_hc, l.loyer_charges, coalesce( l.loyer_complet_recu, 0 )
 					from loyers_periodes_reference l 
 					where 
@@ -1360,7 +1417,7 @@ AS $$
 
 					raise notice E'\t\t [ UPDATE ] location'; 
 					update location 
-						set avance_reserve_disponible = v_reserve_disponible
+						set reserve_disponible = v_reserve_disponible
 					where id = p_id_location;
 
 					raise notice E'\t\t [ INSERT ] avances_reserve_percues';
@@ -1382,6 +1439,10 @@ AS $$
 				raise notice E'\t [ LOOP ITER ] << loyers_periodes_dues >>';
 				end loop;
 				raise notice E'\t [ LOOP END ] << loyers_periodes_dues >>';
+
+			if not FOUND then
+				exit reserve;
+			end if;
 
 			raise notice E'\t [ LOOP ITER ] << reserve >>';
 			end loop;

@@ -142,7 +142,7 @@ DROP FUNCTION IF EXISTS get_infos_bailleur( text, int ) CASCADE;
 CREATE OR REPLACE FUNCTION get_infos_bailleur( p_type_info text, p_id_actif int )
 RETURNS text AS $$
 DECLARE
-	type_compte text = ( SELECT current_setting( 'primmo.type_compte' ));
+	type_compte text = ( SELECT value from compte_parametres where label ='type_compte' );
 	id_gestionnaire int;
 	adresse text = null;
 	denomination_sociale text = null;
@@ -217,7 +217,7 @@ RETURNS periode_locative AS $$
 
 		return to_char( p_date, 'YYYY_MM' );
 	END
-$$ LANGUAGE plpgsql SET search_path TO primmo security DEFINER STRICT;
+$$ LANGUAGE plpgsql SET search_path TO primmo set client_min_messages = WARNING security DEFINER STRICT;
 COMMENT ON FUNCTION extraire_periode_from_date IS 'HELPER FUNCTION. Renvoila valeur textuelle d''une periode locative ( YYYY_MM ) à partir d''une date.';
 select extraire_periode_from_date( '2024-05-14' );
 

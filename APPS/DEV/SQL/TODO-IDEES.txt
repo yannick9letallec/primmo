@@ -37,7 +37,9 @@ CREER JOB EMAIL :
  
  
  POSTGRES :
-      - Extension de suivi des triggers
+      - Extension de suivi / traçabilité des triggers
+      - extension pour permettre le routage automatique ds une hierarchie de table ( possible si chaque fille redéfinit un ensemble de colonnes uniques ) 
+      - extension ?  heritage : ecriture ds la table mere et routage automatique basé sur les colonnes ( OK si unicité des colonnes proposées, KO sinon -> ERROR )
 
 CIC /
 	- ICS ( identifiant collecteur sepa )

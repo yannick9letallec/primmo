@@ -131,8 +131,8 @@ CREATE TYPE regularisation_out_type AS (
 CREATE TYPE type_paiement_terme AS enum ( 'ECHOIR', 'ECHU' );
 CREATE TYPE prorata_mode_calcul AS enum ( 'lower', 'upper', 'natural' );
 
-CREATE TYPE type_paiement AS ENUM ( 'V', 'E', 'C', 'N', 'S' );
-comment ON TYPE type_paiement IS 'V : Virement, E : Especes, C : Chéque, N : Numérique, S : SEPA';
+CREATE TYPE type_paiement AS ENUM ( 'V', 'E', 'C', 'N', 'S', 'W' );
+comment ON TYPE type_paiement IS 'V : Virement, E : Especes, C : Chéque, N : Numérique, S : SEPA, W : WERO';
 
 CREATE TYPE type_compte AS ENUM ( 'Propriétaire', 'Gestionnaire' );
 CREATE TYPE type_stockage AS ENUM ( 'Economique', 'Standard', 'Performant', 'Premium' );

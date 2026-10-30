@@ -316,7 +316,7 @@ $$
 
 $$
 LANGUAGE sql SET search_path TO primmo SECURITY DEFINER STRICT;
--- SELECT * FROM primmo.actif_lister_reservation();
+SELECT * FROM primmo.actif_lister_reservation();
 
 
 DROP FUNCTION IF EXISTS primmo.actif_declarer_inventaire_complet( int ) RESTRICT;

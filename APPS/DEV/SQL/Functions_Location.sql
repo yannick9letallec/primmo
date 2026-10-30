@@ -21,6 +21,7 @@
  * 		location_calculer_etat_impaye
  * 		location_loyers_sont_a_jour
  * 		location_rapport_etat_des_loyers
+ * 		location_obtenir_cautions_a_restituer 
  */
 
 SET search_path TO primmo;
@@ -960,6 +961,45 @@ BEGIN
 end
 $$ language plpgsql SET search_path TO primmo,public security DEFINER strict;
 COMMENT ON FUNCTION location_calculer_etat_impaye IS 'FUNCTION. Permet d''obtenir le bien associé à une location ).';
+
+
+
+DROP FUNCTION IF EXISTS location_obtenir_cautions_a_restituer ( int ) CASCADE;
+CREATE OR REPLACE FUNCTION location_obtenir_cautions_a_restituer ( p_delay int default 4 ) 
+RETURNS table( location_id int, locataire text, occupation daterange, preavis_court boolean, date_rcp_conge date, caution_date_rbst_max text ) as
+$$
+BEGIN 
+	return query select 
+		l.id,
+		concat_ws( ' ', p.denomination, p.nom, p.prenom ),
+		l.periode_occupation,
+		l.est_preavis_court,
+		l.date_rcp_dde_conge,
+		case when l.est_preavis_court then
+			case when current_date > ( upper( l.periode_occupation ) + interval '1 month' )::date then
+				U&'\26A0' || ' ' || ( upper( l.periode_occupation ) + interval '1 month' )::date::text
+			else
+				( upper( l.periode_occupation ) + interval '1 month' )::date::text
+			end
+		else
+			case when current_date > ( upper( l.periode_occupation ) + interval '2 month' )::date then
+				U&'\26A0' || ' ' || ( upper( l.periode_occupation ) + interval '2 month' )::date::text
+			else
+				( upper( l.periode_occupation ) + interval '2 month' )::date::text
+			end
+		end as "Date limite de rbst de la caution"
+	from location as l
+	inner join personas as p on p.id = l.fk_personas 
+	where l.est_caution_restituee = false 
+	and 
+		upper( l.periode_occupation ) + make_interval( months => p_delay ) >= current_date
+	order by upper( l.periode_occupation );
+ 
+end
+$$ language plpgsql SET search_path TO primmo,public security DEFINER strict;
+COMMENT ON FUNCTION location_obtenir_cautions_a_restituer IS 'FUNCTION. Permet d''obtenir la liste des cautions à restituer.';
+select * from location_obtenir_cautions_a_restituer();
+
 
 
 \q

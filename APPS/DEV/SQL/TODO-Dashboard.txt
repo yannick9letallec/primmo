@@ -2,32 +2,48 @@ DASHBOARD :
 
 - par actif
 
-- par colocation : 
-	nb colocataire
-	nb chambre libre
-	etat des régularisations ( rattrapge ... )	
-- Etat des assurances ( rappels uniquement )
+- LIVE ( par colocation ) : 
+	> nb colocataire
+	> nb chambre libre
+	> taux occupation
+	> etat des régularisations ( rattrapge ... )
+	> Etat des saisies factures ( à jour / retard )
+	> risque au LMNP ( 23 000 € )
+			
+- LIVE : GLOBAL ( nu / meublé )
+	> Etat des assurances ( rappels uniquement )
 - Congés en cours + Etat du rbst des cautions ( Etat des clotures de bail ( dates butoirs remboursements des dépôts de garantie, gerer les frais réels à déduire ) )
-- Etat des réservations ( entrées ... )
-- Etat des saisies factures ( à jour / retard )
+
+- EXPLOITATION / OPERATIONNEL :
+	> # entrées à venir
+	> # sorties à venir
+	> # cautions à restituer ( et montant )
+	> Etat des réservations ( entrées ... )
+	> etat des régularisations de charge
+	> vigilance locataire
+
+
+KPI :
+	> # locataires présent / # location totale
+	> # entrées / an, # sorties / an
+	> durée moyenne du bail ( min & max )
+	> tx occupation moyen ( colocation / parc nu )
+	> taux de reservation et nb
+	> tx reservations annulées et nb
+	> nb total de location ( par type de bail )
+	> nb années cumulées en location
+	> nb paiement recu
+	> montant total des paiements recu
+	> % retenues sur caution ( type de bail ) ( difficile sur coloc pour distinguer charges / degradation )
+	> % defaut
+	> total des defaut paiement
+	
+	> COLOCATION :
+		> total des charges réelles par années ( décomposées par type charge ) 
 
 
 
 
-
-
-INSERT INTO LOCATION (  id, fk_personas,  fk_actif ,  fk_reservation ,  fk_type_bail ,  periode_occupation ,  loyer_mensuel_hc ,  montant_caution ,  montant_caution_restituee , provision_charge_mensuelle ,     date_depart_reelle ,  
-date_cloturabilite_effective,   est_charge_cloturable ,   est_charge_cloture ,  note ) SELECT id, fk_personas,  fk_actif ,  fk_reservation ,  fk_type_bail ,  periode_occupation ,  loyer_mensuel_hc ,  montant_caution ,  montant_caution_restituee , provision_charge_mensuelle ,     date_depart_reelle ,  
-date_cloturabilite_effective,   est_charge_cloturable ,   est_charge_cloture ,  note FROM location_bk;
-
-( upper( periode ) - 
-					-- formule pour gérer la fin d'année
-					( to_date( concat( EXTRACT ( YEAR FROM upper( periode ) ), '-01-01' ), 'YYYY-MM-DD' )
-			) ) * montant_journalier
-			
-			
-	lower( periode ),
-	upper( periode ),
 
 
 -- OBJ : Reporting. Tableau. Analytique des charges ( en terme de cout )
