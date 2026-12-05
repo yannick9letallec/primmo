@@ -37,6 +37,7 @@ KPI :
 	> % retenues sur caution ( type de bail ) ( difficile sur coloc pour distinguer charges / degradation )
 	> % defaut
 	> total des defaut paiement
+	> ratio surface logement / turnover
 	
 	> COLOCATION :
 		> total des charges réelles par années ( décomposées par type charge ) 

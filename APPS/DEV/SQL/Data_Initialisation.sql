@@ -307,7 +307,7 @@ VALUES
 ( 2, 13, DEFAULT, '[2024-01-11,]'::daterange, 370, 370, 15, NULL, '' ), 
 ( 3, 11, DEFAULT, '[2025-02-26,2025-07-30]'::daterange, 360, 360, 20, NULL, 'Fume à l''intérieur ?' ),
 ( 4, 11, DEFAULT, '[2024-03-15,2025-02-18]'::daterange, 355, 355, 15, 80, 'Caution en partie conservée.Insuffisances Ménage. Détecteur fumé changé. Nettoyage tapis.' ),
-( 5, 8, DEFAULT, '[2023-09-16,2025-11-29]'::daterange, 455, 455, 15, 0, 'Radiateur arraché. Sol lino très dégradé.' ),
+( 5, 8, DEFAULT, '[2023-09-16,2025-11-29]'::daterange, 435, 435, 15, 0, 'Radiateur arraché. Sol lino très dégradé.' ),
 ( 6,  11, DEFAULT, '[2023-06-03,2024-02-28]'::daterange, 335, 335, 15, 335, '' ),
 ( 7, 12, DEFAULT, '[2021-12-15,2022-03-22]'::daterange, 415, 415, 15, 415, '' ),
 ( 8, 8, DEFAULT, '[2022-08-20,2023-08-26]'::daterange, 435, 435, 15, 435,'Reprise divers meuble SDB & entrée.' ),
@@ -370,7 +370,7 @@ INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, peri
 ( 22, 5, DEFAULT, 2, '[2024-10-26,2025-02-10]'::daterange, 280, 560, 50, 100, 'Locataire exemplaire. Absent la plupart du temps.' ),  
 ( 23, 3, DEFAULT, 2, '[2024-11-01,2025-03-08]'::daterange, 340, 680, 50, 150, 'Locataire exemplaire. Déménagé pour une autre coloc à ML, à cause de Mr Nallet.' ),   
 ( 24, 1, DEFAULT, 2, '[2025-02-01,2025-11-29]'::daterange, 400, 800, 50, 0, 'Locataire menteuese. Pas d''attestation d''assurance. Absente la plupart du temps.' ),  
-( 25, 5, DEFAULT, 2, '[2025-02-14,]'::daterange, 280, 560, 50, NULL, 'Locataire exemplaire.' );
+( 25, 5, DEFAULT, 2, '[2025-02-14,2026-12-12]'::daterange, 280, 560, 50, NULL, 'Locataire exemplaire.' );
 
 
 -- Noémie ( date fin bial != date depart reelle )
@@ -448,7 +448,7 @@ INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance,
 
 
 INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, date_depart_reelle, loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, note ) VALUES 
-( 36, 27, DEFAULT, '[2024-07-27,2026-10-15]'::daterange, '2026-08-31', 360, 360, 30, NULL, 'Elec Fournie : +50€ ( total : 440 € ). Compteur LINKY à son nom depuis 11/2025. EDLS par J. SABAU.' );
+( 36, 27, DEFAULT, '[2024-07-27,2026-10-15]'::daterange, '2026-08-31', 360, 360, 30, 200, 'Elec Fournie : +50€ ( total : 440 € ). Compteur LINKY à son nom depuis 11/2025. EDLS par J. SABAU.' );
 INSERT INTO location ( fk_personas, fk_actif, fk_reservation, periode_occupation, loyer_hc, montant_caution, loyer_charges, montant_caution_restituee, note ) VALUES 
 ( 37, 28, DEFAULT, '[2025-02-27,2025-09-05]'::daterange, 320, 320, 15, 200, 'Elec Fournie : +65€ ( total : 400 € )' ),
 ( 38, 34, DEFAULT, '[2024-12-01,2025-12-14]'::daterange, 41.25, 50, 0, 0, 'Paiement annuel.' ),
@@ -570,8 +570,8 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 -- ML / Coliving / Soares
 INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
 ( 'Mr', DEFAULT, 'Employé chez Mac Donald pour payer son permis de conduire. Souhaites reprendre un BTS ds le BTP,avec une entreprise cible : Garcia.', 'Malo', 'Soares', '2007-09-20', 'soaresmalo86@gmail.com', '06 58 80 84 20', DEFAULT, 'Originaire de Mayotte. Aime le foot. Boire des bières avec ses pots. Réseau de Réunionnais.');
-INSERT INTO location ( fk_personas, fk_actif, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement_initial, loyer_charges, montant_caution_restituee, note ) VALUES
-( 59, 2, 2, '[2026-04-18,]'::daterange, 340, 680, default, 50, NULL, 'Caution réglée avec 1 chèque de 340 € et 3 chèques de 130 €. Beau père employé ds une boite de BTP ( dont dératisation ). Début octobre 2026 point de vigilance ménage pour éviter retenue sur caution ( buanderie rarement effectuée ). Peu de retour / absence de réactivité.' );
+INSERT INTO location ( fk_personas, fk_actif, fk_type_bail, periode_occupation, date_rcp_dde_conge, loyer_hc, montant_caution, caution_nb_versement_initial, loyer_charges, montant_caution_restituee, note ) VALUES
+( 59, 2, 2, '[2026-04-18,2026-12-02]'::daterange, '2026-11-02', 340, 680, default, 50, NULL, 'Caution réglée avec 1 chèque de 340 € et 3 chèques de 130 €. Beau père employé ds une boite de BTP ( dont dératisation ). Début octobre 2026 point de vigilance ménage pour éviter retenue sur caution ( buanderie rarement effectuée ). Peu de retour / absence de réactivité.' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
 ( 54, '2026-04-23', '[2026-04-24,2027-04-23]', NULL, '', 'Direct Assurance', 'contrat habitation n° 200035272016' );
 
@@ -614,8 +614,8 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 ( 57, '2026-07-17', '[2026-07-15,2027-07-15]',  NULL, NULL, 'CIC', 'contrat habitation n° BF7317527.' );
 
 -- ML / Maison / CH1 / Colocation Chaima
-INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
-( 'Melle', DEFAULT, 'Equipière Mac Donald''s.', 'Chaïma', 'Naïmi', '2004-12-19', 'naimichaima4@gmail.com', '06 01 11 03 18', DEFAULT, 'Passionnée de moto / VTT. Streameuse Cosplay. En conflit avec sa mère. ');
+INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, fk_est_recommande_par, note ) VALUES 
+( 'Melle', DEFAULT, 'Equipière Mac Donald''s.', 'Chaïma', 'Naïmi', '2004-12-19', 'naimichaima4@gmail.com', '06 01 11 03 18', DEFAULT, 59, 'Passionnée de moto / VTT. Streameuse Cosplay. En conflit avec sa mère. ');
 INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement_initial, caution_paiement_plan, loyer_charges, montant_caution_restituee, note ) VALUES
 ( 68, 1, 9, 2, '[2026-08-03,]'::daterange, 400, 800, 3, array[ 400, 200, 200 ], 50, NULL, '' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
@@ -654,15 +654,14 @@ INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree,
 
 
 -- TONY DURANT
-/*
-INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, note ) VALUES 
-( 'Mr', DEFAULT, 'Apprenti Tourneur / Fraiseur.', 'Tony', 'Durand', NULL, 'yliessvoisin@gmail.com', '07 86 18 38 21', DEFAULT, ''),
-( 'Mme', 'caution', 'Nourrice.', 'Jessica', 'Blaise', NULL, '', '', DEFAULT, '');
-INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement_initial, loyer_charges, montant_caution_restituee, note ) VALUES
-( 77, 7, 11, 2, '[2026-11-01,]'::daterange, 340, 340, default, 50, NULL, 'Recommandé par Chaîma.' );
+INSERT INTO personas( denomination, role, activite, prenom, nom, date_naissance, email, telephone, adresse, fk_est_recommande_par, note ) VALUES 
+( 'Mr', DEFAULT, 'Apprenti Tourneur / Fraiseur.', 'Tony', 'Durand', NULL, NULL, '07 86 18 38 21', default, 68, ''),
+( 'Mme', 'caution', 'Nourrice.', 'Jessica', 'Blaise', NULL, 'jessicalya91@hotmail.fr', '', DEFAULT, null, '');
+INSERT INTO location ( fk_personas, fk_actif, fk_reservation, fk_type_bail, date_signature_bail, periode_occupation, loyer_hc, montant_caution, caution_nb_versement_initial, loyer_charges, montant_caution_restituee, note ) VALUES
+( 75, 7, 11, 2, '2026-10-31', '[2026-11-01,)'::daterange, 340, 680, 2, 50, NULL, 'Recommandé par Chaîma.' );
 INSERT INTO assurance_resp_civ ( fk_location, ts_date_emission, periode_assuree, jour_reconduction, adresse_assuree, emetteur, note ) VALUES 
-( 61, '2026-10-02', '[2026-09-28,2026-12-31]',  NULL, '2026-09-28', 'Matmut', 'No Souscripteur : 980 0035 93529 S 8F. Contrat Habitation Matmut Etudiants no 8F. Agence Blois : 02 54 58 85 40.' );
-*/
+( 62, '2026-11-11', '[2026-11-01,]', '2027-01-01', NULL, 'Matmut', '' );
+
 ALTER TABLE charges DISABLE TRIGGER ALL;
 
 
@@ -715,7 +714,9 @@ INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, 
 ( 2, 1, '2026-06-06', '[2026-05-04,2026-06-04)', 170.24, '', '' ),
 ( 2, 1, '2026-07-06', '[2026-06-04,2026-07-04)', 63.78, '', '' ),
 ( 2, 1, '2026-08-06', '[2026-07-04,2026-08-04)', 47.01, '', '' ),
-( 2, 1, '2026-09-06', '[2026-08-04,2026-09-04)', 48.46, '', '' );
+( 2, 1, '2026-09-06', '[2026-08-04,2026-09-04)', 48.46, '', '' ),
+( 2, 1, '2026-10-06', '[2026-09-04,2026-10-04)', 65.08, '', '' ),
+( 2, 1, '2026-11-06', '[2026-10-04,2026-11-04)', 282.42, '', '' );
 
 
 /*------------------------   	
@@ -741,7 +742,8 @@ INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, periode, montant, 
 ( 3, 1, '2026-02-08', '[2025-12-06,2026-02-06)', 166.62, NULL ),
 ( 3, 1, '2026-04-08', '[2026-02-06,2026-04-06)', 154.55, NULL ),
 ( 3, 1, '2026-06-08', '[2026-04-06,2026-06-06)', 191.93, NULL ),
-( 3, 1, '2026-08-08', '[2026-06-06,2026-08-06)', 171.81, NULL );
+( 3, 1, '2026-08-08', '[2026-06-06,2026-08-06)', 171.81, NULL ),
+( 3, 1, '2026-10-07', '[2026-08-06,2026-10-06)', 133.64, NULL );
    
 
 
@@ -770,7 +772,9 @@ INSERT INTO charges ( fk_type_charge, fk_bien, fk_location, date_emission, monta
 ( 9999, 1, 27, '2026-09-25', 15, NULL, 'Nettoyage Alèse.' ),
 ( 9999, 1, 27, '2026-09-25', 13.15, NULL, 'Remplacement taie oreiller ( achat ...)' ),
 -- CHAIMA
-( 0000, 1, 58, '2026-09-25', 150, NULL, 'Ménage et Entretient' );
+( 0000, 1, 58, '2026-09-25', 50, NULL, 'Recommandation' ),
+-- MALO SOARES
+( 9999, 1, 54, '2026-12-02', 150, NULL, 'Perte clef sur organnigramme + clef BAL' );
 -- FAKE / TEST ...
 /*
 INSERT INTO charges ( fk_type_charge, fk_bien, date_emission, montant, file_name, note  ) VALUES

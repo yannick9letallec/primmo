@@ -161,9 +161,15 @@ RETURNS TRIGGER as $$
  DECLARE
 	fk text;
  BEGIN
-	raise notice 'T_FUNCTION : f_trg_location_bef_insert ! ';
+	raise notice E'T_FUNCTION : f_trg_location_bef_insert ! ';
 
 	 fk=( SELECT ROLE FROM personas WHERE id = NEW.fk_personas );
+
+	raise notice E'\t [ IF ] Si date_signature_bail IS NULL > date_signature_bail =  lower( NEW.periode_occupation )';
+	if NEW.date_signature_bail is null then
+		raise notice E'\t [ AFFECT ] date_signature_bail =  lower( NEW.periode_occupation )';
+		NEW.date_signature_bail = lower( NEW.periode_occupation );
+	end if;
 
 	-- CHECK locataire value
 	 IF fk <> 'locataire' then

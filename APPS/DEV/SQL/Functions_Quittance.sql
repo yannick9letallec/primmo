@@ -57,18 +57,18 @@ $$
 	lieux_quittance text;
 	quittance_tpl text;
 	quittance_fmt text;
-	quittance_periode text;
+	quittance_periode periode_locative;
 	quittance_nom_fichier text;
  BEGIN
-	raise notice 'FONCTION : quittance_generer';
+	raise notice '[ FONCTION ] quittance_generer';
 	
 	if not locataire_existe( p_id_location ) then
-		raise exception 'Aucune location trouvée avec l''id : %.', p_id_location;
+		raise exception E'[ ERROR ] Aucune location trouvée avec l''id : %.', p_id_location;
 	end if;
 
 	date_derniere_quittance = ( select concat( periode_couverte, '-01' )::date from quittance where fk_location = p_id_location order by id desc limit 1 );
 	
-	-- DATA INIT
+	raise notice E'[ DATA INIT ] v_loyer_hc, provision_charges, montant_total, locataire_denomination, locataire_nom_prenom, adresse_locataire';
 	select loyer_hc, loyer_charges, loyer_complet, 
 		concat( denomination, ' ', nom, ' ', prenom ),
 		concat( '_', nom, '_', prenom, '_'), 
@@ -79,8 +79,10 @@ $$
 	inner join personas p on l.fk_personas = p.id 
 	where l.id = p_id_location;
 	
+	raise notice E'[ DATA INIT ] quittance_tpl';
 	select contenu into quittance_tpl from document_gabarit where label = 'quittance_tpl';
 
+	raise notice E'[ DATA INIT ] adresse_bailleur, bailleur_denomination, lieux_quittance';
 	select
 		get_infos_bailleur( 'adresse', a.id ) as bailleur_adresse,
 		get_infos_bailleur( 'denomination_sociale', a.id ) as bailleur_denomination,
@@ -90,18 +92,17 @@ $$
 	inner join actif a on l.fk_actif = a.id 
 	inner join bien b on a.fk_bien = b.id
 	where l.id = p_id_location; 
-	-- END DATA INIT
  
-	-- si le locataire existe, on peut à minima, générer la première quittance
+	
+	raise notice E'[ IF date_derniere_quittance is null ]';
 	if date_derniere_quittance is null then
-		raise notice 'Aucune quittance trouvée > Génération des quittances depuis le début du bail ...';
+		raise notice E'\t [ TRUE = date_derniere_quittance is null ]';
 
 		quittance_fmt = quittance_tpl;
 
 		date_debut_bail = ( select lower( periode_occupation ) from location where id = p_id_location );
-		-- generer premiere quittance
 		date_debut_premiere_quittance = date_debut_bail; 
-		quittance_periode = TO_CHAR( date_debut_bail, 'YYYY-MM');
+		quittance_periode = extraire_periode_from_date( date_debut_bail );
 
 		nb_jours_mois = lire_dernier_jour_du_mois( date_debut_bail );
 
@@ -150,12 +151,18 @@ $$
 	
 		raise notice 'Quittance FMT >>  %', quittance_fmt;
 
+		if( extraire_periode_from_date( current_date ) = quittance_periode ) then 
+			raise notice E'\t [ EXITING ] quittance_periode = extraire_periode_from_date( current_date )';
+			return;
+		end if;
+
 	-- quittance trouvée
 	else
-		raise notice 'Dernière Quittance en date :  %, génération des quittances depuis cette date.', date_derniere_quittance;
+		raise notice E'\t [ FALSE = date_derniere_quittance <> null ]';
+		raise notice E'\t Dernière Quittance en date :  %, génération des quittances depuis cette date.', date_derniere_quittance;
 
 		--  and current_date >= date_derniere_quittance TO_CHAR( date_derniere_quittance, 'YYYY-MM') >= TO_CHAR( current_date, 'YYYY-MM') ) 
-		if ( TO_CHAR( date_derniere_quittance, 'YYYY-MM') = TO_CHAR( current_date, 'YYYY-MM') ) then
+		if (extraire_periode_from_date( date_derniere_quittance ) = extraire_periode_from_date( current_date ) ) then
 			raise notice 'Pas de nouvelle Quittance à générer >> date dernière quittance : %, date d''appel : %.', date_derniere_quittance, current_date;
 			return;
 		else
@@ -166,7 +173,7 @@ $$
 	-- OK : on démarre après :
 		--  soit le mois de début du bail si aucune quittance n'existe au moment t
 		-- soit le mois suivant la dernière date de quittance trouvée
-	if ( current_date > date_debut_generation_quittances and TO_CHAR( date_debut_generation_quittances, 'YYYY-MM') > TO_CHAR( current_date, 'YYYY-MM') ) then   
+	if ( current_date > date_debut_generation_quittances and extraire_periode_from_date( date_debut_generation_quittances ) > extraire_periode_from_date( current_date ) ) then   
 		raise notice 'Pas de nouvelle Quittance à générer >> date dernière quittance : %, date d''appel : %.', date_derniere_quittance, current_date;
 		return;
 	end if;
@@ -177,9 +184,11 @@ $$
 	mois_quittance_en_cours = date_debut_generation_quittances + interval '1 month';
 
 	-- la fin de bail sert uniquement pour le calcul du prorata final
+	raise notice E'[ IF date_fin_bail is not null ]';
 	date_fin_bail = ( select date_fin_bail ( p_id_location ));
 	if date_fin_bail is not null then
-		raise notice 'Date fin de bail trouvée : %.', date_fin_bail;
+		raise notice E'\t [ TRUE : date_fin_bail is not null ]';
+		raise notice E'\t Date fin de bail trouvée : %.', date_fin_bail;
 
 		if ( TO_CHAR( date_fin_bail, 'YYYY-MM') = TO_CHAR( date_derniere_quittance, 'YYYY-MM') ) then   
 			raise notice 'Bail Achevé. Toutes Quittance Générées. ';
@@ -188,6 +197,7 @@ $$
 
 		date_fin_generation_quittances = date_fin_bail;
 	else
+		raise notice E'\t [ FALSE : date_fin_bail is  null ]';
 		date_fin_generation_quittances = current_date;
 	end if;
 
@@ -266,7 +276,7 @@ $$
 
 		mois_quittance_en_cours = ( select mois_quittance_en_cours + interval '1 month' ); 
 
-		if TO_CHAR( mois_quittance_en_cours, 'YYYY-MM')> TO_CHAR( date_fin_generation_quittances, 'YYYY-MM') then
+		if extraire_periode_from_date( mois_quittance_en_cours )> extraire_periode_from_date( date_fin_generation_quittances ) then
 			exit generation_quittances;
 		end if;
 
@@ -275,7 +285,7 @@ $$
 
  end
 $$ LANGUAGE plpgsql SET search_path TO primmo,document security DEFINER STRICT;
- -- select quittance_generer( 54 );
+ -- select quittance_generer( 62 );
 -- select quittance_generer( 1000 );
 -- select concat( periode_couverte, '-01' )::date from quittance where fk_location = 47 order by id desc limit 1;
 -- select TO_CHAR( '2026-04-01'::date, 'YYYY-MM'); 

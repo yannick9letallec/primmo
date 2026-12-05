@@ -54,7 +54,7 @@ declare
 	v_caution_paiement_plan numeric[] = null;
 	v_note text = null;
 begin
-	raise notice '[ FUNCTION ] F_location_rattrapage_loyer';
+	raise notice '[ FUNCTION ] location_rattrapage_loyer';
 
 	SET plpgsql.extra_warnings = 'all'; -- on ajoute des warnings au compilateur ( par ex shadowed variables / strict_multi_assignment / too_many_rows / all )
 
@@ -62,7 +62,7 @@ begin
 
 	raise notice E'\t [ LOOP START ] << locations >>';
 	<< locations >>
-	for id_location, ts_date_fin_bail_reelle, v_caution_paiement_plan in select id, coalesce( date_liberation_paiement, upper( periode_occupation ) - 1 ), caution_paiement_plan from location order by id  --  where id = 35  asc limit 5
+	for id_location, ts_date_fin_bail_reelle, v_caution_paiement_plan in select id, coalesce( date_liberation_paiement, upper( periode_occupation ) - 1 ), caution_paiement_plan from location  where id = 33 order by id  --  asc limit 5
 	loop
 		-- rattraper le paiement des loyers
 		-- maj loyers_periodes_references
@@ -81,197 +81,213 @@ begin
 		end if;
 
 
-			select 
-				l.montant_caution, 
-				l.caution_nb_versement_initial
-			into montant_caution, nb_versement_caution
-			from location l 
-			where l.id = id_location 
-			limit 1;
+		select 
+			l.montant_caution, 
+			l.caution_nb_versement_initial
+		into montant_caution, nb_versement_caution
+		from location l 
+		where l.id = id_location 
+		limit 1;
 
-			raise notice E'\t [ VARS ] id_location : % \n
-				jour_max_paiement_loyer : % \n
-				montant_caution : % \n
-				nb_versement_caution : %', id_location, jour_max_paiement_loyer, montant_caution, nb_versement_caution;
+		raise notice E'\t [ VARS ] id_location : % \n
+			jour_max_paiement_loyer : % \n
+			montant_caution : % \n
+			nb_versement_caution : %', id_location, jour_max_paiement_loyer, montant_caution, nb_versement_caution;
 
-			-- gestion des cautions et du nb de versement
-			montant_caution = montant_caution / nb_versement_caution;
+		-- gestion des cautions et du nb de versement
+		montant_caution = montant_caution / nb_versement_caution;
 			
-			raise notice E'\t [ LOOP START ] << periodes  >>';
-			<< periodes >>
-			for id_periode_ref, ts_date_debut, periode, periode_numero, montant_loyer_total, montant_loyer_hc, montant_charge in 
-				select l.id, l.ts_date_debut, l.periode, l.periode_numero, l.loyer_complet, l.loyer_hc, l.loyer_charges
-				from loyers_periodes_reference l 
-				where 
-					fk_location = id_location
-				and
-					l.periode <= periode_courante
-				order by id asc 
-			loop
-				-- on definit la date_rcp ideale du loyer
-				ts_date_rcp = to_char( date_trunc( 'month', ts_date_debut ), 'YYYY-MM-DD' )::date + floor( random() * ( jour_max_paiement_loyer::int ) )::int; 
+		raise notice E'\t [ LOOP START ] << periodes  >>';
+		<< periodes >>
+		for id_periode_ref, ts_date_debut, periode, periode_numero, montant_loyer_total, montant_loyer_hc, montant_charge in 
+			select l.id, l.ts_date_debut, l.periode, l.periode_numero, l.loyer_complet, l.loyer_hc, l.loyer_charges
+			from loyers_periodes_reference l 
+			where 
+				fk_location = id_location
+			and
+				l.periode <= periode_courante
+			order by id asc 
+		loop
+			-- on definit la date_rcp ideale du loyer
+			ts_date_rcp = to_char( date_trunc( 'month', ts_date_debut ), 'YYYY-MM-DD' )::date + floor( random() * ( jour_max_paiement_loyer::int ) )::int; 
 
 
-				-- on est ds les premiers mois ( la caution est due )
-				raise notice E'\t\t\t [ INFO ] Ajout de la caution au loyer ( montant_caution : %, nb_versement_caution : % )', montant_caution, nb_versement_caution	;
-				if nb_versement_caution > 0 then
-					raise notice E'\t [ --------------------------------------------------- CAUTION A AJOUTER';
+			-- on est ds les premiers mois ( la caution est due )
+			raise notice E'\t\t\t [ INFO ] Ajout de la caution au loyer ( montant_caution : %, nb_versement_caution : % )', montant_caution, nb_versement_caution	;
+			if nb_versement_caution > 0 then
+				raise notice E'\t [ --------------------------------------------------- CAUTION A AJOUTER';
 
-					if v_caution_paiement_plan is not null then
-						montant_caution = v_caution_paiement_plan[ nb_versement_caution ];  
-						raise notice E'\t [ CAUTION ] PLAN PAIEMENT TROUVE : Valeur en cours : %', montant_caution;
-					end if;
-
-					insert into caution_percues ( ts_date_rcp, fk_location, montant_percu ) values ( ts_date_rcp, id_location, montant_caution );
-					-- montant_loyer_total = montant_loyer_total + montant_caution;
-					nb_versement_caution = nb_versement_caution - 1;
+				if v_caution_paiement_plan is not null then
+					montant_caution = v_caution_paiement_plan[ nb_versement_caution ];  
+					raise notice E'\t [ CAUTION ] PLAN PAIEMENT TROUVE : Valeur en cours : %', montant_caution;
 				end if;
 
+				insert into caution_percues ( ts_date_rcp, fk_location, montant_percu ) values ( ts_date_rcp, id_location, montant_caution );
+				-- montant_loyer_total = montant_loyer_total + montant_caution;
+				nb_versement_caution = nb_versement_caution - 1;
+			end if;
 
-				raise notice E'\t [ VARS ] ts_date_rcp : %, montant_caution : %, montant_loyer_total : %, ', ts_date_rcp, montant_caution, montant_loyer_total;
-				-- impayés ...
-				case
-					when id_location = 18 then	
-						raise notice E'\t [ SPECIAL ] IMPAYE ABESSOLO.';
-						
-						if periode >= '2024_07' then
-								raise notice E'\t\t % ( RETARD )', periode;
-								
-								call location_actualiser_paiement_defaut ( id_location );
-								continue periodes;
-						end if;
 
-					when id_location = 29 then
-						-- Adriene THOMAS - aucun paiements + frais huissiers + perte caution + periode remise en etat
-						-- impayé pur :
-						raise notice E'\t [ SPECIAL ] IMPAYE Adrien Thoams - Aucun loyer payé. Impayé pur, cloturé par une commission de surendettement, sans consultation créditeur.';
-						-- TODO cloture type cloture
-						call location_actualiser_paiement_defaut ( 29 );
-						continue locations;
+			raise notice E'\t [ VARS ] ts_date_rcp : %, montant_caution : %, montant_loyer_total : %, ', ts_date_rcp, montant_caution, montant_loyer_total;
+			-- impayés ...
+			case
+				when id_location = 18 then	
+					raise notice E'\t [ SPECIAL ] IMPAYE ABESSOLO.';
+					
+					if periode >= '2024_07' then
+							raise notice E'\t\t % ( RETARD )', periode;
+							
+							call location_actualiser_paiement_defaut ( id_location );
+							continue periodes;
+					end if;
 
-					when id_location = 33 then
+				when id_location = 29 then
+					-- Adriene THOMAS - aucun paiements + frais huissiers + perte caution + periode remise en etat
+					-- impayé pur :
+					raise notice E'\t [ SPECIAL ] IMPAYE Adrien Thoams - Aucun loyer payé. Impayé pur, cloturé par une commission de surendettement, sans consultation créditeur.';
+					-- TODO cloture type cloture
+					call location_actualiser_paiement_defaut ( 29 );
+					continue locations;
 
-						raise notice E'\t [ SPECIAL ] IMPAYE J. DUBIEN';
-						case
-							when periode = '2026_07' then
-								raise notice E'\t\t  07 / 2026 ( DEFAUT )';
-								ts_date_rcp =  '2026-07-28';
-								
-								insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location ) values ( ts_date_rcp, 280, id_location );
-								continue periodes;
+				when id_location = 33 then
 
-							when periode = '2026_10' then
-								raise notice E'\t\t  10 / 2026 ( RETARD )';
-								ts_date_rcp =  '2026-10-20';
-								
-								continue periodes;
-		
-							else
-								NULL;
-						end case;
+					raise notice E'\t [ SPECIAL ] IMPAYE J. DUBIEN';
+					case
+						when periode = '2026_07' then
+							raise notice E'\t\t  07 / 2026 ( DEFAUT )';
+							ts_date_rcp =  '2026-07-28';
+							
+							insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location ) values ( ts_date_rcp, 280, id_location );
+							continue periodes;
+
+						when periode = '2026_10' then
+							raise notice E'\t\t  10 / 2026 ( RETARD )';
+							ts_date_rcp =  '2026-10-20';
+							
+
+						when periode = '2026_11' then
+							raise notice E'\t\t  10 / 2026 ( Paiement Nature ( 170 € )';
+							ts_date_rcp =  '2026-11-22';
+							
+							insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location, type_paiement, note ) values ( ts_date_rcp, 170, id_location, 'A', 'Suite sortie Attoumane, MO peinture salon/chambre RDC ( ~ 1J )' );
+
+							-- continue periodes;
 	
-					when id_location = 35 then	
-						raise notice E'\t [ SPECIAL ] IMPAYE PENAUD. ';
-						
-						if periode >= '2025_11' then
-								raise notice E'\t\t % ( RETARD )', periode;
-								
-								call location_actualiser_paiement_defaut ( id_location );
-								continue periodes;
-						end if;
+						else
+							NULL;
+					end case;
 
-					when id_location = 51 then
-						raise notice E'\t [ SPECIAL ] LOCATION GARAGE -> PAIEMENT ANNUEL UNIQUE';
-						insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location ) values ( ts_date_rcp, 500, id_location );
+				when id_location = 35 then	
+					raise notice E'\t [ SPECIAL ] IMPAYE PENAUD. ';
+					
+					if periode >= '2025_11' then
+							raise notice E'\t\t % ( RETARD )', periode;
+							
+							call location_actualiser_paiement_defaut ( id_location );
+							continue periodes;
+					end if;
 
-						continue locations;
+				when id_location = 51 then
+					raise notice E'\t [ SPECIAL ] LOCATION GARAGE -> PAIEMENT ANNUEL UNIQUE';
+					insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location ) values ( ts_date_rcp, 500, id_location );
 
-					when id_location = 52 then
-						raise notice E'\t [ SPECIAL ] LOCATION GARAGE -> PAIEMENT ANNUEL UNIQUE';
-						insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location ) values ( ts_date_rcp, 500, id_location );
+					continue locations;
 
-						continue locations;
+				when id_location = 52 then
+					raise notice E'\t [ SPECIAL ] LOCATION GARAGE -> PAIEMENT ANNUEL UNIQUE';
+					insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location ) values ( ts_date_rcp, 500, id_location );
 
-					when id_location = 53 then
-						raise notice E'\t [ SPECIAL ] IMPAYE ATTOUMANE - ouvert et cloture le mois suivant';
-						case 
-							when periode = '2026_07' then
-								continue periodes;
-							when periode = '2026_08' then
-								montant_loyer_total = 700;
-								insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location ) values ( ts_date_rcp, montant_loyer_total, id_location );
+					continue locations;
 
-								continue periodes;
-							else 
-								null;
-						end case;
+				when id_location = 53 then
+					raise notice E'\t [ SPECIAL ] IMPAYE ATTOUMANE - ouvert et cloture le mois suivant';
+					case 
+						when periode = '2026_07' then
+							continue periodes;
+						when periode = '2026_08' then
+							montant_loyer_total = 700;
+							insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location ) values ( ts_date_rcp, montant_loyer_total, id_location );
 
-					else
-						null;						
-				end case;
+							continue periodes;
+						else 
+							null;
+					end case;
 
-				-- date aléatoire pour simuler la réalité
+				when id_location = 58 then
+					case 
+						when periode = '2026_07' then
+							raise notice E'\t [ SPECIAL ] REMISE CHAIMA ( Recommandation T. Durand )';
+							-- insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location ) values ( ts_date_rcp, 500, id_location );
 
-				raise notice E'\t [ VARS ] id_periode_ref : %, ts_date_rcp : %, montant_loyer_total : %, ts_date_fin_bail_reelle : %', id_periode_ref, ts_date_rcp, montant_loyer_total, ts_date_fin_bail_reelle;
-	
-	 			periode_fin = coalesce( extraire_periode_from_date( ts_date_fin_bail_reelle ), extraire_periode_from_date( current_date ));
-	
-				if periode != periode_fin then
-					raise notice E'\t [ INFO ] CAS 0 - mensualité intermédiaire';
-					insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location, note ) values ( ts_date_rcp, montant_loyer_total, id_location, v_note );
+							continue locations;
+					end case;
 
 				else
-					raise notice E'\t [ INFO ] CAS 1 - Fin de periode atteinte ( fin de bail ou date courante )';
+					null;						
+			end case;
 
-					if ts_date_fin_bail_reelle is not null then
-						raise notice E'\t [ INFO ] CASE 1.1 - date fin de bail existe. MAJ loyers_periodes_reference, calcul des proratas et suppression des periodes inutiles.';
-	
-						raise notice E'\t [ INFO ] PRE CALCUL PRO RATA : montant_loyer_total : %, montant_loyer_hc : %, montant_charge : %', montant_loyer_total, montant_loyer_hc, montant_charge;
+			-- date aléatoire pour simuler la réalité
 
-						-- montant_loyer_total = calculer_prorata( ts_date_fin_bail_reelle, 'S', montant_loyer_total );
-						-- montant_loyer_hc = calculer_prorata( ts_date_fin_bail_reelle, 'S', montant_loyer_hc );
-						-- montant_charge = calculer_prorata( ts_date_fin_bail_reelle, 'S', montant_charge );
-						-- raise notice 'POST CALCUL PRO RATA : montant_loyer_total : %, montant_loyer_hc : %, montant_charge : %', montant_loyer_total, montant_loyer_hc, montant_charge;
+			raise notice E'\t [ VARS ] id_periode_ref : %, ts_date_rcp : %, montant_loyer_total : %, ts_date_fin_bail_reelle : %', id_periode_ref, ts_date_rcp, montant_loyer_total, ts_date_fin_bail_reelle;
 
-						insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location, note ) values ( ts_date_rcp, montant_loyer_total, id_location, v_note );
-	
-						update loyers_periodes_reference set
-							ts_date_fin = ts_date_fin_bail_reelle,
-							est_periode_reglee = true,
-							est_prorata = true
-						where id = id_periode_ref;
+ 			periode_fin = coalesce( extraire_periode_from_date( ts_date_fin_bail_reelle ), extraire_periode_from_date( current_date ));
+
+			if periode != periode_fin then
+				raise notice E'\t [ INFO ] CAS 0 - mensualité intermédiaire';
+				insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location, note ) values ( ts_date_rcp, montant_loyer_total, id_location, v_note );
+
+			else
+				raise notice E'\t [ INFO ] CAS 1 - Fin de periode atteinte ( fin de bail ou date courante )';
+
+				if ts_date_fin_bail_reelle is not null then
+					raise notice E'\t [ INFO ] CASE 1.1 - date fin de bail existe. MAJ loyers_periodes_reference, calcul des proratas et suppression des periodes inutiles.';
+
+					raise notice E'\t [ INFO ] PRE CALCUL PRO RATA : montant_loyer_total : %, montant_loyer_hc : %, montant_charge : %', montant_loyer_total, montant_loyer_hc, montant_charge;
+
+					-- montant_loyer_total = calculer_prorata( ts_date_fin_bail_reelle, 'S', montant_loyer_total );
+					-- montant_loyer_hc = calculer_prorata( ts_date_fin_bail_reelle, 'S', montant_loyer_hc );
+					-- montant_charge = calculer_prorata( ts_date_fin_bail_reelle, 'S', montant_charge );
+					-- raise notice 'POST CALCUL PRO RATA : montant_loyer_total : %, montant_loyer_hc : %, montant_charge : %', montant_loyer_total, montant_loyer_hc, montant_charge;
+
+					insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location, note ) values ( ts_date_rcp, montant_loyer_total, id_location, v_note );
+
+					update loyers_periodes_reference set
+						ts_date_fin = ts_date_fin_bail_reelle,
+						est_periode_reglee = true,
+						est_prorata = true
+					where id = id_periode_ref;
 /*
-							loyer_complet = montant_loyer_total,
-							loyer_hc = montant_loyer_hc,
-							loyer_charges = montant_charge,
-							loyer_complet_recu = montant_loyer_total,
-							loyer_hc_recu = montant_loyer_hc,
-							loyer_charges_recu = montant_charge
+						loyer_complet = montant_loyer_total,
+						loyer_hc = montant_loyer_hc,
+						loyer_charges = montant_charge,
+						loyer_complet_recu = montant_loyer_total,
+						loyer_hc_recu = montant_loyer_hc,
+						loyer_charges_recu = montant_charge
 */
 	
-						delete from loyers_periodes_reference 
-						where 
-							fk_location = id_location
-						and
-							id > id_periode_ref;
-	
-					else
-						raise notice E'\t [ INFO ] CAS 1.2 - date courante atteinte';
-						raise notice E'\t [ INFO  ] Bail en cours ...';
-	
-						insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location, note ) values ( ts_date_rcp, montant_loyer_total, id_location, v_note );
-/*	
-						update loyers_periodes_reference set
-							loyer_complet_recu = montant_loyer_total,
-							loyer_hc_recu = montant_loyer_hc,
-							loyer_charges_recu = montant_charge
-						where id = id_periode_ref;
-*/			
-					end if;
-	
-					exit periodes;
+					delete from loyers_periodes_reference 
+					where 
+						fk_location = id_location
+					and
+						id > id_periode_ref;
 
+				else
+					raise notice E'\t [ INFO ] CAS 1.2 - date courante atteinte';
+					raise notice E'\t [ INFO  ] Bail en cours ...';
+	
+					insert into loyers_percus ( ts_date_rcp, montant_percu, fk_location, note ) values ( ts_date_rcp, montant_loyer_total, id_location, v_note );
+/*	
+					update loyers_periodes_reference set
+						loyer_complet_recu = montant_loyer_total,
+						loyer_hc_recu = montant_loyer_hc,
+						loyer_charges_recu = montant_charge
+					where id = id_periode_ref;
+*/			
 				end if;
+	
+				exit periodes;
+
+			end if;
 		
 				-- pour simuler le versement partiel des cautions
 				-- nb_versement_caution = nb_versement_caution - 1;
@@ -283,6 +299,7 @@ begin
 
 		raise notice E'\t [ LOOP ITERATION ] << locations >>';
 	END LOOP;
+
 	raise notice E'\t [ LOOP END ] << locations >>';
 end 
 $$ LANGUAGE plpgsql SET search_path TO primmo SECURITY definer;
