@@ -1,0 +1,17 @@
+<% for( let doc of it.menage_details.documents ){ %>
+	<% let m = await it.getFileType( doc ); %>
+	
+	<% if( m.mime.includes( 'image' ) ){ %>
+		<picture>
+			<img src='<%= doc %>' type='image/*' />		
+			<source src='<%= doc %>' type='image/*' />		
+			<address> <%= doc %> </address>
+		</picture>
+	<% } else if ( m.mime.includes( 'video' ) ){ %>
+		<video width="320" height="240" controls>
+			<source src='<%= doc %>' type='<%= m.mime %>' >
+			Your browser does not support the video tag.
+		</video>
+	<% } %>
+
+<% } %>

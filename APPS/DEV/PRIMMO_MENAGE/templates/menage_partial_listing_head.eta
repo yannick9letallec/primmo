@@ -1,0 +1,16 @@
+<% if ( it.listing_type == 'point' ) { %>
+	<article id="head">
+		<span> Par : </span>		
+		<span> Titre : </span>		
+		<span> Date: </span>		
+		<span> Réactions : </span>
+	</article>
+<% } %>
+<% if ( it.listing_type == 'besoin' ) { %>
+	<article id="head">
+		<span> Par : </span>		
+		<span> Titre : </span>		
+		<span> Date : </span>		
+		<span> STATUT : </span>
+	</article>
+<% } %>

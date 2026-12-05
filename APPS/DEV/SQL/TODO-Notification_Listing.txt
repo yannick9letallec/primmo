@@ -1,0 +1,7 @@
+objet notif  					| 				metier
+rappel vmc						| 				@
+rappel menage					|				@
+date butoir rbst caution 		| 			calendrier / agenda
+relance attestation assurance 	| 				@
+
+

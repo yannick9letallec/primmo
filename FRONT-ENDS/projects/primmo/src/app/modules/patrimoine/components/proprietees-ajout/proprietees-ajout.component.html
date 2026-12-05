@@ -1,0 +1,53 @@
+<p> AJOUTER UNE PROPRIETE </p>
+
+<form id="proprieteAjoutForm" [formGroup]="proprieteAjoutForm"  (ngSubmit)="submitProprieteesAjoutForm()">
+
+    <label for="typeActif"> Type d'Actif : </label>
+    <input id="typeActif" formControlName="typeActif" type="text" pInputText placeholder="" />
+    <br />
+    <label for="pdl"> Point de Livraison ( PDL / Eléctricité ) : </label>
+    <input id="pdl" formControlName="pdl" type="text" pInputText placeholder="" />
+    <br />
+    <label for="auxiliairePDL"> Pas de PDL : </label>
+    <p-inputSwitch id="auxiliairePDL" type="text" formControlName="auxiliairePDL" ></p-inputSwitch>
+    <br />
+    <label for="dataAchat"> Date Achat : </label>
+    <input id="dataAchat" formControlName="dataAchat" type="date" pInputText placeholder="" />
+    <br />
+    <label for="pdr"> Point de Raccordement ( PDR / Gaz ) : </label>
+    <input id="pdr" formControlName="pdr" type="text" pInputText placeholder="" />
+    <br />
+    <label for="auxiliairePDL"> Pas de PDL : </label>
+    <p-inputSwitch id="auxiliairePDL" type="text" formControlName="auxiliairePDL" ></p-inputSwitch>
+    <br />
+    <label for="appartientA"> Appartient A : </label>
+    <p-inputSwitch id="appartientA" type="text" formControlName="appartientA" ></p-inputSwitch>
+    <br />
+    <label for="surfaceHabitable"> Surface Habitable ( m2 ) : </label>
+    <p-inputSwitch id="surfaceHabitable" type="text" formControlName="surfaceHabitable" ></p-inputSwitch>
+    <br />
+    <label for="surfaceCarrez"> Surface Carrez ( m2 ) : </label>
+    <p-inputSwitch id="surfaceCarrez" type="text" formControlName="surfaceCarrez" ></p-inputSwitch>
+    <br />
+    <label for="monumentsHistoriques"> Monuments Historiques : </label>
+    <p-inputSwitch id="monumentsHistoriques" type="text" formControlName="monumentsHistoriques" ></p-inputSwitch>
+    <br />
+    <label for="estMonopropriete"> En monopropriété : </label>
+    <p-inputSwitch id="estMonopropriete" type="text" formControlName="estMonopropriete" ></p-inputSwitch>
+    <br />
+    <ng-container *ngIf="">
+        <label for="tantieme"> Tantièmes : </label>
+        <input id="tantieme" formControlName="tantieme" type="text" pInputText placeholder="" />
+        <br />
+    </ng-container>
+    <label for="parcellesCadastrales"> Parcelles Cadastrales : </label>
+    <p-inputSwitch id="parcellesCadastrales" type="text" formControlName="parcellesCadastrales" ></p-inputSwitch>
+    <br />
+    <label for="commentaire"> Commentaire : </label>
+    <textarea p-inputTextArea id="commentaire" formControlName="commentaire" placeholder=""></textarea>
+    <br />
+
+<button pButton class="resetForm" type="reset" value="Reset"> ANNULER </button>
+<button pButton class="submitForm" type="submit" value="OK"> VALIDER </button>
+
+</form>

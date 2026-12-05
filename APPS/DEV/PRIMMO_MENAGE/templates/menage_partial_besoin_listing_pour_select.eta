@@ -1,0 +1,34 @@
+<% if ( it.menage_besoin_ouvert.length > 0 ) {  %>
+		<div id='besoin_display_toggle'> 
+			<label for='associer_besoin'> *Associer à un besoin : </label>
+			<input id='associer_besoin' type='checkbox' onclick="document.getElementById( 'besoin_display_select' ).classList.toggle( 'hidden' );"/>
+		</div>
+		<div id='besoin_display_select' class='hidden'> 
+			<select id='besoins_a_cloturer' name='besoins_a_cloturer' multiple size='4' >
+				<% it.menage_besoin_ouvert.forEach( ( m ) => { %>
+					<option value='<%= m.id %>'> <%= m.titre %> </option>
+				<% })  %>
+			</select>
+		</div>
+<% } %>
+<script type='text/javascript' defer>
+	console.log( '[ SCRIPT ] : form_creer_point__map_besoin_to_point' )
+
+	;( function () {
+		let value = document.getElementById( 'form_creer_point' ).getAttribute( 'data-id_besoin' )
+		
+		if( value ) {
+			let select_elem = document.getElementById( 'besoins_a_cloturer' ),	
+				check_elem = document.getElementById( 'associer_besoin' )
+			
+			check_elem.checked = true
+			check_elem.dispatchEvent( new Event( 'click' ) )
+
+			;[ ...select_elem.options ].forEach( (o) => {
+				if( o.value === value ){
+					o.selected = true
+				}
+			})
+		}
+	} )()
+</script>

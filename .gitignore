@@ -1,0 +1,28 @@
+# EXTERNAL TOOLING
+.nx/installation
+.nx/cache
+**/.dbeaver/**
+**/.wip-comment
+
+
+# ARTEFACTS DEVOPS
+**/devops/**
+
+
+# ARTEFACTS APPLICATIFS
+**/QUITTANCES/**
+**/a_virer*
+**/*.data
+
+
+# DBeaver sql files
+**/Scripts/*
+
+
+# No .md --- AI ?
+**/*.md
+
+
+# nothing from user's documents
+**/documents_uploaded/**
+.gitignore

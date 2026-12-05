@@ -1,0 +1,8 @@
+nmcli monitor | while read -r line
+do 
+
+	echo "Network event: $line" > ./.direnv/network_change_event_capture 
+
+done
+
+

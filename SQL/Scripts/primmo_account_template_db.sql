@@ -1,0 +1,1360 @@
+/*
+ * 	USER DATA : No INSERTS
+ * 	MASTER DATA : Inserts ..; But very little
+ * 
+ * IDENTIFIANTS ( PK )
+ * 	USER DATA : ULID OK
+ * 	MASTER DATA : SERIAL / AUTO INCCREMENT
+ * 	> ! dump / imports / copy / backup / restoration ...
+ * 
+ * 
+ * PRIMMO TEMPLATE GENERATION
+ * 			STEP 1 : update via a DENO task
+ * 			STEP 2 : TODO : track versionning of the db :
+ * 				- store parameters in dedicated table
+ * 				- a persistant variable ( DB Side )
+ * 				- a persistant variable ( system side )
+ * 				- git mecanism  ( via a versionning branch ? )
+ * 
+ * for account specific  creation
+ * this file is divided in sections
+ * 	1 section per module
+ * --- 
+ * We make of use and abuse of psql scripting capabilities. Mixing sql / metacommands & eventually shell via the escape mechanism.
+ * ---
+ * Called via a deno task. Password is handled by .pgpass
+ */
+
+/*
+ * OPEN QUESTIONS
+ * 		Gérer de la confidentialité ...
+ *		Si meublé, inventaire
+ *		Prise fibre et référence point de livraison fibre
+ * 		Contrat_compteur ( propriétaire, locataire, gestionnaire )
+ * 		Location et exclusion de période ( non chevauchement )
+ * 		Gerer les date d'entre des locataire et la couverture des périodes des factures
+ * 		Gestion des Charges ?
+ * 		Permettre de catégoriser les types de pièces ???
+ * 		Assurances ?
+ * 		Démembrement ? ( Nom propre & société )
+ * 		Comment gérer la transformation d'une pièce. Par exemple une piece en garage ? La destination peut évoluer. 
+ * 		RULE : si appartient à un groupe, la date d achat est celle du groupe ? Oui, si groupe physique
+ * 		RULE : si type_actif = chambre, alors la pièce est une obligatoirement une chambre
+ * 		Roles ... RLS / RLS / RLS
+ * 		Versionner les templates ?
+ * 		Références utiles ( encens, produit nettoyage ... )
+ * 		Certaines pièces peuvent se transformer en actifs ( dépendance, garage, atelier )
+ *
+ */	
+
+/* TASKS - DBS
+ * 	Verifier les documents à renouveler ( assurances , contrat de maintenance )
+ * 	Purger les comptes non validés
+ * 	Gérer les notifications ( @, SMS, appli ... multi canal )
+ * 	Vérifier qu'on a un seul createur par compte
+ */
+
+\timing ON
+	\echo '------------------------------------------------------------------------------'
+	\echo '------------------------------------------------------------------------------'
+	\echo '------------------------------------------------------------------------------'
+	\echo '-- DEBUT -- CREATION DU TEMPLATE DE BDD POUR LES COMPTES UTILISATEURS'
+	\echo '------------------------------------------------------------------------------'
+	\echo '------------------------------------------------------------------------------'
+	\echo '------------------------------------------------------------------------------'
+	\echo '\n Buonggiorno Primmo ! \n'
+
+
+-- 1 Test existance d'un ancien template
+\echo '\n TEST : le template '' primmo_account_template_db '' existe t-il ? \n'
+
+select exists ( select * from pg_catalog.pg_database where datname = 'primmo_account_template_db' ) as does_account_template_db_exists
+\gset
+
+\if :does_account_template_db_exists 
+	\echo 'OUI - Template trouvé ... suppression :'
+	ALTER DATABASE primmo_account_template_db IS_TEMPLATE FALSE;
+	DROP DATABASE IF EXISTS primmo_account_template_db;
+	\echo $?
+\else
+	-- cas initial - aucun template crée
+	\echo 'NON - Aucun template trouvé.'
+\endif
+
+
+\echo '\n TEMPLATE DB CREATION \n'
+CREATE database primmo_account_template_db 
+owner primmo_maintenance_user
+is_template TRUE
+template template0
+encoding 'UTF8'
+locale_provider 'icu'
+icu_locale 'fr_FR'
+strategy wal_log
+tablespace tblspc_primmo;
+COMMENT ON DATABASE primmo_account_template_db IS 'BDD qui sert de template pour les autres. Hébérgées sur le tablespace par défault ( les bdds générées auront leur propre tablespace ). \
+Personne ne devrait s''y connecter directement \
+Questions ? \
+Mettre à jour la bdd générée depuis un template qui a évolué ? ( pour en intéggrer les évolutions ) \
+La stratégie WAL_LOG est suffisante, la bdd étant légère';
+
+\echo '\n DB CONNECTION \n'
+\c primmo_account_template_db
+	
+\echo '\n EXTENSIONS CREATION '
+\echo 'pgcrypto'
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+-- CREATE EXTENSION if not exists PLV8;
+
+\echo '\n PROCEDURES CREATION \n'
+\echo '\n generate_ulid() '
+CREATE FUNCTION generate_ulid()
+RETURNS TEXT
+AS $$
+DECLARE
+  -- https://github.com/geckoboard/pgulid/blob/master/pgulid.sql
+  -- Crockford's Base32
+  encoding   BYTEA = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  timestamp  BYTEA = E'\\000\\000\\000\\000\\000\\000';
+  output     TEXT = '';
+
+  unix_time  BIGINT;
+  ulid       BYTEA;
+BEGIN
+  -- 6 timestamp bytes
+  unix_time = (EXTRACT(EPOCH FROM CLOCK_TIMESTAMP()) * 1000)::BIGINT;
+  timestamp = SET_BYTE(timestamp, 0, (unix_time >> 40)::BIT(8)::INTEGER);
+  timestamp = SET_BYTE(timestamp, 1, (unix_time >> 32)::BIT(8)::INTEGER);
+  timestamp = SET_BYTE(timestamp, 2, (unix_time >> 24)::BIT(8)::INTEGER);
+  timestamp = SET_BYTE(timestamp, 3, (unix_time >> 16)::BIT(8)::INTEGER);
+  timestamp = SET_BYTE(timestamp, 4, (unix_time >> 8)::BIT(8)::INTEGER);
+  timestamp = SET_BYTE(timestamp, 5, unix_time::BIT(8)::INTEGER);
+
+  -- 10 entropy bytes
+  ulid = timestamp || gen_random_bytes(10);
+
+  -- Encode the timestamp
+  output = output || CHR(GET_BYTE(encoding, (GET_BYTE(ulid, 0) & 224) >> 5));
+  output = output || CHR(GET_BYTE(encoding, (GET_BYTE(ulid, 0) & 31)));
+  output = output || CHR(GET_BYTE(encoding, (GET_BYTE(ulid, 1) & 248) >> 3));
+  output = output || CHR(GET_BYTE(encoding, ((GET_BYTE(ulid, 1) & 7) << 2) | ((GET_BYTE(ulid, 2) & 192) >> 6)));
+  output = output || CHR(GET_BYTE(encoding, (GET_BYTE(ulid, 2) & 62) >> 1));
+  output = output || CHR(GET_BYTE(encoding, ((GET_BYTE(ulid, 2) & 1) << 4) | ((GET_BYTE(ulid, 3) & 240) >> 4)));
+  output = output || CHR(GET_BYTE(encoding, ((GET_BYTE(ulid, 3) & 15) << 1) | ((GET_BYTE(ulid, 4) & 128) >> 7)));
+  output = output || CHR(GET_BYTE(encoding, (GET_BYTE(ulid, 4) & 124) >> 2));
+  output = output || CHR(GET_BYTE(encoding, ((GET_BYTE(ulid, 4) & 3) << 3) | ((GET_BYTE(ulid, 5) & 224) >> 5)));
+  output = output || CHR(GET_BYTE(encoding, (GET_BYTE(ulid, 5) & 31)));
+
+  -- Encode the entropy
+  output = output || CHR(GET_BYTE(encoding, (GET_BYTE(ulid, 6) & 248) >> 3));
+  output = output || CHR(GET_BYTE(encoding, ((GET_BYTE(ulid, 6) & 7) << 2) | ((GET_BYTE(ulid, 7) & 192) >> 6)));
+  output = output || CHR(GET_BYTE(encoding, (GET_BYTE(ulid, 7) & 62) >> 1));
+  output = output || CHR(GET_BYTE(encoding, ((GET_BYTE(ulid, 7) & 1) << 4) | ((GET_BYTE(ulid, 8) & 240) >> 4)));
+  output = output || CHR(GET_BYTE(encoding, ((GET_BYTE(ulid, 8) & 15) << 1) | ((GET_BYTE(ulid, 9) & 128) >> 7)));
+  output = output || CHR(GET_BYTE(encoding, (GET_BYTE(ulid, 9) & 124) >> 2));
+  output = output || CHR(GET_BYTE(encoding, ((GET_BYTE(ulid, 9) & 3) << 3) | ((GET_BYTE(ulid, 10) & 224) >> 5)));
+  output = output || CHR(GET_BYTE(encoding, (GET_BYTE(ulid, 10) & 31)));
+  output = output || CHR(GET_BYTE(encoding, (GET_BYTE(ulid, 11) & 248) >> 3));
+  output = output || CHR(GET_BYTE(encoding, ((GET_BYTE(ulid, 11) & 7) << 2) | ((GET_BYTE(ulid, 12) & 192) >> 6)));
+  output = output || CHR(GET_BYTE(encoding, (GET_BYTE(ulid, 12) & 62) >> 1));
+  output = output || CHR(GET_BYTE(encoding, ((GET_BYTE(ulid, 12) & 1) << 4) | ((GET_BYTE(ulid, 13) & 240) >> 4)));
+  output = output || CHR(GET_BYTE(encoding, ((GET_BYTE(ulid, 13) & 15) << 1) | ((GET_BYTE(ulid, 14) & 128) >> 7)));
+  output = output || CHR(GET_BYTE(encoding, (GET_BYTE(ulid, 14) & 124) >> 2));
+  output = output || CHR(GET_BYTE(encoding, ((GET_BYTE(ulid, 14) & 3) << 3) | ((GET_BYTE(ulid, 15) & 224) >> 5)));
+  output = output || CHR(GET_BYTE(encoding, (GET_BYTE(ulid, 15) & 31)));
+
+  RETURN output;
+END
+$$ LANGUAGE plpgsql VOLATILE;
+
+
+\echo '\n SHARED OBJECTS CREATION \n'
+\echo '\n ( in public schema ) ... \n'
+
+\echo 'TYPE : statut : ( Mr, Mme, Melle )'
+CREATE TYPE public.statut_enum AS ENUM ( 'Mr', 'Mme', 'Melle' );
+
+\echo 'TYPE : type voie : ( rue, place, avenue, boulevard, carrefour, impasse, quai )' -- à enrichir
+CREATE TYPE public.type_voie_enum AS ENUM ( '', 'rue', 'place', 'avenue', 'boulevard', 'carrefour', 'impasse', 'quai' );
+
+\echo 'TYPE : periodicite : ( jour, semaine, mois, bi-mensuel, trimestre, semestre, année, libre )'
+CREATE TYPE public.periodicite_enum AS ENUM ( 'jour', 'semaine', 'mois', 'bi-mensuel', 'trimestre', 'semestre', 'année', 'libre' );
+
+\echo 'TABLE : adresse '
+CREATE TABLE IF NOT EXISTS public.adresse (
+	id_adresse char( 26 ) NOT NULL DEFAULT generate_ulid() PRIMARY KEY,
+	ligne_1 char( 38 ),
+	ligne_2 char( 38 ),
+	ligne_3 char( 38 ),
+	ligne_4 char( 38 ),
+	ligne_5 char( 38 ),
+	code_postal integer NOT NULL,
+	ville text NOT NULL,
+	pays text NOT NULL DEFAULT 'France'
+	-- TO DO
+); 
+COMMENT ON TABLE public.adresse IS 'USER DATA. Table utilisée pour toutes les références d''adresse. Dans le respect de la norme AFNOR NF Z 10-011 de mai 1997. https://www.amabis.com/regles-saisie-et-normalisation-adresse-postale';
+
+\echo '\t\t table public.objet_metier :'
+CREATE TABLE IF NOT EXISTS public.objet_metier (
+	id_objet SMALLSERIAL NOT NULL PRIMARY KEY,
+	label text NOT NULL,
+	description text NULL,
+	note text NULL,
+	xtra_data jsonb NULL,
+	libre_1 text NULL,
+	libre_2 text NULL,
+	libre_3 text NULL
+);
+COMMENT ON TABLE public.objet_metier IS 'MASTER DATA. Cette table liste les types de domaines métier de l''application.';
+INSERT INTO public.objet_metier ( id_objet, label, description ) VALUES ( 1, 'Groupe Physique', '' ), ( 2, 'Groupe Logique', '' ), ( 3, 'Actif', '' ), ( 4, 'Locataire', '' ), 
+( 5, 'Equipement', '' ), ( 6, 'Etat des Lieux', '' ), ( 7, 'Inventaire', '' ), ( 8, 'Banette', '' ), ( 9, 'Services', '' ), ( 10, 'Assurances', '' ), ( 11, 'Autres', '' );
+
+
+\echo '\n SCHEMAS ...'
+\echo '\t SCHEMA PATRIMOINE :'
+-- règles métier internes
+--	Groupe Physique : 
+--		propriété cumulant plusieurs actifs, voire plusieurs bâtiments ( dans ce cas le groupe physique global se constitue d'autres groupes physiques )
+--		peut etre crée avant un actif ( pour pouvoir y ajouter un/des actifs )	
+--	les groupes, logiques ou physiques, peuvent se créer uniquement si un actif est crée.
+CREATE SCHEMA patrimoine;
+	\echo '\n\t TYPES :'
+	\echo '\n\t patrimoine.groupe_physique_enum :'
+	\echo '\t\t table patrimoine.types_groupe_physique :'
+	CREATE TABLE IF NOT EXISTS patrimoine.types_groupe_physique (
+		id SMALLSERIAL NOT NULL PRIMARY KEY,
+		label text NOT NULL,
+		description text NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE patrimoine.types_groupe_physique IS 'MASTER DATA. Cette table liste les types de groupes physiques.';
+	INSERT INTO patrimoine.types_groupe_physique ( id, label, description ) VALUES ( 1, 'Immeuble', '' ), ( 2, 'Entrepôt', '' ), ( 3, 'Colocation', '' ), ( 4, 'Grande Cave divisée', '' ), 
+	( 5, 'Phalanstère', '' ), ( 6, 'Bâtiment', '' ), ( 7, 'Dépendance', '' ), ( 8, 'Habitat Léger', '' ), ( 9, 'Autre', '' );
+
+
+	-- garder ?
+	CREATE TYPE patrimoine.type_groupe_logique_enum AS ENUM ( 'Lieux', 'Mode détention', 'Mono Propriété', 'Copropriété', 'Type Bail', '', '', '' ); -- à enrichir
+
+	/*
+	 * !!! Les groupes logiques peuvent se former automatiquement !!!
+	 */
+	\echo '\n\t TABLES :'	
+	\echo '\t\t groupe_logique :'
+	CREATE TABLE IF NOT EXISTS patrimoine.groupe_logique (
+		id_groupe_logique char(26) DEFAULT generate_ulid() PRIMARY KEY,
+		label text NOT NULL UNIQUE,
+		ts_creation timestamp WITH time ZONE DEFAULT current_timestamp(3),
+		fk_appartient_a char(26) NULL DEFAULT NULL REFERENCES patrimoine.groupe_logique ON DELETE NO ACTION ON UPDATE CASCADE,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE patrimoine.groupe_logique IS 'USER DATA. Permet de grouper les actifs de manière logique ( par ex. pour une localisation, un mode de détention ... ).';
+
+	\echo '\t\t groupe_logique_appartenance_groupes_logiques :'
+	CREATE TABLE IF NOT EXISTS patrimoine.groupe_logique_appartenance_groupes_logiques (
+		id_groupe_logique char(26) NOT NULL REFERENCES patrimoine.groupe_logique ON DELETE NO ACTION ON UPDATE CASCADE,
+		appartient_a char(26) NULL DEFAULT NULL REFERENCES patrimoine.groupe_logique ON DELETE NO ACTION ON UPDATE CASCADE,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL,
+		CONSTRAINT groupelogique_ne_s_appartient_pas CHECK ( 
+			id_groupe_logique != appartient_a
+		)
+	);
+	COMMENT ON TABLE patrimoine.groupe_logique_appartenance_groupes_logiques IS 'USER DATA. Permet de définir des appartenances entre groupes logiques. Un groupe logique peuta appartenir à un ou plusieurs groupes logiques.';
+	/* 
+	 * données partageables entre un bien et un groupe patrimonial physique :
+	 * 		adresse
+	 * 		cadastre
+	 * 		type_detention
+	 * 		document ( promesse vente, compromis, hypothèque, assurance PNO ....
+	 */
+
+	\echo '\t\t groupe_physique :'
+	CREATE TABLE IF NOT EXISTS patrimoine.groupe_physique (
+		id_groupe_physique char(26) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
+		fk_type_groupe_physique SMALLINT NOT NULL DEFAULT 1 REFERENCES patrimoine.types_groupe_physique ON DELETE NO ACTION ON UPDATE CASCADE,
+		label text NOT NULL UNIQUE,
+		fk_appartient_a char(26) NULL DEFAULT NULL REFERENCES patrimoine.groupe_physique ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_adresse char(26) NULL DEFAULT NULL REFERENCES public.adresse ON DELETE NO ACTION ON UPDATE CASCADE,
+		documents text[] NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL,
+		CONSTRAINT groupephysique_ne_s_appartient_pas CHECK ( 
+			fk_appartient_a != id_groupe_physique
+		)
+	);
+	COMMENT ON TABLE patrimoine.groupe_physique IS 'USER DATA. Permet de définir des groupes tangibles d''actifs( Immeuble, Phalanstère, Colocation ... ). Certains groupes ( colocations ) peuvent appartenir à un autre groupe ( immeuble ), qui peuvent à leur tour appartenir à un autre groupe ( Ensemble Immobilier ou Phalanstère ).x²';
+	COMMENT ON COLUMN patrimoine.groupe_physique.fk_appartient_a IS 'FK Récursive. Permet de préciser qu''un groupe physique appartient à un ( et un seul ) autre groupe physique.';
+
+	\echo '\t\t groupe_physique_appartenance_groupes_logiques :'
+	CREATE TABLE IF NOT EXISTS patrimoine.groupe_physique_appartenance_groupes_logiques (
+		fk_groupe_physique char(26) NOT NULL REFERENCES patrimoine.groupe_physique ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_groupe_logique char(26) NULL DEFAULT NULL REFERENCES patrimoine.groupe_logique ON DELETE NO ACTION ON UPDATE CASCADE,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL,
+		CONSTRAINT groupelogique_ne_s_appartient_pas CHECK ( 
+			fk_groupe_logique != fk_appartient_a
+		)
+	);
+	COMMENT ON TABLE patrimoine.groupe_logique_appartenance_groupes_logiques IS 'USER DATA. Permet de définir les appartenances d''un groupe physique au sein de plusieurs groupes logiques. 
+	Un groupe physique peut appartenir à un ou plusieurs groupes logiques.';
+	
+
+	\echo '\t\t type_actif :'
+	CREATE TABLE IF NOT EXISTS patrimoine.types_actif (
+		id_type_actif SMALLSERIAL PRIMARY KEY,
+		label text NOT NULL,
+		composable boolean NOT NULL DEFAULT FALSE,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE patrimoine.types_actif IS 'MASTER DATA. Définit le type d''actif. Un actif est un centre de profit? Quelque chose qui génère de la valeur.';
+	COMMENT ON COLUMN patrimoine.types_actif.label IS 'Certains types d actifs ont leur équivalents dans la table type_piece ( par ex. l actif chambre contient une pièce chambre.';
+	COMMENT ON COLUMN patrimoine.types_actif.composable IS 'Indique si l''actif est composable ( principalement pour une exploitation en colocation ).';
+	INSERT INTO patrimoine.types_actif ( id_type_actif, label, composable ) VALUES ( 1, 'Entrepôt', TRUE  ), ( 2, 'Maison', TRUE ), ( 3, 'Appartement', TRUE ), 
+		( 4, 'Garage', FALSE ), ( 5, 'Box', FALSE ), ( 6, 'Chambre', FALSE ), ( 7 ,'Jardin', TRUE ), ( 8, 'Parcelle', FALSE ), ( 9, 'Cave', TRUE ), ( 10, 'Terrain', TRUE );
+		
+	
+	\echo '\t\t type_piece :'
+	CREATE TABLE IF NOT EXISTS patrimoine.types_piece (
+		id_types_piece SMALLSERIAL PRIMARY KEY,
+		label text NOT NULL,
+		est_actif boolean NOT NULL DEFAULT FALSE,
+		est_commun boolean NOT NULL DEFAULT FALSE,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE patrimoine.types_piece IS 'MASTER DATA. Utile pour les état de lieux, les inventaires ... Par ailleurs certaines pièces peuvent se confondre avec un actif ( chambre en colocation )';
+	COMMENT ON COLUMN patrimoine.types_piece.est_actif IS 'Certains types d actifs ont leur équivalents dans la table type_piece ( par ex. l actif chambre contient une pièce chambre.';
+	COMMENT ON COLUMN patrimoine.types_piece.est_commun IS 'Certaines pièces sont réservées au commun ( cuisine dans colocation, couloir/entrée dans immeuble )..';
+	INSERT INTO patrimoine.types_piece ( label, est_actif ) VALUES ( 'cuisine', FALSE ), ( 'cuisine + pièce(s) ( chambre, salon, salle à manger ... )', FALSE ), ( 'salon', FALSE ), 
+	( 'salle à manger', FALSE ) , ( 'entrée', FALSE ), ( 'cellier', FALSE ), ( 'chambre', TRUE ), ( 'chambre et dressing', TRUE ), ( 'salle de bain', FALSE ), ( 'wc', FALSE ), ( 'salle de bain + wc', FALSE ), 
+		( 'garage', TRUE ), ( 'garage & local technique', FALSE ), ( 'local technique', FALSE ), ( 'réserve', FALSE ), ( 'combles', TRUE ), ( 'cave', TRUE ), ( 'véranda', FALSE ),
+		( 'mezzanine', FALSE ), ( 'surface de vente', TRUE ), ( 'escalier', FALSE ), ( 'couloir', FALSE ), ( 'open space', TRUE ), ( 'bulle', TRUE ), ( 'bureau', TRUE ), ( 'salle de jeux', FALSE ), 
+		( 'cafétaria', FALSE ), ( 'atelier', TRUE ), ( 'dépendance', TRUE ), ( 'buanderie', FALSE ), ( 'salle piscine', FALSE ), ( 'salle sport', FALSE ), ( 'salle de jeux', FALSE ) ( 'Cinéma', FALSE );;
+
+	
+	\echo '\t\t type_destination :'
+	CREATE TABLE IF NOT EXISTS patrimoine.type_exploitation (
+		id_type_exploitation SMALLSERIAL PRIMARY KEY,
+		label text NOT NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE patrimoine.type_exploitation IS 'MASTER DATA. Le type de bail / mode d''exploitation utilisé pour un bail.'; 
+	INSERT INTO patrimoine.type_exploitation ( label ) VALUES ( 'Bail Location Nue' ), ( 'Bail Location Meublée' ), ( 'Bail Commercial' ), 
+	( 'Location Courte Durée' ), ( 'Bail Mobilité' ), ( 'Bail 1948' ), ( 'Bail Pinel' ); -- baux conventionnés
+
+
+	\echo '\t\t type_detention :'
+	CREATE TABLE IF NOT EXISTS patrimoine.type_detention (
+		id_type_detention SMALLSERIAL PRIMARY KEY,
+		label text NOT NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE patrimoine.type_detention IS 'MASTER DATA. Définit les différents modes de détention possibles d''un bien'; 
+	INSERT INTO patrimoine.type_detention ( label ) VALUES ( 'Nom Propre' ), ( 'SCI IR' ), ( 'SCI IS' ), ( 'SARL' ), ( 'EURL' ), ( 'SAS' ), ( 'SASU' ), ( 'SA' ), ( 'SC' ), ( 'SCP' );
+
+
+	\echo '\t\t actif :'
+	CREATE TABLE IF NOT EXISTS patrimoine.actif (
+		id_actif char( 26 ) DEFAULT generate_ulid() PRIMARY KEY,
+		label text NOT NULL,
+		fk_type_actif SMALLINT NOT NULL REFERENCES patrimoine.types_actif ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_groupe_physique char(26) NULL DEFAULT NULL REFERENCES patrimoine.groupe_physique ON DELETE NO ACTION ON UPDATE CASCADE,
+		numero_interne text NULL DEFAULT NULL,
+		adresse char(26) NULL DEFAULT NULL REFERENCES public.adresse ON DELETE NO ACTION ON UPDATE CASCADE,
+		surface SMALLINT NULL DEFAULT NULL,
+		surface_carrez SMALLINT NULL DEFAULT NULL,
+		est_en_demembrement BOOLEAN NOT NULL DEFAULT FALSE, -- ? Quel TYPE de démembrement
+		est_copropriete BOOLEAN NOT NULL DEFAULT FALSE,
+		est_monument_historique BOOLEAN NOT NULL DEFAULT FALSE,
+		a_permis_de_louer BOOLEAN NOT NULL DEFAULT FALSE,
+		compte_caf_bailleur jsonb NULL DEFAULT NULL, 
+		ts_date_achat TIMESTAMP WITH TIME ZONE NULL DEFAULT NULL,
+		reference_cadastrale text[] NULL, -- array ? CHECK IF appartient à un groupe physique qui dispose déjà de parcelles cadastrale
+		numero_fiscal text NULL DEFAULT NULL,
+		documents text[] NULL DEFAULT NULL,
+		note text NULL DEFAULT NULL,
+		xtra_data jsonb NULL DEFAULT NULL,
+		libre_1 text NULL DEFAULT NULL,
+		libre_2 text NULL DEFAULT NULL,
+		libre_3 text NULL DEFAULT NULL,
+		CONSTRAINT numero_interne_si_groupe_physique CHECK ( 
+			CASE 
+				WHEN fk_groupe_physique IS NOT NULL
+				THEN numero_interne IS NOT NULL
+			END
+		),
+		CONSTRAINT adresse_si_groupe_physique_null CHECK ( 
+			CASE 
+				WHEN fk_groupe_physique IS NOT NULL
+				THEN adresse IS NULL
+			END
+		)
+	);
+	COMMENT ON TABLE patrimoine.actif IS 'USER DATA. Permet à un utilisateur de éfinir un actif.';
+	COMMENT ON COLUMN patrimoine.actif.numero_interne IS 'NOT NULL seulement si fk_id_groupe_physique:w
+ NOT NULL.';
+	-- COMMENT ON COLUMN patrimoine.actif.acitf IS 'Cette colonne indique si le lot est actif. Permet de distinguer entre une vacance ( le lot est actif et non loué ) et une sortie de location pour travaux par exemple ( le lot est non actif )';
+
+
+	\echo '\t\t lien_type_detention_actif :'
+	CREATE TABLE IF NOT EXISTS patrimoine.lien_type_exploitation_actif (
+		id_type_exploitation SMALLSERIAL NOT NULL REFERENCES patrimoine.type_exploitation ON DELETE NO ACTION ON UPDATE CASCADE,
+		id_actif char( 26 ) NOT NULL REFERENCES patrimoine.actif ON DELETE NO ACTION ON UPDATE CASCADE, 
+		ts_date_debut TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT current_timestamp(3),
+		ts_date_fin TIMESTAMP WITH TIME ZONE NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL,
+		CONSTRAINT pk_lien_type_detention_actif PRIMARY KEY( id_type_exploitation, id_actif )
+	);
+	COMMENT ON TABLE patrimoine.lien_type_exploitation_actif IS 'MAPPING DATA. Actif / Mode d''exploitation d''un bien.( Bail Nu ou meublé par ex. ).'; 
+
+	 
+	\echo '\t\t lien_type_destination_actif :'
+	CREATE TABLE IF NOT EXISTS patrimoine.lien_type_detention_actif (
+		id_type_detention SMALLSERIAL NOT NULL REFERENCES patrimoine.type_detention ON DELETE NO ACTION ON UPDATE CASCADE,
+		id_actif char( 26 ) NOT NULL REFERENCES patrimoine.actif ON DELETE NO ACTION ON UPDATE CASCADE, 
+		ts_date_debut TIMESTAMP WITH TIME ZONE NULL DEFAULT current_timestamp(3),
+		ts_date_fin TIMESTAMP WITH TIME ZONE NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL,
+		CONSTRAINT pk_lien_type_detention_actif PRIMARY KEY( id_type_detention, id_actif )
+	);
+	COMMENT ON TABLE patrimoine.lien_type_detention_actif IS 'MAPPING DATA. Actif / Type de detention. Permet de suivre des évolutions quand à la destination d''un bien qui peut passer de nom propre à SCI par ex.';
+
+
+	\echo '\t\t statut :'
+	CREATE TABLE IF NOT EXISTS patrimoine.types_statut (
+		id_types_statut char( 26 ) DEFAULT generate_ulid() PRIMARY KEY,
+		label text NOT NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE patrimoine.types_statut IS 'MASTER DATA. Définit les différents status d''un bien. Attention, les périodes sont cumulables. Un bien peut être loué et pour autant générer des travaux pendant 15jours par ex.'; 
+	INSERT INTO patrimoine.types_statut ( id_type_detention, label ) VALUES ( 1, 'Travaux' ), ( 2, 'Vacance Locative' ), ( 3, 'Location' ), ( 4, 'Squat' ), ( 5, 'Occupé Titre Personnel' ), 
+	( 6, 'Mis à disposition Gracieuse' ), ( 7, 'Saisie Judiciaire' ), ( 8, 'Succession en cours' ), ( 9, 'Arreté de péril' ), ( 10, '' );
+	
+
+	\echo '\t\t activite_actif :'
+	CREATE TABLE IF NOT EXISTS patrimoine.statut_actif_periode (
+		id_statut_actif_periode char( 26 ) DEFAULT generate_ulid() PRIMARY KEY,
+		fk_actif char( 26 ) NOT NULL REFERENCES patrimoine.actif ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_type_statut  NOT NULL REFERENCES patrimoine.types_statut ON DELETE NO ACTION ON UPDATE CASCADE,
+		ts_debut_periode TIMESTAMP WITH TIME ZONE NOT NULL,
+		ts_fin_periode TIMESTAMP WITH TIME ZONE NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE patrimoine.statut_actif_periode IS 'USER DATA. Permet à un utilisateur de définir un statut sur un actif ( location, travaux ... ).';
+
+
+	\echo '\t\t bien_groupes_logique :'
+	CREATE TABLE IF NOT EXISTS patrimoine.lien_groupe_logique_actifs (
+		fk_id_groupe_logique char(26) NULL REFERENCES patrimoine.groupe_logique ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_id_actif char(26) NULL REFERENCES patrimoine.actif ON DELETE NO ACTION ON UPDATE CASCADE,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE patrimoine.lien_groupe_logique_actifs IS 'USER DATA. Permet de lier un groupe logique à des actifs. Un groupe logique pouvant appartenir à un autre groupe logique, un actif ne peut appartenir qu''à un des groupes de la hiérarchie.';
+		
+
+	\echo '\t\t piece_bien :'
+	CREATE TABLE IF NOT EXISTS patrimoine.lien_actif_pieces (
+		fk_id_actif char( 26 ) NOT NULL REFERENCES patrimoine.actif ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_id_groupe_logique char( 26 ) NOT NULL REFERENCES patrimoine.groupe_logique ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_id_type_piece SMALLINT NOT NULL REFERENCES patrimoine.types_piece ON DELETE NO ACTION ON UPDATE CASCADE,
+		ordinal SMALLINT NOT NULL CHECK ( ordinal > 0 ),
+		surface SMALLINT NOT NULL CHECK ( surface > 0 ),
+		volume  SMALLINT NOT NULL CHECK ( volume > 0 ),
+		label text NOT NULL,
+		porte SMALLINT NOT NULL DEFAULT 1 CHECK ( porte >= 0 ),
+		menuiserie SMALLINT NOT NULL DEFAULT 1 CHECK ( menuiserie >= 0 ),
+		velux SMALLINT NOT NULL DEFAULT 0 CHECK ( velux >= 0 ),
+--		est_commun BOOLEAN NOT NULL DEFAULT FALSE,
+		note text NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL,
+		xtra_data jsonb NULL,
+		CONSTRAINT PK_piece_actif PRIMARY KEY ( fk_id_actif, fk_id_type_piece, fk_id_groupe_logique )
+	);
+	COMMENT ON TABLE patrimoine.lien_actif_pieces IS 'USER DATA. Permet à un utilisateur d''associer une pièce à un actif ( et un espace commun à un groupe physique ).';
+	-- c'est cette table qui sert de référence pour l'état des lieux ?
+
+
+-- lie entre un bien, un locataite et un état des lieux
+-- à quel point un inventaire dépend de l'état des lieux
+\echo '\t SCHEMA INVENTAIRE :'
+CREATE SCHEMA inventaire;
+
+
+\echo '\t SCHEMA SE ( SERVICES et EQUIPEMENT ):'
+CREATE SCHEMA se;
+	/* A intégrer librement puis à associer. Un équipement pouvant appartenir à un lot/immeuble et concerner une partie seulement des actifs de ce lot, ou aucun. */
+	COMMENT ON SCHEMA se IS 'Services et Equipements. Contient les équipements constitutifs d''un logement mais aussi d''un immuble, lot ... On pourra donc les insérer librement et/ou les associer à un bien, voire n groupe logique';
+
+	\echo '\t\t type: se.type_abonnement_enum  :'
+	CREATE TYPE se.type_abonnement_enum AS ENUM( 'Eau', 'Eléctricité', 'Gaz', 'Internet' );
+	\echo '\t\t type: se.type_compteur_enum :'
+	CREATE TYPE se.type_compteur_enum AS ENUM( 'eau' , 'éléctricité', 'gaz' );
+	\echo '\t\t type: se.type_reference_enum :'
+	CREATE TYPE se.type_reference_enum AS ENUM( 'PDL ( Point de Livraison )' , 'PDR ( Point de Raccordement )', 'index ( eau )' );
+
+	\echo '\t\t se.etat_equipement :'
+	CREATE TABLE IF NOT EXISTS se.etat_equipement (
+		id_etat SMALLSERIAL PRIMARY KEY,
+		label text NOT NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	INSERT INTO se.etat_equipement ( label ) VALUES ( 'Neuf' ), ( 'Très Bon Etat' ), ( 'Bon Etat' ), ( 'Etat d''usage' ), ( 'Dégradé' ), ( 'Vétuste' ), ( 'A remplacer' ), ( 'Hors Service' );
+	COMMENT ON TABLE se.etat_equipement IS 'MASTER DATA. Liste les états possibles d''un équipement';
+
+	\echo '\t\t se.periodicite_entretient :'
+	CREATE TABLE IF NOT EXISTS se.periodicite_entretient (
+		id_periodicite SMALLSERIAL PRIMARY KEY,
+		label text NOT NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	INSERT INTO se.periodicite_entretient ( label ) VALUES ( 'Mensuel' ), ( 'Trimestre' ), ( 'Semestre' ), ( 'Annuel' ), ( '2 ans' ), ( '3 ans' ), ( '4 ans' ), ( '5 ans' ), ( '10 ans' ),
+	( '20 ans' ),( '50 ans' ), ( '100 ans' );
+	COMMENT ON TABLE se.periodicite_entretient IS 'MASTER DATA. Liste les periodicitées d''entretient possibles pour un équipement donné';
+
+	\echo '\t\t table se.categorie_equipement :'
+	CREATE TABLE IF NOT EXISTS se.categories_equipement (
+		id_categorie SMALLSERIAL NOT NULL PRIMARY KEY,
+		label text NOT NULL,
+		description text NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE se.categories_equipement IS 'MASTER DATA. Cette table liste les catégories servant à classer les équipements.';
+	INSERT INTO se.categories_equipement ( id_categorie, label, description ) VALUES ( 1, 'Meubles', '' ), ( 2, 'Outillage', '' ), ( 3, 'Eléctroménager', '' ),
+	( 4, 'Confort', 'Concerne le chauffe-eau, les radiateurs, une VMC  ...' ), ( 5, 'Huisserie', 'Portes / Fenêtres / Velux ... ' ), ( 6, 'Hygiène', 'WC, éviers, douche ...' ), 
+	( 7, 'Sol', 'Parquet, Sous Couche ...' ), ( 8, 'Mur', 'Papier peint / Sous Couche / Toile Verre / Peinture ...' ), ( 9, 'Luxe', 'Sauna / Hammam / Jacuzzy, Fauteuil Massant, Piscine ...' ), 
+	( 10, 'Autres', '' ), ( 11, 'Toiture', 'Couverture / Charpente' ), ( 12, 'Sécurité', 'Alarme, détecteur incendie, Extincteur ...' ), 
+	( 13, 'Domotique', 'Caméra, Détecteur présence, objets Connectés ...' ), ( 14, 'Electricité', 'Tableau, disjoncteur ...' ), ( 15, 'Plomberie', '' );
+
+
+-- ( 'Services', 'Concerne les prestations extérieures, souvent sous forme d''abonement ( eau, gaz, éléctricité, internet, sécurité ...' )
+
+
+	\echo '\t\t table se.equipement :'
+	CREATE TABLE IF NOT EXISTS se.equipement (
+		id_equipement char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
+		fk_categorie_equipement SMALLINT NOT NULL REFERENCES se.categories_equipement ON DELETE NO ACTION ON UPDATE CASCADE, 
+		fk_periodicite_entretient SMALLINT NULL REFERENCES se.periodicite_entretient ON DELETE NO ACTION ON UPDATE CASCADE DEFAULT NULL,
+		label text NOT NULL,
+		vendu_par text NULL DEFAULT NULL,
+		marque text NULL DEFAULT NULL,
+		reference text NULL DEFAULT NULL,
+		numero_serie text NULL DEFAULT NULL,
+		prix_achat REAL NULL DEFAULT NULL,
+		date_achat timestamp WITH time ZONE NULL DEFAULT NULL,
+		date_mise_en_service timestamp WITH time ZONE NULL DEFAULT NULL,
+		a_documents BOOLEAN NOT NULL DEFAULT FALSE,
+		est_neuf boolean NOT NULL DEFAULT FALSE, 
+		est_entretient_obligatoire BOOLEAN DEFAULT FALSE,
+		est_disponible BOOLEAN DEFAULT FALSE, -- dans ce cas, association specifique ?
+		note text NULL DEFAULT NULL,
+		xtra_data jsonb NULL DEFAULT NULL,
+		libre_1 text NULL DEFAULT NULL,
+		libre_2 text NULL DEFAULT NULL,
+		libre_3 text NULL DEFAULT NULL,
+		CONSTRAINT equipement_verifier_dates CHECK (
+			CASE
+				WHEN date_achat IS NOT NULL  AND date_mise_en_service IS NOT NULL
+				THEN date_mise_en_service >= date_achat
+			END
+		)
+	);
+	COMMENT ON TABLE se.equipement IS 'USER DATA. Cette table répertorie les équipements matériels du parc/patrimoine immobilier. Equipements qui pourrons, ou pas, faire partie d''un inventaire.';
+	CREATE TRIGGER trigger_has_document
+	BEFORE INSERT OR UPDATE ON se.equipement
+	FOR EACH ROW EXECUTE FUNCTION has_document();
+
+	\echo '\t\t table se.suivi_equipement_etat :'
+	CREATE TABLE IF NOT EXISTS se.suivi_equipement_etat (
+		id_suivi char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
+		fk_id_equipement char( 26 ) NOT NULL REFERENCES se.equipement ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_etat_equipement SMALLINT NOT NULL REFERENCES se.etat_equipement ON DELETE NO ACTION ON UPDATE CASCADE DEFAULT 1,
+		date_observation timestamp WITH time ZONE NOT NULL DEFAULT now(),
+		a_documents BOOLEAN NOT NULL DEFAULT FALSE,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE se.suivi_equipement_etat IS 'MAPPING DATA. Equipement / Etat. Permet de suivre l''état d''un équipement.';
+
+
+	\echo '\t\t table se.entretient :'
+	CREATE TABLE se.entretient (
+		id_entretient char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
+		label text NOT NULL,
+		fk_id_equipement char(26) NOT NULL REFERENCES se.equipement ( id_equipement ) ON DELETE NO ACTION ON UPDATE CASCADE,
+		ts_date_entretient timestamp WITH time ZONE NOT NULL,
+		est_entretient_professionnel BOOLEAN DEFAULT FALSE,
+		a_documents BOOLEAN NOT NULL DEFAULT FALSE, --  notice utilisation, média ( photos / vidéos ), factures )
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE se.entretient IS 'USER DATA. Cette table liste les entretients apportés au matériel.';
+	
+
+	\echo '\t\t table se.lien_equipement_actif :'
+	CREATE TABLE IF NOT EXISTS se.lien_equipement_actif (
+		fk_id_equipement char( 26 ) NOT NULL,
+		fk_id_actif char( 26 ) NOT NULL,
+		ts_date_debut timestamp WITH time ZONE NULL,
+		a_documents BOOLEAN NOT NULL DEFAULT FALSE,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL,
+		CONSTRAINT pk_lien_equipement_actif PRIMARY KEY ( fk_id_equipement, fk_id_actif )
+	);
+	COMMENT ON TABLE se.lien_equipement_actif IS 'MAPPING DATA. Equipement / Actif. Lie les équipements aux actifs.';
+
+	\echo '\t\t table se.inventaire :'
+	CREATE TABLE IF NOT EXISTS se.inventaire (
+		id_inventaire char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
+		fk_id_actif char( 26 ) NOT NULL REFERENCES patrimoine.actif ( id_actif ) ON DELETE NO ACTION ON UPDATE CASCADE,
+		ts_date_inventaire timestamp WITH time ZONE NOT NULL,
+		label text NOT NULL,
+		a_documents BOOLEAN NOT NULL DEFAULT FALSE,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE se.entretient IS 'USER DATA. Cette table répertorie les inventaires effectués.';
+ 
+	
+	\echo '\t\t table se.lignes_inventaire :'
+	CREATE TABLE IF NOT EXISTS se.lignes_inventaire (
+		fk_id_inventaire char( 26 ) DEFAULT generate_ulid() NOT NULL REFERENCES se.inventaire( id_inventaire ) ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_id_equipement char(26) NOT NULL REFERENCES se.equipement( id_equipement ) ON DELETE NO ACTION ON UPDATE CASCADE,
+		etat_equipement se.etat_equipement_enum NOT NULL,
+		quantite INT NOT NULL DEFAULT 1,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL,
+		CONSTRAINT PK_lignes_inventaire PRIMARY KEY ( fk_id_inventaire, fk_id_equipement )
+	);
+	COMMENT ON TABLE se.lignes_inventaire IS 'USER DATA. Cette table lie une location via un bail meublé, un actif ( logement ) et du matériel.';
+	-- documents : notice utilisation, média ( photos / vidéos ), factures )
+	--DB implémentation ? in table ( play with array type ( pathes_only ), json ( k/v is good ) ? specific scheme with big table  ( play with partitionning ) ?
+	-- OnDisk implémentation ? Un répertoire par compte ( même nom que le ULID de la BDD du compte )
+		--	vrac
+		-- trié par schema
+
+
+	-- sous divisionnaire
+	\echo '\t\t table se.compteur :'
+	CREATE TABLE IF NOT EXISTS se.compteur (
+		id_compteur char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
+		type_compteur se.type_compteur_enum NOT NULL,
+		numero_serie text NULL, -- NULL si divisionnaire
+		type_reference se.type_reference_enum NOT NULL,
+		reference_compteur text NOT NULL,
+		fk_compteur_principal char(26) DEFAULT NULL REFERENCES se.compteur( id_compteur ) ON DELETE NO ACTION ON UPDATE CASCADE, -- CHECK référence obligatoire si divisionnaire 
+		divisionnaire BOOLEAN DEFAULT FALSE, -- ne dépend pas directement d'un abonnement. Mais dépend bien d'un principal
+		est_accessible_par_le_locataire BOOLEAN DEFAULT FALSE,
+		note text NULL,
+		a_documents BOOLEAN NOT NULL DEFAULT FALSE, -- photos / rcelevés / 
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL		
+	);
+	COMMENT ON TABLE se.compteur IS 'USER DATA. Cette table enregistre les compteurs ( eau, edf, gaz ).'; 
+
+	-- grouper les abonnements avec des services virtuels / physique ...
+	-- reseau physique
+	\echo '\t\t table se.abonnement :'
+	CREATE TABLE IF NOT EXISTS se.abonnement ( -- eau / elec / gaz  ... )
+		id_abonnement char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
+		fk_compteur_associe char(26) REFERENCES se.compteur( id_compteur ) ON DELETE NO ACTION ON UPDATE CASCADE, -- NOT NULL si type_abonneent != internet
+		type_abonnement se.type_abonnement_enum NOT NULL,
+		label text NOT NULL,
+		numero_client text NULL,
+		numero_contrat text NOT NULL,
+		fournisseur text NOT NULL,
+		est_periodique BOOLEAN DEFAULT FALSE,
+		date_debut timestamp WITH time ZONE NOT NULL,
+		a_documents BOOLEAN NOT NULL DEFAULT FALSE, -- contrat, factures ...
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE se.abonnement IS 'USER DATA. Cette table enregistre les abonnements.';
+
+
+	-- judicieux
+	\echo '\t\t table se.factures_compteur :'
+	CREATE TABLE IF NOT EXISTS se.factures_compteur (
+		id_facture char( 26 ) DEFAULT generate_ulid() NOT NULL PRIMARY KEY,
+		fk_id_compteur char(26) REFERENCES se.compteur ( id_compteur ) ON DELETE NO ACTION ON UPDATE CASCADE,
+		ts_date_debut timestamp WITH time ZONE NOT NULL DEFAULT current_timestamp(3),
+		ts_date_fin timestamp WITH time ZONE NOT NULL DEFAULT current_timestamp(3),
+		montant_facture REAL NOT NULL,
+		a_documents BOOLEAN NOT NULL DEFAULT FALSE,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	); 	
+	COMMENT ON TABLE se.factures_compteur IS 'USER DATA. Cette table enregistre les factures liées aux différents compteurs ( eau, edf, gaz ). Elle sert pour le calcul des charges notament. +fiscalité et comptabilité à venir.';
+
+
+/*
+	\echo '\t\t table se.releve_compteur :'
+	CREATE TABLE IF NOT EXISTS se.releve_compteur (
+		id_releve SERIAL NOT NULL,
+		id_compteur SERIAL REFERENCES se.compteur ( id_compteur ) ON DELETE NO ACTION ON CASCADE UPDATE,
+		ts_date_releve timestamp WITH time ZONE NOT NULL DEFAULT current_timestamp(3),
+		valeur_releve text NOT NULL,
+		document text[] NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	); 	
+*/
+
+	\echo '\t\t table se.association_compteur_bien :'
+	CREATE TABLE IF NOT EXISTS se.association_compteur_bien( 
+		fk_id_compteur char(26) REFERENCES se.compteur ( id_compteur ) ON DELETE NO ACTION ON UPDATE CASCADE,
+		fk_id_actif char( 26 ) NOT NULL REFERENCES patrimoine.actif ON DELETE NO ACTION ON UPDATE CASCADE, -- may be an actif WITHOUT contract ( cas d'un compteur divisionnaire ), ou avec contrat
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL,
+		PRIMARY KEY ( fk_id_compteur, fk_id_actif ) 
+	);
+	COMMENT ON TABLE se.factures_compteur IS 'USER DATA. Cette table lie un bien / actif et un compteur.';
+
+	
+\echo '\t SCHEMA LOCATAIRE :'
+CREATE SCHEMA locataire;
+/* Table LOCATAIRE
+ * statut ( prospect, ras, pb_paiement, dossier incomplet, document à renouveller, inactif )
+ * a_une_aide_speciale boolean default false // FSL / Action Logement / ... )
+ * visa_visale -- mutex avec caution
+ * a_caution -- mutex avec visale
+ * a_tutelle -- infos spécifiques dans les notes
+ * numero_caf
+ * documents ( bs, avis fiscal, contrat travail, justificatif domicile, piece identite, assurance rc, dossier aide )
+ * 		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+		
+		-- le champs note permet de gérer les évolutions de situation du locataire
+*/
+
+/* Table LOCATION / BAIL
+ * id_location bigserial
+ * fk_id_locataire
+ * fk_id_actif
+ * fk_type_exploitation SMALLINT REFERENCES patrimoine.type_exploitation ON DELETE NO ACTION ON UPDATE CASCADE,
+ * ts_date_signature_bail ts
+ * ts_date_entrée ts
+ * ts_date_sortie ts
+ * ts_date_revision_loyer ts
+ * ts_date_reference_irl ts
+ * ts_duree_en_annee_initiale ts
+ * montant_loyer_initial int
+ * montant_charges int
+ * montant_total int
+ * montant_garantie int
+ * paiement_loyer_avant_le interval 0-31
+ * type_charge ( forfait ou provision )
+ * est_bail_notarie boolean not null default false  
+ * est_loyer_plafonne boolean not null default false 
+ * est_garantie_versee_integralement boolean not null default false  // reliquat_caution ( si <> 0 impayé )
+ * est_loyer_a_jour boolean // reliquat_loyer ( si <> 0 impayé )
+ * est_charges_a_jour boolean // reliquat_charges ( si <> 0 impayé )
+ * est_dossier_a_jour boolean //
+ * est_en_litige boolean not null default false
+ * est_bail_sous_location // le sous loueur dispose à nouveau d'un actif et d''un locataire // question, un sous loueur peut il utiliser l''appli ? Oui
+ * est_bail_glissant boolean not null default false  
+ * est_bail_mobilite boolean not null default false
+ * est_bail_rehabilitation boolean not null default false
+ * est_bail_emphytheotique boolean not null default false
+ * est_titulaire_contrat_eau boolean not null default false
+ * est_titulaire_contrat_elec boolean not null default true
+ * est_titulaire_contrat_gaz boolean not null default false
+ * documents ( bail, edl, règlement, contrat VISALE )
+ * note text NULL,
+ * xtra_data jsonb NULL,
+ * libre_1 text NULL,
+ * libre_2 text NULL,
+ * libre_3 text NULL
+ */
+
+/* Table DEPOTS_GARANTIE
+ * id_depot_garantie
+ * fk_id_location
+ * numero_paiement
+ * montant_attendu
+ * montant_paiement
+ * ts_date_paiement
+ * est_a_jour -- virtuel ( montant attendu - montant verse )
+ * reliquat -- si est_a_jour = false
+ + champs libres
+ *
+ *
+ *  * TRIGGER on insert : 
+ * 		delta = montant_attendu - montant_verse
+ * 		si delta = 0 est_a_jour = true
+ * 		else 
+ * 			est_a_jour = false
+ * 			reliquat = delta
+ */
+
+
+/* Table PAIEMENT_LOYERS_HC
+ * id_paiement_loyer_hc
+ * fk_id_location
+ * numerotation_periode ( start at 1 then increment, maybe full or partial month  )
+ * ts_debut_periode 
+ * ts_fin_periode
+ * montant_attendu
+ * montant_verse
+ * est_a_jour -- virtuel ( montant attendu - montant verse )
+ * reliquat -- si est_a_jour = false
+ + champs libres
+ * 
+ * TRIGGER on insert : 
+ * 		delta = montant_attendu - montant_verse
+ * 		si delta = 0 est_a_jour = true
+ * 		else 
+ * 			est_a_jour = false
+ * 			reliquat = delta
+ * 
+ * 		si montant_versé > montant_attendu 
+ * 			allongement de la période en prorata
+ * 			 
+ * 
+ * L'application permettra d'ajouter un paiement, pour une période standart - 1 mois avec loyer et charges )
+ * Il faudra dispatcher le loyer des charges 
+ * 	ok si paiement anticipé ou plusieurs mois d'un coup ( rare )
+ * 	 
+ * Si paiement partiel, affecte la somme au loyer et on calculera un prorata
+ */
+
+
+/* Table PAIEMENT_CHARGES
+ * id_paiement_charges
+ * fk_id_paiement_loyer_hc
+ * montant_attendu
+ * montant_verse
+ * est_a_jour -- virtuel ( montant attendu - montant verse )
+ * reliquat -- si est_a_jour = false
+ + champs libres
+ * 
+ * TRIGGER on insert : 
+ * 		delta = montant_attendu - montant_verse
+ * 		si delta = 0 est_a_jour = true
+ * 		else 
+ * 			est_a_jour = false
+ * 			reliquat = delta
+ * 			 
+ */
+
+
+/* Table REGULARISATION_CHARGES
+ * id_regularisation_charges
+ * fk_id_location
+ * fk_etat_des_lieux_sortie // dans ce cas cloture de bail et de situation
+ * numerotation_reularisation ( start at 1 then increment, maybe full or partial month  )
+ * type_regularisation ( finale ou périodique )
+ * ts_debut_periode -- sans objet si finale ( iso aux dates du bail ) 
+ * ts_fin_periode -- sans objet si finale ( iso aux dates du bail )
+ * montant_deja_verse
+ * total_des_charges
+ * est_regularise
+ * + champs libres
+ */
+
+
+-- charges sur facture ( à régler en totalité ou partiellement par le locataire )
+-- charges sur compteur ( à calculer suivant un tarif unitaire )
+-- 
+/* Table REGULARISATION_CHARGES_LIGNES
+ * id_ligne
+ * fk_id_regularisation_charges 
+ * type_charge ( eau, elec, gaz, entretient, divers, facture ... )
+ * 
+ * montant ( a proratiser eventuellement )
+ * document
+ * relevé compteur
+ * montant_unitaire
+ * total_sous_consommation
+ + champs libres
+ * 
+ * montant_du jsonb ( 
+ * 
+ * est_a_jour -- virtuel ( montant attendu - montant verse )
+ * reliquat -- si est_a_jour = false
+ * 
+ * TRIGGER on insert : 
+ * 		delta = montant_attendu - montant_verse
+ * 		si delta = 0 est_a_jour = true
+ * 		else 
+ * 			est_a_jour = false
+ * 			reliquat = delta
+ *
+ *  			 
+ */
+
+/* Table ETAT_DES_LIEUX
+ * id_edl
+ * fk_id_location
+ * type_edl ( entrée, sortie )
+ * releve_compteur_eau
+ * releve_compteur_elec
+ * releve_compteur_gaz
+ * ts_date_edl
+ * est_huissier boolean not null default false 
+ * cout_prestation_huissier
+ * document ( photos / videos / rapport / factures huissier ... )
+ * note text NULL,
+ * xtra_data jsonb NULL,
+ * libre_1 text NULL,
+ * libre_2 text NULL,
+ * libre_3 text NULL
+ * releve_compteur ?
+ * 
+ * COMMENT ON TABLE --- IS 'En cas d''état des lieux par huissier, le champs note permettra d''indiquer les informations relatives à l''étude par ex. ';
+ */
+
+
+/* Table LIEN_ETAT_DES_LIEUX_PIECES
+ * id
+ * fk_id_edl
+ * 
+ */
+
+/* Table ETAT_DES_LIEUX_PIECES_ITEMS
+ * id
+ * label
+ * note text NULL,
+ * xtra_data jsonb NULL,
+ * libre_1 text NULL,
+ * libre_2 text NULL,
+ * libre_3 text NULL
+ * 
+ * -- murs / plafond / sol / radiateurs / fenêtres / portes / meuble / plomberie / 
+ */
+
+\echo '\t SCHEMA ESPACE_LOCATAIRE :'
+CREATE SCHEMA vues_espace_locataire;
+/* constitué de VUES MATERIALISEES
+ * mais le locataire doit insérer des données ( releé compteur, documents, recevoir des notifications )
+ * 
+ */
+
+
+
+\echo '\t SCHEMA ESPACE_PROPRIETAIRE :'
+CREATE SCHEMA vues_espace_proprietaire;
+/* constitué de VUES MATERIALISEES
+ * 
+ * utile uniquement dans le cas d'un compte crée par un superviseur. 
+ * dans ce cas, le propriétaire paye une prestation au gestionnaire et ne fait rien.
+ * Si ce n'est :
+ * 	accéder aux informations utiles pour lui :
+ * 		etat locatif
+ * 		etat financier
+ * 		ajouter des documents ( assurance ... )
+ */
+ 
+
+
+
+\echo '\t SCHEMA NOTIFICATION :'
+CREATE SCHEMA notification;
+-- CREATE TYPE statut_notification AS ENUM ( 'en_a_envoyer', 'envoyée' );
+-- 'libre' signifie au souhait de l'utilisateur
+-- CREATE TABLE notification ( id, statut, recurence ( boolean ), periodicite ( si recurence = T ), destinataire( email ), sujet, contenu, date_souhaitee timestamp with time zone null ( not null si periodicité == libre  )
+
+
+
+\echo '\t SCHEMA LOG :'
+CREATE SCHEMA log;
+
+
+
+\echo '\t SCHEMA COMPTABILITE :'
+CREATE SCHEMA comptabilite;
+
+
+
+\echo '\t SCHEMA FINANCE :'
+CREATE SCHEMA finance;
+
+
+
+\echo '\t SCHEMA FISCALITE :'
+CREATE SCHEMA fiscalite;
+
+
+
+\echo '\t SCHEMA INVESTISSEMENT :'
+CREATE SCHEMA investissement;
+
+
+
+\echo '\t SCHEMA COPROPRIETE :'
+CREATE SCHEMA copropriete;
+-- tantieme SMALLINT NULL, 
+-- syndic
+-- charges ...
+
+
+
+\echo '\t SCHEMA TRAVAUX :'
+CREATE SCHEMA travaux;
+
+
+\echo '\t SCHEMA DOCUMENTS :'
+CREATE SCHEMA document;
+
+	\echo 'table document.type_document :'
+	CREATE TABLE IF NOT EXISTS document.types_document (
+		id_types_document SMALLSERIAL NOT NULL PRIMARY KEY,
+		label text NOT NULL,
+		description text NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE document.types_document IS 'MASTER DATA. Cette table liste les types de documents.';
+	INSERT INTO document.types_document ( id_types_document, label, description ) VALUES ( 1, 'Facture', '' ), ( 2, 'Devis', '' ), ( 3, 'Audio', '' )( 4, 'Image', '' ), ( 5, 'Vidéo', '' ), ( 6, 'Bancaire', '' ), 
+	( 7, 'Technique', 'Notice, Diagnostique ...' ), ( 8, 'Justificatif Identité', '' ), ( 9, 'Justificatif Domicile', '' ), ( 10, 'Justificatif Bancaire', '' ), ( 11, 'Justificatif Revenu', '' ), ( 12, 'Autre', '' );
+
+/*
+Justificatifs :
+	- identité
+		- pièce identité
+		- titre séjour
+		- permis conduire
+		- passeport
+		- autre
+	- domicile 
+		-	EDF
+		- gaz
+		- internet
+		- autre
+	- bancaire :
+		- RIB
+		- IBAN
+		- BIC
+	- ressources financières :
+		- contrat travail
+		- bulletins de salaire
+		- avis imposition
+		- simulation CAF
+Attestations :
+	- Assurance Habitation
+	- VISALE
+Gestion Locative : 
+	- bail
+	- quittance
+	- edl e
+	- edl s
+	- congé locataire ( courrier, photo AR )
+	- congé bailleur ( courrier, photo AR )
+	- Inventaire
+	- Règlement Intérieur
+Technique :
+	- Diagnostique
+	- Notice
+	- Garantie
+*/
+
+	-- Partition ? Sub-Partition
+	-- Partition Key Candidates :	
+		-- fk_objet_metier
+		-- fk_type_document
+		-- extension
+
+	\echo '\t\t PARTITION TABLES \n
+		CASCADING & BUILDING THE TABLE TREE \n
+		main key partition : public.objet_metier list ( to avoid skew and equal repartition of data )
+		secondary : ts_date_creation : allow to define a stale state... this allow to change the storage support ( and performance ) for old documents \n 
+		tertiary : file extension : jus to split the data one more time and make tables smaller'
+	
+	\echo '\t\t table document.document :'
+	CREATE TABLE IF NOT EXISTS document.document (
+		id_document char(26) NOT NULL DEFAULT generate_ulid(),
+		label text NOT NULL,
+		fk_objet_metier SMALLINT NOT NULL DEFAULT 1 REFERENCES public.objet_metier ON UPDATE CASCADE ON DELETE NO ACTION,
+		fk_type_document SMALLINT NOT NULL DEFAULT 11 REFERENCES document.types_document ON UPDATE CASCADE ON DELETE NO ACTION,
+		fk_renouvelle char(26) NULL DEFAULT NULL ,
+		chemin text NOT NULL,
+		basename text NOT NULL DEFAULT 'basename',
+		extension text NOT NULL DEFAULT 'ext', 
+		poid SMALLINT NULL DEFAULT NULL, 
+		ts_date_creation timestamp WITH time ZONE NOT NULL DEFAULT now(), 
+		ts_date_emission timestamp WITH time ZONE NULL DEFAULT NULL, 
+		ts_date_debut_validite timestamp WITH time ZONE NULL DEFAULT NULL, 
+		ts_date_fin_validite timestamp WITH time ZONE NULL DEFAULT NULL, 
+		est_officiel BOOLEAN DEFAULT FALSE, 
+		est_authentique BOOLEAN DEFAULT FALSE, 
+		est_a_renouveller BOOLEAN DEFAULT FALSE,
+		description text NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL,
+		PRIMARY KEY( id_document, fk_objet_metier, ts_date_creation ),
+		FOREIGN KEY( fk_renouvelle, fk_objet_metier, ts_date_creation ) REFERENCES document.document (id_document, fk_objet_metier, ts_date_creation ) ON UPDATE CASCADE ON DELETE NO ACTION
+	) PARTITION BY LIST ( fk_objet_metier );
+	-- rules pour est_officiel ( automatique pour certains types de documents ( pi, passeport ... )
+	COMMENT ON TABLE document.document IS 'USER DATA. Cette table liste les documents, et les associe à un objet du domaine métier.';
+	COMMENT ON COLUMN document.document.est_officiel IS 'Cette colonne précise si un document est officiel / institutionnel.';
+	COMMENT ON COLUMN document.document.est_authentique IS 'Cette colonne précise si un document est authentique ( cad émis par un notaire ).';
+	COMMENT ON COLUMN document.document.fk_renouvelle IS 'Cette colonne indique, so le document est ''a_renouveller'', quel document est renouvellé.';
+
+	\echo '\t\t : premier niveau de partitionnement : ( par objet métier )'
+	\echo 'Groupe Physique'
+	CREATE TABLE document.document_groupe_physique PARTITION OF document.document FOR VALUES IN ( 1 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Groupe Logique'
+	CREATE TABLE document.document_groupe_logique PARTITION OF document.document FOR VALUES IN ( 2 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Actif'
+	CREATE TABLE document.document_actif PARTITION OF document.document FOR VALUES IN ( 3 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Locataire'
+	CREATE TABLE document.document_locataire PARTITION OF document.document FOR VALUES IN ( 4 )
+	PARTITION BY RANGE ( ts_date_creation );
+
+		\echo '\t\t : second niveau de partitionnement : ( par date ) // nécessite une maintenance régulière ... annuelle ?'
+		\echo 'Groupe Physique'
+		CREATE TABLE document.document_groupe_physique_ancien PARTITION OF document.document_groupe_physique FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_groupe_physique_recent PARTITION OF document.document_groupe_physique DEFAULT;
+	
+		\echo 'Groupe Logique'
+		CREATE TABLE document.document_groupe_logique_ancien PARTITION OF document.document_groupe_logique FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_groupe_logique_recent PARTITION OF document.document_groupe_logique DEFAULT;
+	
+		\echo 'Actif'
+		CREATE TABLE document.document_actif_ancien PARTITION OF document.document_actif FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_actif_recent PARTITION OF document.document_actif DEFAULT;
+	
+		\echo 'Locataire'
+		CREATE TABLE document.document_locataire_ancien PARTITION OF document.document_locataire FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_locataire_recent PARTITION OF document.document_locataire DEFAULT;
+		-- PARTITION BY RANGE ( ts_date_creation );
+=======
+	COMMENT ON COLUMN document.document.fk_renouvelle IS 'Cette colonne indique, so le document est ''a_renouveller'', quel document est renouvellé.';
+
+	\echo '\t\t : premier niveau de partitionnement : ( par objet métier )'
+	\echo 'Objet Metier 1 : Groupe Physique'
+	CREATE TABLE document.document_objet_metier_1 PARTITION OF document.document FOR VALUES IN ( 1 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 2 : Groupe Logique'
+	
+	CREATE TABLE document.document_objet_metier_2 PARTITION OF document.document FOR VALUES IN ( 2 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 3 : Actif'
+	CREATE TABLE document.document_objet_metier_3 PARTITION OF document.document FOR VALUES IN ( 3 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 4 : Locataire'
+	CREATE TABLE document.document_objet_metier_4 PARTITION OF document.document FOR VALUES IN ( 4 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 5 : Equipement'
+	CREATE TABLE document.document_objet_metier_5 PARTITION OF document.document FOR VALUES IN ( 5 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 6 : Etat Des Lieux'
+	CREATE TABLE document.document_objet_metier_6 PARTITION OF document.document FOR VALUES IN ( 6 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 7 : Inventaire'
+	CREATE TABLE document.document_objet_metier_7 PARTITION OF document.document FOR VALUES IN ( 7 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 8 : Banette'
+	CREATE TABLE document.document_objet_metier_8 PARTITION OF document.document FOR VALUES IN ( 8 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 9 : Services'
+	CREATE TABLE document.document_objet_metier_9 PARTITION OF document.document FOR VALUES IN ( 9 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 10 : Assurances'
+	CREATE TABLE document.document_objet_metier_10 PARTITION OF document.document FOR VALUES IN ( 10 )
+	PARTITION BY RANGE ( ts_date_creation );
+	\echo 'Objet Metier 11 : Autres'
+	CREATE TABLE document.document_objet_metier_11 PARTITION OF document.document FOR VALUES IN ( 11 )
+	PARTITION BY RANGE ( ts_date_creation );	
+
+		\echo '\t\t : second niveau de partitionnement : ( par date ) // nécessite une maintenance régulière ... annuelle ?'
+		\echo 'Groupe Physique'
+		CREATE TABLE document.document_objet_metier_1_ancien PARTITION OF document.document_objet_metier_1 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_1_recent PARTITION OF document.document_objet_metier_1 DEFAULT;
+	
+		\echo 'Groupe Logique'
+		CREATE TABLE document.document_objet_metier_2_ancien PARTITION OF document.document_objet_metier_2 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_2_recent PARTITION OF document.document_objet_metier_2 DEFAULT;
+	
+		\echo 'Actif'
+		CREATE TABLE document.document_objet_metier_3_ancien PARTITION OF document.document_objet_metier_3 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_3_recent PARTITION OF document.document_objet_metier_3 DEFAULT;
+	
+		\echo 'Locataire'
+		CREATE TABLE document.document_objet_metier_4_ancien PARTITION OF document.document_objet_metier_4 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_4_recent PARTITION OF document.document_objet_metier_4 DEFAULT;
+	
+		\echo 'Equipement'
+		CREATE TABLE document.document_objet_metier_5_ancien PARTITION OF document.document_objet_metier_5 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_5_recent PARTITION OF document.document_objet_metier_5 DEFAULT;
+	
+		\echo 'Etat Des Lieux'
+		CREATE TABLE document.document_objet_metier_6_ancien PARTITION OF document.document_objet_metier_6 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_6_recent PARTITION OF document.document_objet_metier_6 DEFAULT;
+	
+		\echo 'Inventaire'
+		CREATE TABLE document.document_objet_metier_7_ancien PARTITION OF document.document_objet_metier_7 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_7_recent PARTITION OF document.document_objet_metier_7 DEFAULT;
+	
+		\echo 'Banette'
+		CREATE TABLE document.document_objet_metier_8_ancien PARTITION OF document.document_objet_metier_8 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_8_recent PARTITION OF document.document_objet_metier_8 DEFAULT;
+		
+		\echo 'Services'
+		CREATE TABLE document.document_objet_metier_9_ancien PARTITION OF document.document_objet_metier_9 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_9_recent PARTITION OF document.document_objet_metier_9 DEFAULT;
+	
+		\echo 'Assurances'
+		CREATE TABLE document.document_objet_metier_10_ancien PARTITION OF document.document_objet_metier_10 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_10_recent PARTITION OF document.document_objet_metier_10 DEFAULT;
+	
+		/echo 'Autres'
+		CREATE TABLE document.document_objet_metier_11_ancien PARTITION OF document.document_objet_metier_11 FOR VALUES FROM ( '1900-01-01' ) TO  ( '2020-01-01' );
+		CREATE TABLE document.document_objet_metier_11_recent PARTITION OF document.document_objet_metier_11 DEFAULT;
+>>>>>>> document_module
+
+\echo '\t SCHEMA CONFIGURATION : ( empty for now )'
+CREATE SCHEMA configuration;
+
+
+\echo '\t SCHEMA ROLES :'
+CREATE SCHEMA roles;
+
+	\echo '\t\t table roles.role :'
+	CREATE TABLE IF NOT EXISTS roles.role (
+		id_role char(26) NOT NULL DEFAULT generate_ulid() PRIMARY KEY,
+		label text NOT NULL,
+		description text NULL,
+		note text NULL,
+		xtra_data jsonb NULL,
+		libre_1 text NULL,
+		libre_2 text NULL,
+		libre_3 text NULL
+	);
+	COMMENT ON TABLE roles.role IS 'USER DATA. Cette table permet de gérer les rôles, et répond à la question qui gère quoi ? Elle est indispensable pour la mise en place du RLS, dont les règles interrogent la présente table.';
+	/* 
+	 * 1 - App créee par un propriétaire. 
+	 * 	standard : Pas de contraintes. Il est assimilé admin / superuser
+	 * 				Accès 100%. Tous droits et privileges. Bypass RLS
+	 * 	> évolutif 1 :
+	 * 	Le propriétaire ajoute un ou des gestionnaires, éventuellement un ou des super-gestionaiires ( auxquels sont affectés des gestionnaires ).
+	 *  > évolutif 2 :
+	 * 	Le propriétaire ajoute un superviseur, qui se subsitue au propriétaire.
+	 * 				Accès 100%. Tous droits et privileges. Bypass RLS
+	 * 	 	
+	 * 	Dans ce cas, le propriétaire et le superviseur partagent les mêmes droits.
+	 *   
+	 * 
+	 * 2 - App crée par un superviseur.
+	 * 	standart : Comme le propriétaire, le superviseur est assimilé admin / superuser.
+	 * 				Mais, il doit pouvoir ajouter des propriétaires -> Dans ce cas, espace propriétaire ?
+	 */
+
+\echo '\n Ciao Primmo ! \n'
+\echo '------------------------------------------------------------------------------'
+\echo '------------------------------------------------------------------------------'
+\echo '------------------------------------------------------------------------------'
+\echo '-- FIN -- DE CREATION DU TEMPLATE DE BDD POUR LES COMPTES UTILISATEURS'
+\echo '------------------------------------------------------------------------------'
+\echo '------------------------------------------------------------------------------'
+\echo '------------------------------------------------------------------------------'
+
+\timing off
+\q

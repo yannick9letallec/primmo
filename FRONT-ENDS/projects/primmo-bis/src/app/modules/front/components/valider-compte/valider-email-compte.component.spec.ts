@@ -1,0 +1,23 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { ValiderCompteComponent } from './valider-compte.component';
+
+describe('ValiderCompteComponent', () => {
+  let component: ValiderCompteComponent;
+  let fixture: ComponentFixture<ValiderCompteComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [ValiderCompteComponent]
+    })
+    .compileComponents();
+    
+    fixture = TestBed.createComponent(ValiderCompteComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});

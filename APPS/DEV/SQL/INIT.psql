@@ -1,0 +1,69 @@
+-- TODO : CLEAN LOGGING :
+	--  stdout	: running dba
+	--  file 	: archive / inspect
+	
+	
+\set ON_ERROR_STOP on	
+\set non_target_db primmo_hub 
+\set target_db primmo_yannick
+
+-- trying to speed up the init phase ( before fixing moedl & data ) hence work with dimp / restore / migrations 
+SET maintenance_work_mem = '2GB';
+SET synchronous_commit = off;
+
+
+\echo "REQUIRED EXTENSIONS : ( see DDL_databases.sql )"
+\echo "\t pgcrypto"
+\echo "\t btree_gist"
+\echo "\t dblink"
+\echo "\t hstore"
+\echo "\t postgres_fdw"
+\echo "\t tablefunc"
+\echo "\t lo"
+\echo "\t pg_cron ( Warn : needs specific configuration : 1 - add to config parameter : shared_preload_library. 2 - set cron.database_name to 'postgres' )"
+\echo "\t plpython3u" ( needs the num2words lib ( Functions_Helpers )
+\echo "\t pg_durable ( require pgrx ( and work ) )"
+
+\echo "Connectiong to target DB received from CLI : :target_db"
+\c :target_db
+
+create schema if not exists primmo;
+set search_path to 'primmo,document,public';
+
+-- DROP ALL STORED PROCEDURES ( FUNCTIONS & PROCEDURES )
+select 
+	case 
+		when prokind = 'p' then
+			'DROP PROCEDURE IF EXISTS ' || oid::regprocedure || ' CASCADE;' 
+		when prokind = 'f' then
+			'DROP FUNCTION IF EXISTS ' || oid::regprocedure || ' CASCADE;'
+	end as cmd
+from pg_proc
+where pronamespace::regnamespace = ( select oid from pg_namespace where nspname = 'primmo' )
+\gexec
+
+
+-- extraire les regularisations effectuées si besoin ( Live Data )
+\ir UTIL_regularisation_extract.psql
+
+\ir Types_And_Domains.sql
+
+\ir Functions_Crypto.sql
+
+\ir DDL.sql
+
+\ir Functions.sql
+
+\ir Triggers.sql
+
+\ir Data.sql
+
+\ir DDL_menage.sql
+
+\ir DDL_roles_droits.sql
+
+-- \ir Running_Tests.sql ( not relevant in PROD - OK in dev / recette )
+
+
+
+\q

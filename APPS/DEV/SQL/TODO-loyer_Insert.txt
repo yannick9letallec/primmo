@@ -1,0 +1,25 @@
+INSERT LOYER
+
+ - prise en compte de la reservation à déduire de la caution ( tant que est_deduite = false )
+ - prise en compte de la caution ( tant que est_caution_percue = false )
+ 	- sachant que pour la caution, un paiement peut etre prévue en plusieurs fois ( initial != réel )
+ - certaines périodes peuvent etre 'oubliées' ( = impayé )
+ - des paiements fractionnés peuvent se faire ( aka la période est réglée en plusieurs fois )
+ - des surpaiements peuvent arriver, auquel cas, l'excédent part en 'reserve disponible'
+ - on veut pouvoir associer quel paiement est associé à quelle période / avance / caution
+ - si de l'avance de treso est disponible on veut la consommer en priorité sur la prochaine periode due
+ 
+ Idée de l'algo :
+ - on part d'une somme_disponible
+ - petit à petit on deduit ce qui est à déduire
+ - qd la sommme est <= 0 on sort
+ 
+ TESTS :
+ - cas simple : 
+ 	- loyer complet attendu.
+ 	- loyer inférieur ( 2 ou 3 fois )
+ - cas avec débordement
+ 	- periode en attente de règlement : on impute l'excés de la periode en cours à la période suivante
+ 	- toutes périodes réglée : on impute en avance de trésorerie
+ - cas avec réservation : 
+ 	- en général pour la première période, et donc à déduire de la caution ( couvre le cas, ou le prorata du loyer est < au montant de la caution )

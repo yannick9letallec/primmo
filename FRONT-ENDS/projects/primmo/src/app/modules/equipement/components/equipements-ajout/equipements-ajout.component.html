@@ -1,0 +1,215 @@
+<p>equipements-ajout works!</p>
+
+<h4> ACTIONS PAR EQUIPEMENT : </h4>
+<ul>
+	<li> Associer un actif </li>
+	<li> Associer un état </li>
+	<li> Associer un entretient </li>
+	<li> Voir les entretients ( si entretient il y a ) </li>
+	<li> ... </li>
+</ul>
+
+<h4> REGLES METIER PAR EQUIPEMENT : </h4>
+<ul>
+	<li> Par défault un équipement n'est pas affecté. </li>
+	<li> Un équipement s'associe indifférament à un actif ou à un groupe physique. </li>
+	<li> Il ne peut être associé qu'une seule fois sur une période donnée. </li>
+	<li> Une association est temporaire et correspond à une période. </li>
+	<li> ... </li>
+</ul>
+
+<h4> TODOS  : </h4>
+<ul>
+	<li> Construire l'objet des 'associable' </li>
+	<li> ... </li>
+</ul>
+
+<form id="equipementAjoutForm" [formGroup]="equipementAjoutForm"  (ngSubmit)="submitEquipementAjoutForm()">
+
+    <label for="label">Nom de l'equipement : </label>
+    <input id="label" formControlName="label" type="text" pInputText placeholder="" />
+    <br />
+
+    <label for="marque">Marque : </label>
+    <input id="marque" formControlName="marque" type="text" pInputText placeholder="" />
+    <br />
+
+    <label for="reference"> Référence : </label>
+    <input id="reference" formControlName="reference" type="text" pInputText placeholder="" />
+    <br />
+
+    <label for="numero_serie"> Numéro de série : </label>
+    <input id="numero_serie" formControlName="numero_serie" type="string" pInputText placeholder="" />
+    <br />
+
+    <label for="prix_achat"> Prix Achat : </label>
+    <input id="prix_achat" formControlName="prix_achat" type="number" pInputText placeholder="" />
+    <br />
+
+    <label for="vendu_par"> Vendu par : </label>
+    <input id="vendu_par" formControlName="vendu_par" type="string" pInputText placeholder="" />
+    <br />
+
+    <label for="date_achat"> Date Achat : </label>
+    <p-calendar  id="date_achat" formControlName="date_achat" dateFormat="yy-mm-dd"/>
+    <br />
+    
+    <label for="date_mise_en_service"> Date de Mise en Service : </label>
+    <p-calendar  id="date_mise_en_service" formControlName="date_mise_en_service" dateFormat="yy-mm-dd"/>
+    <br />
+    
+    <label for="etat"> Etat* : </label>
+        <p-dropdown
+	id="etat" 
+        formControlName="etat"
+        [options]="listeEtatsEquipement"
+        optionLabel="label"
+	optionValue="id_etat"
+	[showClear]="true"
+	[selectOnFocus]="true"
+        placeholder="Selectionnez l'état de l'equipement ..." />
+    <br />
+
+    <label for="est_entretient_obligatoire"> Entretient Obligatoire : </label>
+    <p-inputSwitch id="est_entretient_obligatoire" formControlName="est_entretient_obligatoire" />
+    <br />
+
+    <label for="periodicite_entretient"> Périodicité Entretient : </label>
+        <p-dropdown
+	id="periodicite_entretient" 
+        formControlName="fk_periodicite_entretient"
+	optionValue="id_periodicite"
+        [options]="listePeriodesEntretientEquipement"
+        optionLabel="label"
+	[showClear]="true"
+	[selectOnFocus]="true"
+        placeholder="Selectionnez la période d'entretient de l'equipement ..." />
+    <br />
+    
+<!--     <h4> Règles spécifiques pour les équipements ?</h4> -->
+
+<!--     <label for="note"> Note : </label> -->
+<!--     <textarea p-inputTextArea id="note" formControlName="note" placeholder=""></textarea> -->
+<!--     <br /> -->
+
+    <label for="categories_equipement"> Catégories Equipement* : </label>
+        <p-dropdown
+	id="categorie_equipement" 
+        formControlName="fk_categorie_equipement"
+        [options]="listeCategoriesEquipement"
+        optionLabel="label"
+	optionValue="id_categorie"
+	[showClear]="true"
+	[selectOnFocus]="true"
+         />
+<!-- placeholder="Selectionnez la catégorie de l'equipement ..." -->
+
+    <br />
+    <br />
+
+
+    <br />
+    <br />
+<!--     <br /> -->
+<!--     <br /> -->
+<!--     <br /> -->
+<!--     <br /> -->
+<!--     <label for="type_detention"> Type Détention Initiale: </label> -->
+<!-- 	    <p-dropdown -->  
+<!-- 	    	id="type_detention" --> 
+<!-- 		formControlName="type_detention" --> 
+<!-- 		[options]="typesDetention" --> 
+<!-- 		optionLabel="label" -->
+<!-- 		placeholder="Selectionnez le type de détention initiale..." /> -->
+<!--     <br /> -->
+
+<!--     <label for="type_exploitation"> Type Exploitation Initiale : </label> -->
+<!--     <p-dropdown --> 
+<!-- 	    id="type_exploitation" --> 
+<!-- 	    formControlName="type_exploitation" --> 
+<!-- 	    [options]="typesExploitation" -->
+<!-- 	    optionLabel="label" -->
+<!-- 	    placeholder="Selectionnez le type de détention initiale..." /> -->
+<!--     <br /> -->
+<!--     <br /> -->
+<!--     <br /> -->
+<!--     <br /> -->
+
+<!--     <ng-container *ngIf="groupesPhysiquesExiste"> -->
+<!--         <label for="fk_appartient_a"> Associer au groupe physique : </label> -->
+<!-- 	<p-dropdown -->
+<!-- 	 id="fk_appartient_a" -->
+<!--   	 formControlName="" -->
+<!-- 	 [options]="groupesPhysiques" -->
+<!--     	 optionLabel="label" /> -->
+
+<!--    ASSOCIBLES = actif ou groupe physique ( 1 seul )
+	Si groupe physique, l'équipement peut etre partagé parmis tous les actifs, ou quelques un seulement
+-->
+    
+
+<label for="associer"> Associer à un groupe physique ou à un actif ( dans le cas d'un groupe physique, vous pourrez, si besoin, spécifier les actifs concernés ( VMC partagées par exemple ) : </label>
+
+<br />
+<label for="a_associer"> Associer ? : </label>
+
+<p-inputSwitch inputId="a_associer" formControlName="associer" (onChange)="swithAssocier( $event )" />
+	
+<ng-container *ngIf="associer">
+	<p-selectButton
+	 	formControlName="choixTypeAssociation"
+		[options]="associerChoix"
+		optionLabel="label"
+		optionValue="value"
+		(onOptionClick)="associerHandleEvent( $event )"
+  		[allowEmpty]="false"
+	/>
+		
+	<ng-container *ngIf="associerActif">
+		<label for="listeActif"> Liste des actifs : </label>
+
+		<p-dropdown id="listeActif" 
+		formControlName="actif"
+		[options]="listeActifs"
+		optionLabel="label"
+		optionValue="id_actif"
+		[showClear]="true"
+		[selectOnFocus]="true"
+		[emptyMessage]="listeActifsEmptyMessage"
+		 />
+
+		<br />
+		<span> {{ associerActifAide }} </span>	
+		<br />
+	</ng-container>
+
+	<ng-container *ngIf="associerGroupePhysique">
+		<label for="listeGroupesPhysiques"> Liste des groupes physiques : </label>
+
+		<p-multiSelect id="listeGroupesPhysiques" 
+		formControlName="groupes_physiques"
+		[options]="listeGroupesPhysiques"
+		optionLabel="label"
+		optionValue="id_groupe_physique"
+		[showClear]="true"
+		[selectOnFocus]="true"
+		[emptyMessage]="listeGroupesPhysiquesEmptyMessage"
+		 />
+
+		<br />
+		<span> {{ associerGroupePhysiqueAide }} </span>	
+		<br />
+	</ng-container>
+</ng-container>
+
+
+    <br />
+    <br />
+    <br />
+
+	<app-document-partage (documentsEmitter)="handleDocuments( $event )"></app-document-partage>
+     
+	<button pButton class="resetForm" type="reset" value="Reset"> ANNULER </button>
+	<button pButton class="submitForm" type="submit" value="OK"> VALIDER </button>
+
+</form>

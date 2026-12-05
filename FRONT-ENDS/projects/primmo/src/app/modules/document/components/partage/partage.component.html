@@ -1,0 +1,21 @@
+<p>partage document works!!!  </p>
+
+
+<label for="documents"> Documents : </label>
+<p-fileUpload
+    url="http://localhost:7000/document/upload"
+    name="documents"
+    (onUpload)="onUpload($event)"
+    (onSelect)="onSelect($event)"
+    [showUploadButton]="true"
+    [multiple]="true"
+    accept="image/*, .pdf, .txt"
+    [maxFileSize]="10000000">
+        <ng-template pTemplate="content">
+            <ul *ngIf="uploadedFiles.length">
+                <li *ngFor="let file of uploadedFiles">
+                    {{ file.name }} - {{ file.size }} bytes
+                </li>
+            </ul>
+        </ng-template>
+</p-fileUpload>

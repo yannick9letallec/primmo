@@ -1,0 +1,64 @@
+\set document_schema document
+\set work_schema primmo
+
+\set quittance_tpl `cat ./SCRIPTS/Files/templates/quittance_modele.md`
+\set quittance_email_tpl `cat ./SCRIPTS/Files/templates/quittance_email.md`
+\set quittances_files `ls -A ./SCRIPTS/Files/QUITTANCES`
+\set dir_quittances_nb `ls -A ./SCRIPTS/Files/QUITTANCES | wc -l`
+
+
+\echo "!! DEV / TESTING ENV ONLY SCRIPT !! \n" 
+
+-- LIP : 
+--	to_jsonb is required on loaded tpl, as they may contain special chars ( which may break code at psql level first, then at json parsing time )
+--  	jsonb_set : allow to work on one property at a time
+
+\echo 'PART 1 : resetting quittances templates'
+\echo '1 > MAJ des templates des quittances ( fichier attaché & corps de l''email )'
+UPDATE 
+	:document_schema.document_gabarit 
+SET 
+	contenu = :'quittance_tpl'
+WHERE
+	label = 'quittance_tpl';
+
+
+\echo 'PART 2 > MAJ des templates des emails de quittances ( fichier attaché & corps de l''email )'
+UPDATE 
+	:document_schema.document_gabarit 
+SET 
+	contenu = :'quittance_email_tpl'
+WHERE
+	label = 'quittance_email_tpl';
+
+\echo '\n\n\n'
+
+\echo 'PART 3 : take opportunity to reset quittances data & files ( mainly for dev & testing env )'
+\echo '3 > Suppression des quittances déjà générées'
+\prompt '3.1 : Supprimer les données de quittances existants ( DB DATA ) ? ( y/N )' sup_data 
+SELECT CASE WHEN :'sup_data' = 'y' THEN TRUE ELSE FALSE END AS sup_order \gset
+
+\if :sup_order
+	\echo '\n\t > DATA : Quittances : Suppression'
+	TRUNCATE TABLE :work_schema.quittance RESTART IDENTITY;
+\else
+	\echo '\n\t > DATA : Quittances : Conservation'
+\endif 
+
+
+\prompt '3.2 : Supprimer les fichiers de quittances existants ( ! TOUS LES FICHIERS !!! ) ? ( y/N )' sup_quit 
+SELECT CASE WHEN :'sup_quit' = 'y' THEN TRUE ELSE FALSE END AS sup_order \gset
+SELECT CASE WHEN :'dir_quittances_nb' > 0 THEN TRUE ELSE FALSE END AS quittances_st_supprimables \gset
+
+\if :sup_order
+	\if :quittances_st_supprimables 
+		select :'dir_quittances_nb' as files_to_rm \gset
+
+		\echo "\n\t > Fichiers de Quittances : Suppression"
+		\! rm ./SCRIPTS/Files/QUITTANCES/*
+	\else
+		\echo "Aucun fichier de quittance à supprimer"
+	\endif
+\else
+	\echo '\n\t > NOOP : Fichiers de Quittances ( Conservation )'
+\endif 

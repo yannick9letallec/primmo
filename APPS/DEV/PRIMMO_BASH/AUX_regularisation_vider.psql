@@ -1,0 +1,9 @@
+\set schema primmo_bash_dev
+
+
+delete from :schema.ligne_regularisation;
+alter table :schema.ligne_regularisation alter column id restart with 1;
+
+delete from :schema.regularisation;
+alter table :schema.regularisation alter column id restart with 1;
+

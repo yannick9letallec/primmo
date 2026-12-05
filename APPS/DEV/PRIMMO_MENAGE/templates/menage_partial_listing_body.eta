@@ -1,0 +1,32 @@
+<% it.menage_list.forEach( function( k ){ %>
+	<article class='list_item' hx-get="<%= `${it.url_detail}/${k.id}` %>" 
+		hx-vals='js:{"est_reaction_attendue": "<%= k.est_reaction_attendue %>", "nb_reaction_attendus": "<%= k.nb_reaction_attendus %>", "nb_reaction_actuel": "<%= k.nb_reaction_actuel %>" }' 
+		hx-target="body > main"> 
+		<span> <%= k.nom_prenom %> </span>		
+		<span> <%= k.titre %> </span>		
+		<span> 
+			<time> <%= k.ts_date.toISOString().substring( 0, 10 ) %> </time> 
+		</span>		
+		<span> 
+			<% if ( it.listing_type == 'besoin' ) { %>
+				<% if ( k.fk_ferme_par ) { %>
+					<%= k.besoin_fait_par %>
+				<% } else { %>
+					<button onclick='afficherFormCreerPoint( event, { id_besoin: <%= k.id %> } )'>Traiter</button>
+				<% } %> 
+			<% } %> 
+
+			<% if ( it.listing_type == 'point' ) { %>
+				<% if( k.est_reaction_attendue ){ %>
+					Votre réaction est attendue
+				<% } else { %>
+					<label for='reactions_tiers_etat'> Etat des Réactions : </label>
+					<progress id='reactions_tiers_etat' min='0' max='<%= k.nb_reaction_attendus %>' value='<%= k.nb_reaction_actuel %>'> </progress>
+					<br />
+					( <%= k.nb_reaction_actuel %> / <%= k.nb_reaction_attendus %> )
+				<% } %>
+			<% } %> 
+	
+		 </span>		
+	</article>
+<% }) %>

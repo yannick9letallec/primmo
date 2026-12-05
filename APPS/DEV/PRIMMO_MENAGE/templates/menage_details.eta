@@ -1,0 +1,10 @@
+<section id="details" data-id_menage="<%= it.menage_details.id %>" hx-push-url="false">
+	<header> 
+		<h2> <%= it.detail_title %> </h2> 
+	</header>
+	
+	<main>
+		<%~ include( 'menage_partial_detail_head.eta') %>
+		<%~ await includeAsync( 'menage_partial_detail_body.eta') %>
+	</main>
+</section>

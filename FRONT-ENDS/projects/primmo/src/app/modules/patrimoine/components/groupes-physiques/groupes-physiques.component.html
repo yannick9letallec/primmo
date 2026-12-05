@@ -1,0 +1,47 @@
+<p>groupes-physiques works!</p>
+
+<a routerLink="../ajouter-groupe-physique"> Ajouter un groupe physique </a>
+<p>groupes-physiques works!</p>
+
+Actions :
+<ul>
+    <li>Will list the 'groupes physiques'.</li>
+    <li>Display an 'add groupe physique' button</li>
+</ul>
+
+{{ groupesPhysiquesExiste }}
+<div *ngIf="!groupesPhysiquesExiste; else listing">
+	<h2> Vous n'avez crée aucun groupe physique pour le moment ! </h2>
+</div>
+
+<ng-template #listing>
+<p-table [value]="groupesPhysiques" [tableStyle]="{ 'min-width': '50rem' }" editMode="row"i >
+    <ng-template pTemplate="header">
+        <tr>
+            <th> Label </th>
+            <th> Note </th>
+            <th> Date Création </th>
+            <th> Actions </th>
+        </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-groupesPhysiques let-editing="editing" let-ri="rowIndex">
+	    <tr [pEditableRow]="groupesPhysiques">
+		    <td>
+			<p-cellEditor>
+			    <ng-template pTemplate="input">
+				<!-- <input pInputText type="text" [(ngModel)]="groupesPhysiques.label" /> -->
+			    </ng-template>
+			    <ng-template pTemplate="output">
+				{{groupesPhysiques.label}}
+			    </ng-template>
+                </p-cellEditor>
+			</td>
+		    <td >{{ groupesPhysiques.label }}</td>
+		    <td>{{ groupesPhysiques.note }}</td>
+		    <td>{{ groupesPhysiques.ts_creation }}</td>
+		    <td> <i class='pi pi-trash action_supprimer' (click)='supprimerGroupePhysique( groupesPhysiques.id_groupe_physique)'></i> </td>
+        </tr>
+    </ng-template>
+</p-table>
+</ng-template>
+

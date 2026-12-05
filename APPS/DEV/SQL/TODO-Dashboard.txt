@@ -1,0 +1,130 @@
+DASHBOARD :
+
+- par actif
+
+- LIVE ( par colocation ) : 
+	> nb colocataire
+	> nb chambre libre
+	> taux occupation
+	> etat des régularisations ( rattrapge ... )
+	> Etat des saisies factures ( à jour / retard )
+	> risque au LMNP ( 23 000 € )
+			
+- LIVE : GLOBAL ( nu / meublé )
+	> Etat des assurances ( rappels uniquement )
+- Congés en cours + Etat du rbst des cautions ( Etat des clotures de bail ( dates butoirs remboursements des dépôts de garantie, gerer les frais réels à déduire ) )
+
+- EXPLOITATION / OPERATIONNEL :
+	> # entrées à venir
+	> # sorties à venir
+	> # cautions à restituer ( et montant )
+	> Etat des réservations ( entrées ... )
+	> etat des régularisations de charge
+	> vigilance locataire
+
+
+KPI :
+	> # locataires présent / # location totale
+	> # entrées / an, # sorties / an
+	> durée moyenne du bail ( min & max )
+	> tx occupation moyen ( colocation / parc nu )
+	> taux de reservation et nb
+	> tx reservations annulées et nb
+	> nb total de location ( par type de bail )
+	> nb années cumulées en location
+	> nb paiement recu
+	> montant total des paiements recu
+	> % retenues sur caution ( type de bail ) ( difficile sur coloc pour distinguer charges / degradation )
+	> % defaut
+	> total des defaut paiement
+	> ratio surface logement / turnover
+	
+	> COLOCATION :
+		> total des charges réelles par années ( décomposées par type charge ) 
+
+
+
+
+
+
+-- OBJ : Reporting. Tableau. Analytique des charges ( en terme de cout )
+TABLE charges;
+
+
+
+
+--------------------------------------------------------------------------------------------------------
+
+-- WORKING BASIC REPORT
+-- LIP :
+	-- ROLLUP ( Hierarchical Aggr ) 
+	-- CUBE ( +- Cartesian Product on Aggr ... )
+SELECT
+	CASE WHEN EXTRACT( YEAR FROM date_emission )::text IS NULL THEN
+		'GRAND TOTAL :'
+		ELSE
+			EXTRACT( YEAR FROM date_emission )::text 
+	END "Année",		
+	-- micro fonction externe, pour 'dupper' le moteur SQL et sortir la colonne id de la clause group by ( qui annulerait tout l'interet de l'operation.
+	-- La précision impose de gérer les périodes de facture à cheval sur 2 année en ne tenant compte que de la periode sur l'année en cours ...
+	sum( get_montant_specifique_charge( c.id ) )::numeric( 10,2) AS somme,
+	CASE 
+			WHEN EXTRACT( YEAR FROM date_emission )::text IS NULL AND tc.LABEL IS NULL THEN 
+				'-'
+			WHEN tc.LABEL IS NULL THEN
+				'TOTAL ANNUEL'
+			ELSE
+				tc.LABEL
+	END "Label"
+FROM charges c
+INNER JOIN type_charge tc ON tc.id = c.fk_type_charge
+WHERE  fk_type_charge IN ( 1,2,3 )
+GROUP BY ROLLUP ( EXTRACT( YEAR FROM date_emission ), tc.LABEL )
+ORDER BY "Année", tc.LABEL;
+	
+--------------------------------------------------------------------------------------------------------
+
+-- WIP AGG & FILTER
+SELECT
+	'2025' AS "Année",
+	sum( montant ) FILTER ( WHERE fk_type_charge = 1 ) AS eau,
+	sum( montant ) FILTER ( WHERE fk_type_charge = 2 ) AS gaz,
+	sum( montant ) FILTER ( WHERE fk_type_charge = 3 ) AS elec
+FROM charges c
+WHERE EXTRACT( YEAR FROM date_emission ) = 2025
+UNION 
+SELECT
+	'2024',
+	sum( montant ) FILTER ( WHERE fk_type_charge = 1 ) AS eau,
+	sum( montant ) FILTER ( WHERE fk_type_charge = 2 ) AS gaz,
+	sum( get_montant_specifique_charge( id ) ) FILTER ( WHERE fk_type_charge = 3 ) AS elec
+FROM charges c
+WHERE EXTRACT( YEAR FROM date_emission ) = 2024
+UNION 
+SELECT
+	'2023',
+	sum( montant ) FILTER ( WHERE fk_type_charge = 1 ) AS eau,
+	sum( montant ) FILTER ( WHERE fk_type_charge = 2 ) AS gaz,
+	sum( montant ) FILTER ( WHERE fk_type_charge = 3 ) AS elec
+FROM charges c
+WHERE EXTRACT( YEAR FROM date_emission ) = 2023
+
+--------------------------------------------------------------------------------------------------------
+
+SELECT
+	extract( YEAR FROM date_emission ) AS "Année",
+	sum( montant ) FILTER ( WHERE fk_type_charge = 1 ) AS eau,
+	sum( montant ) FILTER ( WHERE fk_type_charge = 2 ) AS gaz,
+	sum( montant ) FILTER ( WHERE fk_type_charge = 3 ) AS elec
+FROM charges c
+GROUP BY ROLLUP( "Année", fk_type_charge )
+
+GROUP BY rollup ( EXTRACT( YEAR FROM date_emission ), tc.label )
+
+
+
+
+
+SELECT charge_est_periode_sur_meme_annee( 17 );
+
+

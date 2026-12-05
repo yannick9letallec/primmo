@@ -1,0 +1,24 @@
+SELECT to_regclass('primmo.regularisation') IS NOT NULL AS table_exists
+\gset
+
+\if :table_exists
+	\echo Purge du fichier ... Data_Regularisation.sql
+	\! : > ./Data_Regularisation.sql
+	\echo Remplissage du fichier ... Data_Regularisation.sql
+	\copy primmo.regularisation to 'Data_Regularisation.sql';
+\endif
+
+
+SELECT to_regclass('primmo.ligne_regularisation') IS NOT NULL AS table_exists
+\gset
+
+\if :table_exists
+	\echo Purge du fichier ... Data_Ligne_Regularisation.sql
+	\! : > ./Data_Ligne_Regularisation.sql
+
+	\echo Remplissage du fichier ... Data_Ligne_Regularisation.sql
+	\copy primmo.ligne_regularisation to 'Data_Ligne_Regularisation.sql';
+	
+\endif
+
+-- gerer les sequences auto increment

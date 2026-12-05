@@ -1,0 +1,32 @@
+{
+  "tasks": {
+    "dev": "deno run --allow-read --allow-net --allow-env --allow-write --watch='main.ts,helpers.ts,templates' main.ts",
+    "recette": "",
+    "recette_prepare": "",
+    "recette_deploy": "",
+    "recette_pre_deploy": "",
+    "recette_full_deploy": "",
+    "prod_prepare": "bash ./devops_scripts/prod_prepare.sh",
+    "prod_pre_deploy":"bash ./devops_scripts/prod_pre_deploy.sh",
+    "prod_deploy": {
+	    "command": "bash ./devops_scripts/prod_deploy.sh",
+	    "dependencies": [ "prod_prepare", "prod_pre_deploy" ]
+    },
+    "prod_post_deploy": {
+	    "command": "bash ./devops_scripts/prod_post_deploy.sh",
+	    "dependencies": [ "prod_deploy" ]
+    },
+    "prod_full_deploy": {
+	    "command": "bash ./devops_scripts/prod_full_deploy.sh",
+	    "dependencies": [ "prod_post_deploy" ]
+    }
+  },
+  "imports": {
+    "std_path": "jsr:@std/path",
+    "std_assert": "jsr:@std/assert@1",
+    "oak": "jsr:@oak/oak@^17.2.0",
+    "bootstrap": "npm:bootstrap@^5.3.8",
+    "eta": "jsr:@bgub/eta",
+    "pg": "npm:pg"
+  }
+}

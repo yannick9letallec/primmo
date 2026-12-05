@@ -1,0 +1,3 @@
+--trap est important. En effet pg_prove repose largement sur psql et si un sigterm est envoye à pg_prove, psql peut malgre tout continuer a tourner.
+-- trap permet de gerer proprement ce cas. PK pas par defaut et non configurable ? EGO développeur ( exposer une maîtrise ). 
+pg_prove --trap -rv -U yannick -d primmo_yannick --ext .sql ./*  

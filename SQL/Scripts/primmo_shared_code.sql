@@ -1,0 +1,2 @@
+-- code partagé entre les les bases génériques et spécifiques clients.
+-- Faut il un type de déploiement en fonction du type de compte  ? ( part / pro )

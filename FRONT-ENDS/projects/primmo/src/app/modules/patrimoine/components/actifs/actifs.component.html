@@ -1,0 +1,44 @@
+<p>actifs works!</p>
+<a routerLink="../ajouter-actif"> Ajouter Actif </a>
+
+Actions :
+<ul>
+    <li>Will list the 'ACTIFS '.</li>
+    <li>Display an 'add actif ' button</li>
+</ul>
+
+<div *ngIf="!actifsExiste; else listing">
+	<h2> Vous n'avez crée aucun actif pour le moment ! </h2>
+</div>
+
+<ng-template #listing>
+<p-table [value]="actifs" [tableStyle]="{ 'min-width': '50rem' }" editMode="row"i >
+    <ng-template pTemplate="header">
+        <tr>
+            <th> Label </th>
+            <th> Note </th>
+            <th> Date Création </th>
+            <th> Actions </th>
+        </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-actif let-editing="editing" let-ri="rowIndex">
+	    <tr [pEditableRow]="actifs">
+		    <td>
+			<p-cellEditor>
+			    <ng-template pTemplate="input">
+				<!-- <input pInputText type="text" [(ngModel)]="groupesLogiques.label" /> -->
+			    </ng-template>
+			    <ng-template pTemplate="output">
+				{{actif.label}}
+			    </ng-template>
+                </p-cellEditor>
+			</td>
+		    <td >{{ actif.label }}</td>
+		    <td>{{ actif.note }}</td>
+		    <td>{{ actif.ts_creation }}</td>
+		    <td> <i class='pi pi-trash action_supprimer' (click)='supprimerActif( actif.id_actif )'></i> </td>
+        </tr>
+    </ng-template>
+</p-table>
+</ng-template>
+

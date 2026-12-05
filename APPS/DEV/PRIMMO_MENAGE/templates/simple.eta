@@ -1,0 +1,22 @@
+<% layout( "./base_fe.eta", { html_title_fe: it.html_title_fe } ) %>
+
+<h1> FIRST ETA TITLE () </h1>
+<article> <%= it.name %> </article>
+
+<div>
+	<a hx-trigger='click' hx-get='info' hx-target='#target' hx-swap='innerHTML'> Info Link </a>
+	<a hx-trigger='click' hx-get='tarifs' hx-target='#target' hx-swap='innerHTML'> Tarifs Link </a>
+	<a hx-trigger='click' hx-get='cibles' hx-target='#target' hx-swap='innerHTML'> Cibles Link </a>
+</div>
+<hr />
+<hr />
+<main id="target">
+	<button> ... should disappear ... </button>
+</main>
+<hr />
+<button hx-delete="/account" hx-confirm="Are you sure you wish to delete your account?">
+    Delete My Account
+</button>
+<a hx-get="info" hx-boost="true" hx-push-url="true">
+	BOOSTING A PARTIAL TO BODY
+</a>

@@ -1,0 +1,3 @@
+<h1> CIBLE PARTIAL </h1>
+<article> <%= it.cible %> </article>
+

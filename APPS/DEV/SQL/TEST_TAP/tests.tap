@@ -1,0 +1,1 @@
+pg_prove --verbose -U yannick -d primmo_bash -s primmo_bash_test --match ^unit_test_

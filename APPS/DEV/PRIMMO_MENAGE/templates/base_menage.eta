@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang='fr'>
+<head>
+	<meta charset="utf-8" />
+	<title> <%= it.html_title_menage ?? "HTML TITLE NOT FOUND" %> </title>
+	<base href="/menage/" />
+	<!-- <link rel="icon" href="data:," type="image/svg+xml"> -->
+	<link rel="stylesheet" href="menage.css" type="text/css" >
+	<script src="htmx.js" type="text/javascript" defer></script>
+	<script src="htmx-ext-sse_2_2_4.js" type="text/javascript" defer></script>
+	<script src="_hyperscript@0.9.14.min.js" type="text/javascript" defer></script>
+	<script type="text/javascript" defer name='feat_detection'>
+		// verify script presence
+		window.onload = function () {
+			if( htmx ){
+				console.dir( htmx )
+
+				htmx.logAll()
+			} else {
+				console.error( '%c ERROR : HTMX not logged', 'color: red; font-size: 1.5em;' )
+			}
+		}
+	</script>
+</head>
+<body id="hx-indicator" hx-push-url="true" hx-ext="sse">
+	<header style="text-align: center;"> 
+		<div id="title" hx-get='/menage' hx-target='body' >
+			<h1> PRIMMO </h1>
+			<h3>  > MA COLOCATION </h3>
+		</div>
+
+		<% if ( it.user_info?.prenom ) { %>
+
+			<div id="user_info">
+				<div>
+					<%= it.user_info.prenom %> <%= it.user_info.nom %>
+					<br />
+					 <%= it.user_info.lieu %> / <%= it.user_info.label_actif %> 
+					<details>
+						<summary> Mon Domaine : <%= it.user_info.label_menage_domaine %> </summary>
+						<%= it.user_info.note_menage_domaine %>
+					</details>
+				</div>
+				<button hx-get="logout"> Me Déconnecter </button>
+				<!-- <img id="logout" src="box-arrow-right.svg" alt="Déconnexion" width="48" height="48"> -->
+			</div>
+
+		<% } %>
+	</header>
+	<main>
+		<%~ it.body %>
+	</main>
+
+	<footer> 
+		<h4> YLT@PRIMMO - <%= it.year %> </h4>
+		<h4> <small> < DENO | HTMX | PG | CODEX > </small> </h4>
+	</footer>
+	
+	<dialog>
+		<div id="container">
+			<header> 
+				<img id="fermer_popup" src="x-square-fill.svg" alt="Fermer" width="32" height="32">
+				<span id="container_title"></span>
+			</header>
+		</div>
+	</dialog>
+
+	<template id="colocataires_lister">
+		<main class="colocataires-list">
+			<% if( it.colocataires ) { %>
+			<% it.colocataires.forEach( ( coloc ) => { %>
+				<article class="colocataire-card">
+					<div class="colocataire-avatar">
+						<img src="person-circle.svg" alt="" width="24" height="24">
+					</div>
+					<div class="colocataire-info">
+						<span>
+							<strong><%= coloc.prenom %> <%= coloc.nom %> / </strong>
+							<small> <%= coloc.label_actif %> </small>
+						</span>
+						<em> Domaine : <%= coloc.label_domaine_menage %></em>
+
+						<% if( coloc.note_domaine_menage ) { %>
+							<p> Détails : <%= coloc.note_domaine_menage %></p>
+						<% } %>
+					</div>
+				</article>
+			<% } ) %>
+			<% } else { %>
+				<p class="empty-state">Aucun colocataire à afficher.</p>
+			<% } %>
+		</main>
+	</template>
+
+	<template id="form_menage_creer_point">
+		<form id="form_creer_point" 
+			hx-encoding="multipart/form-data" 
+			hx-post="creer_point_submit" 
+			hx-swap="outerhtml"
+			hx-push-url="false">
+			<fieldset>
+				<legend> Ajouter un point de ménage : </legend>  
+
+				<main>
+					<div>
+						<label for='date'> *Date : </label>
+						<div id='date'>
+							<input type='date' id='point_menage_date' name='date' 
+								min="<%= new Date().toISOString().slice( 0, 10 ) %>" />
+							<div id="date_error_msg"></div>
+						</div>
+					</div>
+
+					<div>
+						<label for='titre'> *Titre : </label>
+						<input type='text' id='titre' 
+							name='titre' 
+							oninput="setCustomValidity('')" 
+							oninvalid="setCustomValidity('Veuillez renseigner le TITRE')" 
+       							placeholder="Ménage de Julien"
+							required  
+       						/>
+					</div>
+
+					<div>
+						<label for='description'> *Description : </label>
+					</div>
+
+					<div>
+						<textarea id='description' name='description' placeholder="Entrez un descriptif de votre ménage ..." 
+							oninput="setCustomValidity('')" 
+							oninvalid="setCustomValidity('Veuillez renseigner une DESCRIPTION')" 
+							required></textarea>
+					</div>
+
+					<!-- !! SPECIAL !!
+	     					!! FEED BY MUTATION OBSERVER & GET REQUEST FROM HTMX TO TARGET NEXT DIV -->
+					<div id='in_form_creer_point_besoin_display'
+						hx-get='menage_get_lister_besoin_pour_select' 
+						hx-trigger='load'
+						hx-swap='replace'>
+					</div>
+					<!-- END -->
+
+					<div>
+						<label for='files'> *Fichier(s) à joindre : </label>
+						<input id='files' name='files' type='file' accept='image/*,video/*' multiple onchange="ajouter_fichiers( event )" capture="environment" required />	
+					</div>
+					<div id="file_list"></div>
+				</main>	
+			</fieldset>
+			<input type="reset" value="RESET" />
+			<input type="submit" value="VALIDER" />
+		</form>
+	</template>
+
+	<template id="form_menage_soulever_besoin">
+		<form id="form_besoin_menage" 
+			hx-encoding="multipart/form-data" 
+			hx-post="menage_besoin_submit"
+			hx-swap="outerhtml"
+			hx-push-url="false">
+
+			<article>
+				Ce formulaire vous permet de signaler à vos colocataires qaund le besoin de ménage se fait sentir. Soyez simplement factuel, et pensez à ajouter une/des phots ou vidéos de votre constat.
+			</article>
+
+			<fieldset>
+				<main>
+					<div>
+						<label for='titre'> *Titre : </label>
+						<input type='text' id='titre' name='titre' 
+							placeholder="Ex: Besoin detecté das la cuisine"
+							required 
+							oninput="setCustomValidity('')" 
+							oninvalid="setCustomValidity('Veuillez renseigner le TITRE')" />
+					</div>
+					
+					<div>
+						<label for='description'> *Description : </label>
+					</div>
+
+					<div>
+						<textarea id='description' name='description' placeholder="Merci d'entrer un descriptif de votre remarque ..." 
+							placeholder="Ex: La vaisselle n'est pas faite, et les frigo non plus."
+							required
+							oninput="setCustomValidity('')" 
+							oninvalid="setCustomValidity('Veuillez renseigner la DESCRIPTION')" /></textarea>
+					</div>
+
+					<div>
+						<label for='files'> *Fichier(s) à joindre : </label>
+						<input type='file' name="files" id='files' accept='image/*,video/*' multiple required 
+						onchange="ajouter_fichiers( event )" />
+					</div>
+					<div id="file_list"></div>
+				</main>
+			</fieldset>
+			<input type="reset" value="RESET" />
+			<input type="submit" name='valider' value="VALIDER" />
+		</form>
+	</template>
+
+	<script type="text/javascript" defer name='event_declaration'>
+		window.addEventListener( 'popstate', ( event ) => {
+			console.log( '//////////////// EVENT POPSTATE ////////////////////////////' )	
+			console.dir( event )
+
+			htmx.process( document.body )
+		})
+
+		document.body.addEventListener('htmx:trigger', function( ...args ) {
+			console.log( '//////////////// HTMX TRIGGER EVENT CAPTURED ////////////////////////////' )	
+			for( let o in arguments ){
+				console.log( [...arguments] )	
+				console.log( o )	
+			}
+		})
+		document.body.addEventListener('htmx:beforeRequest', function( evt ) {
+			document.body.classList.add( 'spinner' )	
+		})
+		document.addEventListener('htmx:afterRequest', function( evt ) {
+			document.body.classList.remove( 'spinner' )	
+
+			console.dir( event )
+		})
+		document.body.addEventListener('htmx:afterSwap', function( evt ) {
+			console.log( 'BEFORE' )
+			htmx.process( document.body )	
+			console.log( 'AFTER' )
+		})
+
+	</script>
+	<script type="text/javascript" defer name='mutation_observer'>
+		// MUTATION OBSERVER  -
+		// DIALOG PART -
+		// This part to track changes in the dialog element. In order to remove hx-* attr. They are required, to be programmatically called at draw time. And delete just after draw.
+		function dialogMutationObserverCB ( mutationRecord ){
+			console.log( '[ FUNCTION ] : MUTATION OBSERVER CB' )
+
+			mutationRecord.forEach( ( m ) => {
+				console.log( 'IN THE LOOP' )
+				console.dir( m )
+
+				m.addedNodes.forEach( ( node ) => {
+					console.log( node.id )
+					if( node.id === 'form_creer_point' ){
+						console.log( '----- OK -----' )
+						htmx.trigger( '#in_form_creer_point_besoin_display', 'click' )
+
+						target = document.getElementById( 'in_form_creer_point_besoin_display' )
+						console.dir( target )
+
+						// the 2 loops are valid ... Keeped just for memory
+						// ;[...target.attributes].forEach( ( attr ) => { 
+						Array.from( target.attributes ).forEach( ( attr ) => {
+							console.log( '----- ATTR -----', attr )
+
+							if( attr.name.startsWith( 'hx-' ) ) { 
+								target.removeAttributeNode( attr ) 
+							}
+						})
+					}
+				})
+			})
+		}
+		let dialogMutationObserver = new MutationObserver( dialogMutationObserverCB ),
+			dialogMutationObserverOptions = {
+				childList: true,
+				subtree: true
+			}
+
+		dialogMutationObserver.observe( dialog, dialogMutationObserverOptions )
+		// DIALOG | END PART
+
+		function afficherNotification( { p_title = 'INFORMATION', msg = null } = {} ){
+			console.log( '[ FUNCTION ] afficherNotification' )
+
+			const title = document.querySelector( 'dialog #container_title' )
+			title.textContent = p_title
+
+			const body = document.createElement( 'div' )
+			body.style='text-align: center; padding: 10px;'
+			body.textContent = msg
+
+			dialog = document.getElementsByTagName( "dialog" )[ 0 ]
+			dialog.insertAdjacentElement( 'beforeend', body )
+			
+			dialog.showModal()
+
+			setTimeout( () => {
+				dialog.close()
+			}, 4000 )
+		}
+
+	</script>
+</body>
+</html>
